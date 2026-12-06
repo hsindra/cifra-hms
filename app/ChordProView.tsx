@@ -125,10 +125,10 @@ function isAllCaps(word: string): boolean {
   return /\p{Lu}/u.test(word) && word === word.toLocaleUpperCase('pt-BR');
 }
 
-/** Quais caracteres da letra são "texto em caixa alta" (laranja): palavras
+/** Quais caracteres da letra são "texto em caixa alta" (amarelo): palavras
  * de 2+ letras em maiúsculas, e letras soltas maiúsculas ao lado de outra
  * palavra maiúscula ("A TUA", "É O"), pra um "A" ou "É" de começo de frase
- * não ficar laranja à toa. Calculado na linha inteira (ver chords-line), já que a tela desenha
+ * não ficar amarelo à toa. Calculado na linha inteira (ver chords-line), já que a tela desenha
  * cada palavra separada. */
 function capsMask(text: string): boolean[] {
   const mask: boolean[] = new Array(text.length).fill(false);
@@ -144,7 +144,7 @@ function capsMask(text: string): boolean[] {
 }
 
 /** Letra com destaques: qualquer número ("3te", "se3rá") em cinza claro e o
- * texto em caixa alta (ver capsMask) em laranja. `mask` vem da linha
+ * texto em caixa alta (ver capsMask) em amarelo. `mask` vem da linha
  * inteira quando o trecho é parte dela. */
 function renderLyricText(
   text: string,
