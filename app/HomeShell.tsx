@@ -1205,8 +1205,9 @@ export default function Home({
   }
 
   /** Como scrollToSetlistSong, mas pra quando a música não cabe inteira na
-   * tela: pula o cabeçalho (título, tom, intro...) e deixa no topo a linha
-   * da primeira tag de Verso — ou, sem Verso, a linha da primeira cifra. */
+   * tela: pula o cabeçalho (título, tom...) e deixa no topo a linha da
+   * primeira tag da música, seja ela qual for — ou, sem tags, a linha da
+   * primeira cifra. */
   function scrollToSetlistSongStart(index: number) {
     const block = setlistSongBlockRefs.current.get(index);
     if (!block) return;
@@ -1214,10 +1215,11 @@ export default function Home({
       scrollToSetlistSong(index);
       return;
     }
-    const verse = Array.from(block.querySelectorAll<HTMLElement>('[data-section-tag]')).find((el) =>
-      /verso/i.test(el.dataset.sectionTag ?? '')
-    );
-    const target = verse ?? block.querySelector<HTMLElement>('[data-chord]');
+    // Primeira tag da música (Verso, Refrão, Intro... qualquer uma); sem
+    // tags, o primeiro acorde.
+    const target =
+      block.querySelector<HTMLElement>('[data-section-tag]') ??
+      block.querySelector<HTMLElement>('[data-chord]');
     const line = target?.closest<HTMLElement>('.view-line') ?? target ?? block;
     line.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
