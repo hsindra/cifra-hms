@@ -34,6 +34,12 @@ const SPOTIFY_ICON = (
   <img src="/icons/spotify.png" alt="" />
 );
 
+/** Ícone do link da música pra usar fora do topo (ex: lista de músicas):
+ * YouTube ou Spotify conforme o link; sem link, o Spotify cinza. */
+export function MusicLinkIcon({ url }: { url?: string }) {
+  return url && isYouTubeLink(url) ? YOUTUBE_ICON : SPOTIFY_ICON;
+}
+
 const NBSP = ' ';
 
 export type ViewKey = 'graus' | string;

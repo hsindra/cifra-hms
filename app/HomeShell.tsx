@@ -111,7 +111,7 @@ const FLOW_ICON = (
 import { songMatchScore, MATCH_THRESHOLD } from '@/lib/fuzzyMatch';
 import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
-import ChordProView from './ChordProView';
+import ChordProView, { MusicLinkIcon } from './ChordProView';
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
 
@@ -846,6 +846,25 @@ export default function Home({
     }
     return sorted;
   }, [savedSongs, songSortMode, songKeyFilter]);
+
+  // Lista de músicas: link (Spotify/YouTube) de cada uma, lido do código, e
+  // o grupo de cada linha — a letra inicial na ordem A–Z, o tom na ordem por
+  // tom, nenhum nas recentes.
+  const savedSongLinks = useMemo(
+    () => new Map((savedSongs ?? []).map((s) => [s.id, parseChordProHeader(s.chordpro).musicLink])),
+    [savedSongs]
+  );
+  function songGroupLabel(song: SavedSong): string | null {
+    if (songSortMode === 'key') return `Tom ${song.preferredKey || song.key}`;
+    if (songSortMode !== 'alphabetical') return null;
+    const first = song.title
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .charAt(0)
+      .toUpperCase();
+    return /[A-Z]/.test(first) ? first : '#';
+  }
 
   // Fecha o menu de opções da música ao clicar fora dele.
   useEffect(() => {
@@ -1776,12 +1795,12 @@ export default function Home({
    * função porque é renderizado em dois lugares diferentes: flutuando no
    * canto superior direito fora da música/setlist, ou alinhado dentro do
    * view-tabs (ao lado da engrenagem) quando uma música está aberta. */
-  function renderNavMenuButton() {
+  function renderNavMenuButton(buttonClassName = 'icon-button') {
     return (
       <>
           <button
             type="button"
-            className="icon-button"
+            className={buttonClassName}
             aria-label="Navegação"
             title="Navegação"
             aria-haspopup="true"
@@ -2012,13 +2031,25 @@ export default function Home({
 
   return (
     <main className={isCodeEditing ? 'code-editing' : undefined}>
-      {!isHomeScreen && !(chordpro && header) && (
+      {chordpro && !header && (
         <div className="nav-menu-wrap" ref={navMenuRef}>
           {renderNavMenuButton()}
         </div>
       )}
 
-      {!chordpro && <h1>CifraX</h1>}
+      {/* Cabeçalho do app: nome à esquerda, menu ☰ à direita, na mesma linha. */}
+      {!chordpro && (
+        <div className="app-header">
+          <h1 className="app-brand">
+            Cifra<span>X</span>
+          </h1>
+          {!isHomeScreen && (
+            <div className="menu-wrap app-header-menu" ref={navMenuRef}>
+              {renderNavMenuButton('view-action view-action-accent')}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tela de edição de código: sem barra de busca nem botão de voltar —
           fica um espaço só de edição; pra sair da música, troca pra
@@ -2054,9 +2085,31 @@ export default function Home({
               </svg>
             </button>
           )}
-          <div className="search-input-wrap">
+          <div className="search-input-wrap search-input-main">
+            {/* Lupa dentro do campo: toca pra buscar (ou Enter no teclado). */}
+            <button
+              type="submit"
+              className="search-submit-inside"
+              disabled={loading}
+              aria-label="Buscar"
+              title="Buscar"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
             <input
-              placeholder="Música, artista + música, ou cole uma URL do Cifra Club"
+              placeholder="Música, artista ou link do Cifra Club"
               value={song}
               onChange={(e) => setSong(e.target.value)}
               autoComplete="off"
@@ -2086,21 +2139,6 @@ export default function Home({
               </button>
             )}
           </div>
-          <button type="submit" disabled={loading} aria-label="Buscar" title="Buscar">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </button>
         </form>
         {loading && <p className="meta">Buscando…</p>}
 
@@ -2261,22 +2299,26 @@ export default function Home({
         )}
 
         {!chordpro && (
-          <>
+          <div className="segmented segmented-tabs" role="tablist">
             <button
               type="button"
-              className={mode === 'saved' ? 'tab active' : 'tab'}
+              role="tab"
+              aria-selected={mode === 'saved'}
+              className={mode === 'saved' ? 'segmented-option active' : 'segmented-option'}
               onClick={() => switchMode('saved')}
             >
               Músicas
             </button>
             <button
               type="button"
-              className={mode === 'setlists' ? 'tab active' : 'tab'}
+              role="tab"
+              aria-selected={mode === 'setlists'}
+              className={mode === 'setlists' ? 'segmented-option active' : 'segmented-option'}
               onClick={() => switchMode('setlists')}
             >
               Setlists
             </button>
-          </>
+          </div>
         )}
 
         {chordpro && header && (
@@ -2527,7 +2569,7 @@ export default function Home({
                     setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key')
                   }
                 >
-                  <option value="alphabetical">Alfabética</option>
+                  <option value="alphabetical">A–Z</option>
                   <option value="recent">Recentes</option>
                   <option value="key">Tom</option>
                 </select>
@@ -2543,6 +2585,11 @@ export default function Home({
                   ))}
                 </select>
               </label>
+              {visibleSavedSongs && (
+                <span className="song-list-count">
+                  {visibleSavedSongs.length === 1 ? '1 música' : `${visibleSavedSongs.length} músicas`}
+                </span>
+              )}
             </div>
           )}
           {savedLoading && <p className="meta">Carregando…</p>}
@@ -2554,22 +2601,50 @@ export default function Home({
             <p className="meta">Nenhuma música salva nesse tom.</p>
           )}
           {visibleSavedSongs && visibleSavedSongs.length > 0 && (
-            <ul className="results">
-              {visibleSavedSongs.map((s) => (
-                <li key={s.id} className="saved-item">
-                  <button
-                    className="result-item"
-                    onClick={() => {
-                      openSaved(s);
-                      navigateTo(`/song/${s.id}`);
-                    }}
-                  >
-                    <span className="result-title">{s.title}</span>
-                    <span className="badge badge-tom">Tom: {s.preferredKey || s.key}</span>
-                    <span className="result-artist">{s.artist}</span>
-                  </button>
-                </li>
-              ))}
+            <ul className="song-list">
+              {visibleSavedSongs.map((s, i) => {
+                const group = songGroupLabel(s);
+                const showGroup = group !== null && group !== (i > 0 ? songGroupLabel(visibleSavedSongs[i - 1]) : null);
+                const link = savedSongLinks.get(s.id);
+                return (
+                  <li key={s.id} className={showGroup ? 'song-row song-row-first' : 'song-row'}>
+                    {showGroup && <span className="song-list-group">{group}</span>}
+                    <div className="song-row-main">
+                      <button
+                        type="button"
+                        className="song-row-open"
+                        onClick={() => {
+                          openSaved(s);
+                          navigateTo(`/song/${s.id}`);
+                        }}
+                      >
+                        <span className="song-row-title">{s.title}</span>
+                        {s.artist && <span className="song-row-artist">{s.artist}</span>}
+                      </button>
+                      {link ? (
+                        <a
+                          className="song-row-link"
+                          href={link}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="Ouvir a música"
+                          title="Ouvir a música"
+                        >
+                          <MusicLinkIcon url={link} />
+                        </a>
+                      ) : (
+                        <span className="song-row-link song-row-link-empty" aria-hidden="true">
+                          <MusicLinkIcon />
+                        </span>
+                      )}
+                      <span className="tom-select tom-select-sm">
+                        <span className="tom-select-label">Tom</span>
+                        <strong>{s.preferredKey || s.key}</strong>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>
