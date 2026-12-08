@@ -1261,3 +1261,14 @@ footer.disclaimer {
     color: #b58900;
   }
 }
+
+/* Menu ⋯ de cada música do setlist (grau, % → acorde anterior). */
+.song-options {
+  position: relative;
+  display: inline-flex;
+}
+
+.song-options-menu {
+  min-width: 230px;
+  gap: 0.5rem;
+}

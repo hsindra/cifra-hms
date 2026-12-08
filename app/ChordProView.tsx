@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
   parseChordProBody,
+  replacePercentChords,
   parseChordProHeader,
   type ChordProChunk,
 } from '@/lib/chordpro';
@@ -256,6 +257,7 @@ export default function ChordProView({
   onEditText,
   onScrollToTop,
   grauToggle,
+  percentToggle,
   songCollapse,
 }: {
   text: string;
@@ -289,16 +291,32 @@ export default function ChordProView({
   /** Quando presente, mostra um botão "topo" no fim da música que rola a
    * tela até o início dela (usado na visualização de setlist). */
   onScrollToTop?: () => void;
-  /** Quando presente, mostra uma caixa "grau" ao lado de "código": marcada,
-   * a música aparece em graus; desmarcada, em cifras no tom escolhido
-   * (usado na visualização de setlist, por música). */
+  /** Quando presente, o menu ⋯ (depois do ícone de código) tem a opção
+   * "Grau": marcada, a música aparece em graus; desmarcada, em cifras no tom
+   * escolhido (usado na visualização de setlist, por música). */
   grauToggle?: { checked: boolean; onChange: (checked: boolean) => void };
+  /** Quando presente, o menu ⋯ tem a opção "% → acorde anterior": marcada,
+   * cada [%] aparece como o acorde que veio antes (ver replacePercentChords).
+   * Só a apresentação muda, não o código. */
+  percentToggle?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Quando presente, o título vira um botão que recolhe/expande a música:
    * recolhida, só o título aparece (usado na visualização de setlist). */
   songCollapse?: { collapsed: boolean; onToggle: () => void };
 }) {
   const header = parseChordProHeader(text);
-  const lines = parseChordProBody(text);
+  const parsedLines = parseChordProBody(text);
+  const lines = percentToggle?.checked ? replacePercentChords(parsedLines) : parsedLines;
+  // Menu ⋯ da música (grau, % → acorde anterior); fecha ao tocar fora.
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!optionsOpen) return;
+    const close = (e: Event) => {
+      if (!optionsRef.current?.contains(e.target as Node)) setOptionsOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [optionsOpen]);
   // Seções recolhidas, pelo índice da linha que tem a {tag}. Zera quando o
   // texto muda, já que os índices deixam de bater com as linhas.
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
@@ -489,15 +507,53 @@ export default function ChordProView({
             </svg>
           </button>
         )}
-        {grauToggle && (
-          <label className="source-link source-toggle">
-            <input
-              type="checkbox"
-              checked={grauToggle.checked}
-              onChange={(e) => grauToggle.onChange(e.target.checked)}
-            />
-            grau
-          </label>
+        {(grauToggle || percentToggle) && (
+          <span className="song-options" ref={optionsRef}>
+            <button
+              type="button"
+              className="source-link source-link-icon"
+              aria-label="Mais opções"
+              title="Mais opções"
+              aria-expanded={optionsOpen}
+              onClick={() => setOptionsOpen((v) => !v)}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+            {optionsOpen && (
+              <span className="menu-dropdown song-options-menu">
+                {grauToggle && (
+                  <label className="menu-toggle">
+                    Grau
+                    <span className="switch">
+                      <input
+                        type="checkbox"
+                        checked={grauToggle.checked}
+                        onChange={(e) => grauToggle.onChange(e.target.checked)}
+                      />
+                      <span className="switch-track" />
+                    </span>
+                  </label>
+                )}
+                {percentToggle && (
+                  <label className="menu-toggle">
+                    Substituir % pelo acorde anterior
+                    <span className="switch">
+                      <input
+                        type="checkbox"
+                        checked={percentToggle.checked}
+                        onChange={(e) => percentToggle.onChange(e.target.checked)}
+                      />
+                      <span className="switch-track" />
+                    </span>
+                  </label>
+                )}
+              </span>
+            )}
+          </span>
         )}
       </p>
       {header.originalMinorKey && (

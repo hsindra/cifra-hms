@@ -476,3 +476,14 @@ test('moveChordsToSyllableStart moves chords from the vowel to the syllable star
     assert.equal(moveChordsToSyllableStart(expected), expected, `idempotent: ${expected}`);
   }
 });
+
+test('replacePercentChords shows the previous chord in place of %', async () => {
+  const { replacePercentChords } = await import('./chordpro.ts');
+  const lines = replacePercentChords(
+    parseChordProBody('{Verso}[ 1 | % | 4 | % ]\n[%]antes [C]la [%]la [%.]la\n[G]x\n[%]y\n{Ponte}[ % | 5 ]')
+  );
+  const chords = lines.flatMap((l) =>
+    l.type === 'chords' ? l.chunks.map((c) => (c.kind === 'tag' ? `{${c.label}}` : c.chord)) : []
+  );
+  assert.deepEqual(chords, ['{Verso - 1 | 1 | 4 | 4}', '%', 'C', 'C', 'C.', 'G', 'G', '{Ponte - G | 5}']);
+});

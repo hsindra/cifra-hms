@@ -324,6 +324,8 @@ export default function Home({
   // Músicas recolhidas no setlist (só o título aparece), por índice — zera
   // nas mesmas situações do grau por música, exceto ao mexer no grau geral.
   const [setlistSongCollapsed, setSetlistSongCollapsed] = useState<Record<number, boolean>>({});
+  // "Substituir % pelo acorde anterior" por música do setlist (menu ⋯).
+  const [setlistSongPercent, setSetlistSongPercent] = useState<Record<number, boolean>>({});
   // Música do setlist em edição da letra (lápis), por índice.
   const [setlistSongEditing, setSetlistSongEditing] = useState<number | null>(null);
   const [addingToSetlist, setAddingToSetlist] = useState(false);
@@ -1240,6 +1242,7 @@ export default function Home({
     setSetlistSongGrau({});
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
+    setSetlistSongPercent({});
     setAddingToSetlist(false);
     try {
       const res = await fetch(`/api/setlists/${id}`);
@@ -1300,6 +1303,7 @@ export default function Home({
     setSetlistSongGrau({});
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
+    setSetlistSongPercent({});
     setOpenSetlist({ ...openSetlist, items: updatedItems });
     persistSetlistItems(openSetlist.id, openSetlist.name, updatedItems);
   }
@@ -1320,6 +1324,7 @@ export default function Home({
     setSetlistSongGrau({});
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
+    setSetlistSongPercent({});
     setOpenSetlist({ ...openSetlist, items: updatedItems });
     persistSetlistItems(openSetlist.id, openSetlist.name, updatedItems);
   }
@@ -2809,6 +2814,11 @@ export default function Home({
                         checked: setlistSongGrau[i] ?? setlistGrau,
                         onChange: (checked) =>
                           setSetlistSongGrau((prev) => ({ ...prev, [i]: checked })),
+                      }}
+                      percentToggle={{
+                        checked: !!setlistSongPercent[i],
+                        onChange: (checked) =>
+                          setSetlistSongPercent((prev) => ({ ...prev, [i]: checked })),
                       }}
                       songCollapse={{
                         collapsed: !!setlistSongCollapsed[i],

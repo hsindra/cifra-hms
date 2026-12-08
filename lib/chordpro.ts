@@ -646,3 +646,50 @@ export function moveChordsToSyllableStart(chordpro: string): string {
     })
     .join('\n');
 }
+
+/** Replaces "%" inside a "|" progression ("1 | % | 4") with the item before
+ * it; a leading "%" takes `previous` (the song's last chord so far). */
+function replacePercentInProgression(progression: string, previous: string | null): string {
+  let last = previous;
+  return progression
+    .split('|')
+    .map((part) => {
+      const token = part.trim();
+      if (token === '%') return last !== null ? part.replace('%', last) : part;
+      if (token) last = token;
+      return part;
+    })
+    .join('|');
+}
+
+/** For the "% → acorde anterior" option of the presentation: every `[%]`
+ * ("repeat the previous chord") shows the chord that came before it in the
+ * song, e.g. "[C] ... [%]" → "[C] ... [C]"; also inside "|" progressions,
+ * including tag ones ("Verso - 1 | % | 4" → "Verso - 1 | 1 | 4"). A "%"
+ * before any chord stays as is. Progressions don't change "the previous
+ * chord" for the lines after them. */
+export function replacePercentChords(lines: ChordProBodyLine[]): ChordProBodyLine[] {
+  let last: string | null = null;
+  return lines.map((line) => {
+    if (line.type !== 'chords') return line;
+    return {
+      ...line,
+      chunks: line.chunks.map((chunk) => {
+        if (chunk.kind === 'tag') {
+          const m = chunk.label.match(/^(.*? - )(.*\|.*)$/);
+          return m ? { ...chunk, label: m[1] + replacePercentInProgression(m[2], last) } : chunk;
+        }
+        if (chunk.chord === null) return chunk;
+        if (chunk.chord.includes('|')) {
+          return { ...chunk, chord: replacePercentInProgression(chunk.chord, last) };
+        }
+        const bare = chunk.chord.replace(/\.$/, '');
+        if (bare === '%') {
+          return last !== null ? { ...chunk, chord: chunk.chord.replace('%', last) } : chunk;
+        }
+        last = bare;
+        return chunk;
+      }),
+    };
+  });
+}
