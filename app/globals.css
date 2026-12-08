@@ -1,5 +1,20 @@
 :root {
   color-scheme: light dark;
+  /* Tamanhos do topo das músicas e do setlist — compacto por padrão; a
+     classe .header-standard (Configurações → Tamanho do topo) volta pro
+     tamanho padrão. */
+  --hdr-title: 1.125rem;
+  --hdr-setlist-name: 1.2rem;
+  --hdr-artist: 0.8125rem;
+  --hdr-btn: 30px;
+  --hdr-icon: 15px;
+  --hdr-tom: 30px;
+  --hdr-tom-sm: 26px;
+  --hdr-tom-font: 0.85rem;
+  --hdr-num: 20px;
+  --hdr-pad: 12px;
+  --hdr-gap: 0.55rem;
+  --hdr-row-pad: 0.4rem;
   --bg: #0f1115;
   --fg: #e8e8e8;
   --muted: #9aa0a6;
@@ -1358,17 +1373,33 @@ footer.disclaimer {
   color: var(--accent);
 }
 
+/* Tamanho padrão do topo (a opção "Padrão" nas Configurações). */
+:root.header-standard {
+  --hdr-title: 1.35rem;
+  --hdr-setlist-name: 1.5rem;
+  --hdr-artist: 0.95rem;
+  --hdr-btn: 34px;
+  --hdr-icon: 18px;
+  --hdr-tom: 34px;
+  --hdr-tom-sm: 28px;
+  --hdr-tom-font: 0.95rem;
+  --hdr-num: 24px;
+  --hdr-pad: 16px;
+  --hdr-gap: 0.75rem;
+  --hdr-row-pad: 0.55rem;
+}
+
 /* Topo da música (apresentação e setlist): título, artista e uma barra de
-   ações — tom (e capo) à esquerda, botões redondos de 34px à direita. */
+   ações — tom e, ao lado, botões redondos. Tamanhos: variáveis --hdr-*. */
 .view-title {
-  font-size: 1.35rem;
-  margin-bottom: 0.2rem;
+  font-size: var(--hdr-title);
+  margin-bottom: 0.15rem;
 }
 
 .view-artist-line {
-  margin: 0 0 0.6rem;
+  margin: 0 0 calc(var(--hdr-gap) * 0.8);
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--hdr-artist);
 }
 
 .view-actions {
@@ -1376,8 +1407,8 @@ footer.disclaimer {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.9rem;
+  padding-bottom: var(--hdr-gap);
+  margin-bottom: calc(var(--hdr-gap) * 1.2);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1395,7 +1426,7 @@ footer.disclaimer {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  height: 34px;
+  height: var(--hdr-tom);
   padding: 0 0.6rem 0 0.75rem;
   border-radius: 999px;
   background: var(--accent);
@@ -1410,7 +1441,7 @@ footer.disclaimer {
 
 .tom-select strong,
 .tom-select select {
-  font-size: 0.95rem;
+  font-size: var(--hdr-tom-font);
   font-weight: 700;
   color: #fff;
 }
@@ -1441,8 +1472,8 @@ footer.disclaimer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: var(--hdr-btn);
+  height: var(--hdr-btn);
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -1536,7 +1567,7 @@ footer.disclaimer {
   background: linear-gradient(180deg, #14233a 0%, #121d2f 100%);
   border: 1px solid #23395c;
   border-radius: 16px;
-  padding: 16px;
+  padding: var(--hdr-pad);
   margin-bottom: 1.25rem;
   align-items: flex-start;
   gap: 0.4rem;
@@ -1565,7 +1596,7 @@ footer.disclaimer {
 }
 
 .setlist-hero-top .setlist-view-name {
-  font-size: 1.5rem;
+  font-size: var(--hdr-setlist-name);
   margin: 0.15rem 0 0.1rem;
 }
 
@@ -1590,22 +1621,22 @@ footer.disclaimer {
   border-top: none;
   border-radius: 0 0 16px 16px;
   margin: 0 0 1.5rem;
-  padding: 0 16px 6px;
+  padding: 0 var(--hdr-pad) 6px;
   gap: 0;
   color: var(--fg);
-  font-size: 0.95rem;
+  font-size: calc(var(--hdr-tom-font) + 0.05rem);
 }
 
 .setlist-hero-list li {
   gap: 0.75rem;
-  padding: 0.55rem 0;
+  padding: var(--hdr-row-pad) 0;
   border-top: 1px solid rgba(35, 57, 92, 0.7);
 }
 
 .setlist-toc-num {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--hdr-num);
+  height: var(--hdr-num);
   border-radius: 999px;
   background: #1e4f9c;
   color: #fff;
@@ -1625,7 +1656,7 @@ footer.disclaimer {
 
 /* Tom compacto (lista do setlist): mesmo visual do combo do topo da música. */
 .tom-select.tom-select-sm {
-  height: 28px;
+  height: var(--hdr-tom-sm);
   padding: 0 0.5rem 0 0.65rem;
   flex: none;
 }
@@ -1723,12 +1754,12 @@ footer.disclaimer {
   margin-top: 0.6rem;
   gap: 0;
   color: var(--fg);
-  font-size: 0.95rem;
+  font-size: calc(var(--hdr-tom-font) + 0.05rem);
 }
 
 .setlist-card-list li {
   gap: 0.75rem;
-  padding: 0.5rem 0;
+  padding: var(--hdr-row-pad) 0;
   border-top: 1px solid rgba(35, 57, 92, 0.7);
 }
 
@@ -1746,4 +1777,40 @@ footer.disclaimer {
   .setlist-card-list li {
     border-top-color: #d6e4f8;
   }
+}
+
+/* Ícones dos botões do topo acompanham o tamanho escolhido (o atributo
+   width/height do SVG é só o valor inicial). Logos ocupam o botão todo. */
+.view-action svg {
+  width: var(--hdr-icon);
+  height: var(--hdr-icon);
+}
+
+.view-action-image svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Escolha entre duas opções (ex: Tamanho do topo). */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  align-self: flex-start;
+}
+
+.segmented-option {
+  background: transparent;
+  color: var(--fg);
+  font-weight: 500;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+}
+
+.segmented-option.active {
+  background: var(--accent);
+  color: #fff;
 }

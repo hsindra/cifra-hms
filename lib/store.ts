@@ -184,6 +184,9 @@ export interface Settings {
   /** Quão branca é a letra da música no tema escuro, de 0.6 (cinza claro) a
    * 1 (branco puro) — luminosidade aplicada via --lyric-lightness. */
   lyricWhite: number;
+  /** Tamanho do topo das músicas e do setlist: compacto (padrão) ou o
+   * tamanho padrão de antes — classe .header-standard no <html>. */
+  headerSize: 'compact' | 'standard';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -194,6 +197,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tagFontSize: 0.9,
   chordColor: 'red',
   lyricWhite: 0.91,
+  headerSize: 'compact',
 };
 
 export async function getSettings(): Promise<Settings> {

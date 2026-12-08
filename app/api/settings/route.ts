@@ -37,6 +37,7 @@ export async function PUT(req: NextRequest) {
       tagFontSize: clampFontSize(body?.tagFontSize, DEFAULT_SETTINGS.tagFontSize),
       chordColor: isChordColor(body?.chordColor) ? body.chordColor : DEFAULT_SETTINGS.chordColor,
       lyricWhite: clampLyricWhite(body?.lyricWhite),
+      headerSize: body?.headerSize === 'standard' ? 'standard' : 'compact',
     });
     return NextResponse.json({ settings });
   } catch (err) {

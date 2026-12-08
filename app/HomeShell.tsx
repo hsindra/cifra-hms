@@ -308,6 +308,11 @@ export default function Home({
   useEffect(() => {
     document.documentElement.style.setProperty('--chord-color', CHORD_COLORS[chordColor]);
   }, [chordColor]);
+  // Tamanho do topo das músicas/setlist: compacto (padrão) ou padrão.
+  const [headerSize, setHeaderSize] = useState<'compact' | 'standard'>('compact');
+  useEffect(() => {
+    document.documentElement.classList.toggle('header-standard', headerSize === 'standard');
+  }, [headerSize]);
   // Brilho da letra (tema escuro): de cinza claro a branco puro.
   const [lyricWhite, setLyricWhite] = useState(DEFAULT_LYRIC_WHITE);
   useEffect(() => {
@@ -901,6 +906,7 @@ export default function Home({
         setTagFontSize(data.settings.tagFontSize);
         if (data.settings.chordColor in CHORD_COLORS) setChordColor(data.settings.chordColor);
         if (typeof data.settings.lyricWhite === 'number') setLyricWhite(data.settings.lyricWhite);
+        if (data.settings.headerSize === 'standard') setHeaderSize('standard');
       })
       .catch(() => {
         // Sem banco configurado (ex: dev local) ou falha de rede — os
@@ -918,6 +924,7 @@ export default function Home({
     tagFontSize?: number;
     chordColor?: ChordColor;
     lyricWhite?: number;
+    headerSize?: 'compact' | 'standard';
   }) {
     const next = {
       convertMinorToRelativeMajor:
@@ -928,6 +935,7 @@ export default function Home({
       tagFontSize: patch.tagFontSize ?? tagFontSize,
       chordColor: patch.chordColor ?? chordColor,
       lyricWhite: patch.lyricWhite ?? lyricWhite,
+      headerSize: patch.headerSize ?? headerSize,
     };
     setConvertMinorToRelativeMajor(next.convertMinorToRelativeMajor);
     setStripTablature(next.stripTablature);
@@ -936,6 +944,7 @@ export default function Home({
     setTagFontSize(next.tagFontSize);
     setChordColor(next.chordColor);
     setLyricWhite(next.lyricWhite);
+    setHeaderSize(next.headerSize);
     try {
       await fetch('/api/settings', {
         method: 'PUT',
@@ -1834,6 +1843,28 @@ export default function Home({
                       style={{ background: CHORD_COLORS[value] }}
                       onClick={() => updateSettings({ chordColor: value })}
                     />
+                  ))}
+                </span>
+              </div>
+              <div className="menu-font-control">
+                Tamanho do topo
+                <span className="segmented" role="radiogroup" aria-label="Tamanho do topo">
+                  {(
+                    [
+                      ['compact', 'Compacto'],
+                      ['standard', 'Padrão'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={headerSize === value}
+                      className={headerSize === value ? 'segmented-option active' : 'segmented-option'}
+                      onClick={() => updateSettings({ headerSize: value })}
+                    >
+                      {label}
+                    </button>
                   ))}
                 </span>
               </div>
