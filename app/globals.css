@@ -1853,13 +1853,6 @@ footer.disclaimer {
   height: calc(100% - 3px);
 }
 
-/* Capa do setlist: os ícones (ordenar, +, engrenagem) têm traço fino e
-   ocupam pouco do quadro — um pouco maiores que os do topo da música. */
-.setlist-hero-top .view-action svg {
-  width: calc(var(--hdr-icon) + 2px);
-  height: calc(var(--hdr-icon) + 2px);
-}
-
 /* Lista de setlists: todo card no azul da capa do setlist; recolher/
    expandir no topo à esquerda, antes do nome. */
 .setlist-card,
