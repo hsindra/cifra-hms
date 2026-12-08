@@ -1737,47 +1737,58 @@ export default function Home({
           (setlistSearchResults.length === 0 ? (
             <p className="meta">Nenhuma música encontrada.</p>
           ) : (
-            <ul className="results">
+            <ul className="pick-list">
               {setlistSearchResults.map((r, i) => {
                 const added = setlistAddedKeys.has(r.sourceUrl);
+                const busy = setlistAddingResult === r;
+                const label = added
+                  ? `${r.title} adicionada`
+                  : busy
+                    ? `Adicionando ${r.title}…`
+                    : `Adicionar ${r.title}`;
                 return (
-                  <li key={r.sourceUrl || `${r.title}-${i}`} className="saved-item">
-                    <span className="result-item setlist-pick-row">
-                      <span className="result-title">
-                        {r.title} {r.id && <span className="badge">Salva</span>}
-                      </span>
-                      <span className="result-artist">
-                        {r.artist}
-                        {r.key ? ` · Tom: ${r.key}` : ''}
-                        {r.capo ? ` · Capotraste: ${r.capo}ª casa` : ''}
+                  <li key={r.sourceUrl || `${r.title}-${i}`} className="pick-row">
+                    <span className="pick-text">
+                      <span className="pick-title">{r.title}</span>
+                      <span className="pick-meta">
+                        {r.id && <span className="pick-saved">Salva</span>}
+                        <span className="pick-meta-text">
+                          {r.artist}
+                          {r.key && (
+                            <>
+                              {' · Tom '}
+                              <b>{r.key}</b>
+                            </>
+                          )}
+                          {r.capo ? ` · Capo ${r.capo}ª` : ''}
+                        </span>
                       </span>
                     </span>
                     <button
                       type="button"
-                      className={added ? 'added' : undefined}
+                      className={
+                        added
+                          ? 'view-action view-action-accent pick-add done'
+                          : 'view-action view-action-accent pick-add'
+                      }
                       onClick={() => addSetlistSearchResult(r, onAdd)}
-                      disabled={setlistAddingResult === r || added}
+                      disabled={busy || added}
+                      aria-label={label}
+                      title={label}
                     >
-                      {setlistAddingResult === r ? (
-                        'Adicionando…'
-                      ) : added ? (
-                        <>
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          Adicionado
-                        </>
+                      {added ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      ) : busy ? (
+                        <svg className="pick-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                          <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+                        </svg>
                       ) : (
-                        'Adicionar'
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                          <line x1="12" y1="5" x2="12" y2="19" />
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
                       )}
                     </button>
                   </li>

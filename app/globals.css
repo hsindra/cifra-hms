@@ -2220,3 +2220,117 @@ footer.disclaimer {
     color: #3a6fb8;
   }
 }
+
+/* Resultados da busca "Adicionar música" do setlist: lista com divisórias
+   (sem caixas), título em até 2 linhas, "Artista · Tom X" embaixo e um "+"
+   redondo no padrão dos botões do topo (✓ verde quando já adicionada). */
+.pick-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.pick-row:first-child {
+  border-top: none;
+}
+
+.setlist-add-panel-hero .pick-row {
+  border-top-color: rgba(35, 57, 92, 0.7);
+}
+
+.pick-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pick-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.pick-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.pick-meta-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick-meta b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.pick-saved {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #7fa9e3;
+  border: 1px solid rgba(79, 157, 255, 0.35);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.view-action.pick-add:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.view-action.pick-add.done {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #fff;
+}
+
+.pick-spin {
+  animation: pick-spin 0.9s linear infinite;
+}
+
+@keyframes pick-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-add-panel-hero .pick-row {
+    border-top-color: #d6e4f8;
+  }
+
+  .pick-saved {
+    color: #3a6fb8;
+  }
+}
+
+.setlist-add-panel-hero .setlist-picker {
+  margin-bottom: 0;
+}
