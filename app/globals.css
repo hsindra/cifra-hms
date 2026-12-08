@@ -1814,3 +1814,23 @@ footer.disclaimer {
   background: var(--accent);
   color: #fff;
 }
+
+/* Música recolhida: tom e ícone do link na mesma linha do nome, à direita
+   (o nome longo quebra no espaço dele). */
+.chordpro-view-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.chordpro-view-collapsed .view-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.view-actions.view-actions-collapsed {
+  margin: 0;
+  flex: none;
+  flex-wrap: nowrap;
+}
