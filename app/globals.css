@@ -1665,3 +1665,19 @@ footer.disclaimer {
     color: #1d5fbf;
   }
 }
+
+/* Nome do setlist: segurar abre o campo pra renomear (sem selecionar texto
+   nem abrir o menu de contexto do celular). */
+.setlist-hero-top .setlist-view-name {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.setlist-name-input {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0.15rem 0 0.1rem;
+  width: 100%;
+}

@@ -30,6 +30,9 @@ import {
 
 const UNDO_MAX_STEPS = 100;
 
+/** Quanto tempo segurar o nome do setlist pra abrir o campo de renomear. */
+const LONG_PRESS_MS = 550;
+
 const CHORD_COLOR_OPTIONS: { value: ChordColor; label: string }[] = [
   { value: 'red', label: 'Vermelho' },
   { value: 'orange', label: 'Laranja' },
@@ -343,6 +346,10 @@ export default function Home({
   const [openSetlist, setOpenSetlist] = useState<ResolvedSetlist | null>(null);
   const [openSetlistError, setOpenSetlistError] = useState<string | null>(null);
   const [setlistNotice, setSetlistNotice] = useState<string | null>(null);
+  // Renomear o setlist: segurar o dedo (ou o clique) no nome abre o campo.
+  const [renamingSetlist, setRenamingSetlist] = useState(false);
+  const [setlistNameDraft, setSetlistNameDraft] = useState('');
+  const setlistNamePressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [applyingSetlistCaps, setApplyingSetlistCaps] = useState(false);
   const [setlistGrau, setSetlistGrau] = useState(true);
@@ -420,6 +427,7 @@ export default function Home({
     setOpenSetlist(null);
     setOpenSetlistError(null);
     setSetlistNotice(null);
+    setRenamingSetlist(false);
     setCreatingSetlist(false);
     setAddingToSetlist(false);
     setReorderingSetlist(false);
@@ -1160,6 +1168,31 @@ export default function Home({
     }
   }
 
+  function startSetlistNamePress() {
+    if (!openSetlist || renamingSetlist) return;
+    setlistNamePressRef.current = setTimeout(() => {
+      setlistNamePressRef.current = null;
+      setSetlistNameDraft(openSetlist.name);
+      setRenamingSetlist(true);
+    }, LONG_PRESS_MS);
+  }
+
+  function cancelSetlistNamePress() {
+    if (setlistNamePressRef.current) clearTimeout(setlistNamePressRef.current);
+    setlistNamePressRef.current = null;
+  }
+
+  /** Salva o nome novo do setlist (vazio ou igual: só fecha o campo). */
+  function commitSetlistRename() {
+    if (!openSetlist) return;
+    const name = setlistNameDraft.trim();
+    setRenamingSetlist(false);
+    if (!name || name === openSetlist.name) return;
+    setOpenSetlist((prev) => (prev ? { ...prev, name } : prev));
+    setSetlists((prev) => (prev ? prev.map((sl) => (sl.id === openSetlist.id ? { ...sl, name } : sl)) : prev));
+    persistSetlistItems(openSetlist.id, name, openSetlist.items);
+  }
+
   /** Grava um novo código ChordPro numa música salva, mantendo o resto. */
   async function putSongChordpro(song: SavedSong, chordpro: string): Promise<SavedSong> {
     const res = await fetch(`/api/songs/${song.id}`, {
@@ -1231,6 +1264,7 @@ export default function Home({
     }
     setApplyingSetlistCaps(true);
     setSetlistNotice(null);
+    setRenamingSetlist(false);
     setOpenSetlistError(null);
     const saved = new Map<string, SavedSong>();
     const failed: string[] = [];
@@ -1312,6 +1346,7 @@ export default function Home({
   async function openSetlistById(id: string) {
     setOpenSetlistError(null);
     setSetlistNotice(null);
+    setRenamingSetlist(false);
     setSetlistGrau(true);
     setSetlistSongGrau({});
     setSetlistSongCollapsed({});
@@ -2609,7 +2644,32 @@ export default function Home({
           >
             <div className="setlist-hero-title">
               <span className="setlist-hero-kicker">Setlist</span>
-              <h2 className="setlist-view-name">{openSetlist.name}</h2>
+              {renamingSetlist ? (
+                <input
+                  className="setlist-name-input"
+                  value={setlistNameDraft}
+                  onChange={(e) => setSetlistNameDraft(e.target.value)}
+                  onBlur={commitSetlistRename}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === 'Escape') setRenamingSetlist(false);
+                  }}
+                  aria-label="Nome do setlist"
+                  autoFocus
+                />
+              ) : (
+                <h2
+                  className="setlist-view-name"
+                  title="Segure para renomear"
+                  onPointerDown={startSetlistNamePress}
+                  onPointerUp={cancelSetlistNamePress}
+                  onPointerLeave={cancelSetlistNamePress}
+                  onPointerCancel={cancelSetlistNamePress}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {openSetlist.name}
+                </h2>
+              )}
               <span className="setlist-hero-count">
                 {openSetlist.items.length === 1
                   ? '1 música'
