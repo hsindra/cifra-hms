@@ -353,6 +353,7 @@ export default function Home({
   const [setlistNotice, setSetlistNotice] = useState<string | null>(null);
   // Renomear o setlist: segurar o dedo (ou o clique) no nome abre o campo.
   const [renamingSetlist, setRenamingSetlist] = useState(false);
+  const [setlistCopied, setSetlistCopied] = useState(false);
   const [setlistNameDraft, setSetlistNameDraft] = useState('');
   const setlistNamePressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -1175,6 +1176,34 @@ export default function Home({
     } finally {
       setExportingPdf(false);
     }
+  }
+
+  /** Botão copiar da capa do setlist: nome do setlist e, em cada linha,
+   * "- Música - Tom" (o tom escolhido no setlist). */
+  async function copySetlistToClipboard() {
+    if (!openSetlist) return;
+    const text = [
+      openSetlist.name,
+      ...openSetlist.items.map(
+        (item) => `- ${item.song?.title || 'Música removida'} - ${item.preferredKey}`
+      ),
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Sem a API de área de transferência (contexto não seguro, permissão):
+      // o jeito antigo, com um textarea temporário.
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    setSetlistCopied(true);
+    setTimeout(() => setSetlistCopied(false), 1800);
   }
 
   function startSetlistNamePress() {
@@ -2751,6 +2780,24 @@ export default function Home({
                   </button>
                 );
               })()}
+            <button
+              type="button"
+              className={setlistCopied ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+              aria-label={setlistCopied ? 'Lista copiada' : 'Copiar lista (músicas e tons)'}
+              title={setlistCopied ? 'Lista copiada!' : 'Copiar lista (músicas e tons)'}
+              onClick={copySetlistToClipboard}
+            >
+              {setlistCopied ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+                </svg>
+              )}
+            </button>
             <button
               type="button"
               className={
