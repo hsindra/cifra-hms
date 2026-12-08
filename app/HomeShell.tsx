@@ -335,6 +335,8 @@ export default function Home({
   /** Página atual da lista de músicas (0 = primeira), SONG_PAGE_SIZE por página. */
   const [songPage, setSongPage] = useState(0);
   const songListTopRef = useRef<HTMLDivElement>(null);
+  const [setlistPage, setSetlistPage] = useState(0);
+  const setlistListTopRef = useRef<HTMLDivElement>(null);
 
   const [setlists, setSetlists] = useState<Setlist[] | null>(null);
   const [setlistsLoading, setSetlistsLoading] = useState(false);
@@ -867,6 +869,54 @@ export default function Home({
   const pagedSavedSongs = visibleSavedSongs
     ? visibleSavedSongs.slice(songPageStart, songPageStart + SONG_PAGE_SIZE)
     : null;
+
+  /** Paginador "‹ 1 de N ›" (lista de músicas e lista de setlists). */
+  function renderPager(current: number, count: number, go: (page: number) => void, label: string) {
+    if (count <= 1) return null;
+    return (
+      <nav className="song-pager" aria-label={label}>
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          aria-label="Página anterior"
+          title="Página anterior"
+          disabled={current === 0}
+          onClick={() => go(current - 1)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <span className="song-pager-label">
+          <b>{current + 1}</b> de {count}
+        </span>
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          aria-label="Próxima página"
+          title="Próxima página"
+          disabled={current >= count - 1}
+          onClick={() => go(current + 1)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </nav>
+    );
+  }
+
+  // Lista de setlists: mesma paginação da lista de músicas.
+  const setlistPageCount = setlists ? Math.max(1, Math.ceil(setlists.length / SONG_PAGE_SIZE)) : 1;
+  const currentSetlistPage = Math.min(setlistPage, setlistPageCount - 1);
+  const pagedSetlists = setlists
+    ? setlists.slice(currentSetlistPage * SONG_PAGE_SIZE, (currentSetlistPage + 1) * SONG_PAGE_SIZE)
+    : null;
+
+  function goToSetlistPage(page: number) {
+    setSetlistPage(Math.max(0, Math.min(page, setlistPageCount - 1)));
+    setlistListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function goToSongPage(page: number) {
     setSongPage(Math.max(0, Math.min(page, songPageCount - 1)));
@@ -2686,37 +2736,7 @@ export default function Home({
                 );
               })}
             </ul>
-            {songPageCount > 1 && (
-              <nav className="song-pager" aria-label="Páginas da lista de músicas">
-                <button
-                  type="button"
-                  className="view-action view-action-accent"
-                  aria-label="Página anterior"
-                  title="Página anterior"
-                  disabled={currentSongPage === 0}
-                  onClick={() => goToSongPage(currentSongPage - 1)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-                <span className="song-pager-label">
-                  <b>{currentSongPage + 1}</b> de {songPageCount}
-                </span>
-                <button
-                  type="button"
-                  className="view-action view-action-accent"
-                  aria-label="Próxima página"
-                  title="Próxima página"
-                  disabled={currentSongPage >= songPageCount - 1}
-                  onClick={() => goToSongPage(currentSongPage + 1)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </nav>
-            )}
+            {renderPager(currentSongPage, songPageCount, goToSongPage, 'Páginas da lista de músicas')}
             </>
           )}
         </>
@@ -2724,7 +2744,7 @@ export default function Home({
 
       {mode === 'setlists' && !chordpro && !openSetlist && !creatingSetlist && (
         <>
-          <div className="actions setlist-list-actions">
+          <div className="actions setlist-list-actions" ref={setlistListTopRef}>
             <button type="button" onClick={startCreatingSetlist}>
               + Criar setlist
             </button>
@@ -2734,9 +2754,10 @@ export default function Home({
           {setlists && setlists.length === 0 && !setlistsLoading && (
             <p className="meta">Nenhum setlist criado ainda.</p>
           )}
-          {setlists && setlists.length > 0 && (
+          {pagedSetlists && pagedSetlists.length > 0 && (
+            <>
             <ul className="results">
-              {setlists.map((c) => {
+              {pagedSetlists.map((c) => {
                 const expanded = expandedSetlistIds.has(c.id);
                 return (
                   <li
@@ -2811,6 +2832,8 @@ export default function Home({
                 );
               })}
             </ul>
+            {renderPager(currentSetlistPage, setlistPageCount, goToSetlistPage, 'Páginas da lista de setlists')}
+            </>
           )}
         </>
       )}
