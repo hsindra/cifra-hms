@@ -487,3 +487,18 @@ test('replacePercentChords shows the previous chord in place of %', async () => 
   );
   assert.deepEqual(chords, ['{Verso - 1 | 1 | 4 | 4}', '%', 'C', 'C', 'C.', 'G', 'G', '{Ponte - G | 5}']);
 });
+
+test('stripComments hides <notes> and numbers in the lyrics', async () => {
+  const { stripComments } = await import('./chordpro.ts');
+  const lines = stripComments(
+    parseChordProBody('{Verso}\n<só violão>\n[1]Nós se3rá [4]amém 2x <forte>\n\nTexto 3fim\n[1] [4]')
+  );
+  const out = lines.map((l) =>
+    l.type === 'blank'
+      ? ''
+      : l.type === 'text'
+        ? l.text
+        : l.chunks.map((c) => (c.kind === 'tag' ? `{${c.label}}` : `[${c.chord ?? ''}]${c.lyric}`)).join('')
+  );
+  assert.deepEqual(out, ['{Verso}', '[1]Nós será [4]amém  ', '', 'Texto fim', '[1] [4]']);
+});

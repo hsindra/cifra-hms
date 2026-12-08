@@ -326,6 +326,10 @@ export default function Home({
   const [setlistSongCollapsed, setSetlistSongCollapsed] = useState<Record<number, boolean>>({});
   // "Substituir % pelo acorde anterior" por música do setlist (menu ⋯).
   const [setlistSongPercent, setSetlistSongPercent] = useState<Record<number, boolean>>({});
+  // "Ocultar comentários" por música do setlist (menu ⋯).
+  const [setlistSongHideComments, setSetlistSongHideComments] = useState<Record<number, boolean>>(
+    {}
+  );
   // Música do setlist em edição da letra (lápis), por índice.
   const [setlistSongEditing, setSetlistSongEditing] = useState<number | null>(null);
   const [addingToSetlist, setAddingToSetlist] = useState(false);
@@ -1243,6 +1247,7 @@ export default function Home({
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
     setSetlistSongPercent({});
+    setSetlistSongHideComments({});
     setAddingToSetlist(false);
     try {
       const res = await fetch(`/api/setlists/${id}`);
@@ -1304,6 +1309,7 @@ export default function Home({
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
     setSetlistSongPercent({});
+    setSetlistSongHideComments({});
     setOpenSetlist({ ...openSetlist, items: updatedItems });
     persistSetlistItems(openSetlist.id, openSetlist.name, updatedItems);
   }
@@ -1325,6 +1331,7 @@ export default function Home({
     setSetlistSongCollapsed({});
     setSetlistSongEditing(null);
     setSetlistSongPercent({});
+    setSetlistSongHideComments({});
     setOpenSetlist({ ...openSetlist, items: updatedItems });
     persistSetlistItems(openSetlist.id, openSetlist.name, updatedItems);
   }
@@ -2819,6 +2826,11 @@ export default function Home({
                         checked: !!setlistSongPercent[i],
                         onChange: (checked) =>
                           setSetlistSongPercent((prev) => ({ ...prev, [i]: checked })),
+                      }}
+                      hideCommentsToggle={{
+                        checked: !!setlistSongHideComments[i],
+                        onChange: (checked) =>
+                          setSetlistSongHideComments((prev) => ({ ...prev, [i]: checked })),
                       }}
                       songCollapse={{
                         collapsed: !!setlistSongCollapsed[i],

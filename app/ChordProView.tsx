@@ -5,6 +5,7 @@ import {
   ANNOTATION_NEWLINE,
   parseChordProBody,
   replacePercentChords,
+  stripComments,
   parseChordProHeader,
   type ChordProChunk,
 } from '@/lib/chordpro';
@@ -258,6 +259,7 @@ export default function ChordProView({
   onScrollToTop,
   grauToggle,
   percentToggle,
+  hideCommentsToggle,
   songCollapse,
 }: {
   text: string;
@@ -299,13 +301,19 @@ export default function ChordProView({
    * cada [%] aparece como o acorde que veio antes (ver replacePercentChords).
    * Só a apresentação muda, não o código. */
   percentToggle?: { checked: boolean; onChange: (checked: boolean) => void };
+  /** Quando presente, o menu ⋯ tem "Ocultar comentários": marcada, some o
+   * que aparece em cinza — `<anotações>` e números na letra (ver
+   * stripComments). Só a apresentação muda, não o código. */
+  hideCommentsToggle?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Quando presente, o título vira um botão que recolhe/expande a música:
    * recolhida, só o título aparece (usado na visualização de setlist). */
   songCollapse?: { collapsed: boolean; onToggle: () => void };
 }) {
   const header = parseChordProHeader(text);
   const parsedLines = parseChordProBody(text);
-  const lines = percentToggle?.checked ? replacePercentChords(parsedLines) : parsedLines;
+  const withPercent = percentToggle?.checked ? replacePercentChords(parsedLines) : parsedLines;
+  const hideComments = !!hideCommentsToggle?.checked;
+  const lines = hideComments ? stripComments(withPercent) : withPercent;
   // Menu ⋯ da música (grau, % → acorde anterior); fecha ao tocar fora.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsRef = useRef<HTMLSpanElement>(null);
@@ -320,7 +328,8 @@ export default function ChordProView({
   // Seções recolhidas, pelo índice da linha que tem a {tag}. Zera quando o
   // texto muda, já que os índices deixam de bater com as linhas.
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
-  useEffect(() => setCollapsed(new Set()), [text]);
+  // Ocultar comentários tira linhas, o que também desloca os índices.
+  useEffect(() => setCollapsed(new Set()), [text, hideComments]);
   const hidden = hiddenLines(lines, collapsed);
 
   function toggleSection(lineIndex: number) {
@@ -507,7 +516,7 @@ export default function ChordProView({
             </svg>
           </button>
         )}
-        {(grauToggle || percentToggle) && (
+        {(grauToggle || percentToggle || hideCommentsToggle) && (
           <span className="song-options" ref={optionsRef}>
             <button
               type="button"
@@ -533,6 +542,19 @@ export default function ChordProView({
                         type="checkbox"
                         checked={grauToggle.checked}
                         onChange={(e) => grauToggle.onChange(e.target.checked)}
+                      />
+                      <span className="switch-track" />
+                    </span>
+                  </label>
+                )}
+                {hideCommentsToggle && (
+                  <label className="menu-toggle">
+                    Ocultar comentários
+                    <span className="switch">
+                      <input
+                        type="checkbox"
+                        checked={hideCommentsToggle.checked}
+                        onChange={(e) => hideCommentsToggle.onChange(e.target.checked)}
                       />
                       <span className="switch-track" />
                     </span>

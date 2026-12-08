@@ -693,3 +693,28 @@ export function replacePercentChords(lines: ChordProBodyLine[]): ChordProBodyLin
     };
   });
 }
+
+/** Tira de um trecho de letra o que a apresentação mostra como comentário
+ * (em cinza): `<anotações>` e números ("se3rá" → "será"; "2x" some
+ * inteiro). */
+function stripCommentText(text: string): string {
+  return text.replace(/<[^>]*>/g, '').replace(/\d+(?:x(?!\p{L}))?/gu, '');
+}
+
+/** For the "ocultar comentários" option of the presentation: removes
+ * `<notes>` and numbers from the lyrics, and drops lines left with nothing
+ * but whitespace (no chords, no tags). Only the presentation changes. */
+export function stripComments(lines: ChordProBodyLine[]): ChordProBodyLine[] {
+  return lines.flatMap((line): ChordProBodyLine[] => {
+    if (line.type === 'blank') return [line];
+    if (line.type === 'text') {
+      const text = stripCommentText(line.text);
+      return text.trim() ? [{ type: 'text', text }] : [];
+    }
+    const chunks = line.chunks.map((chunk) =>
+      chunk.kind === 'chord' ? { ...chunk, lyric: stripCommentText(chunk.lyric) } : chunk
+    );
+    const keep = chunks.some((c) => c.kind === 'tag' || c.chord !== null || c.lyric.trim());
+    return keep ? [{ type: 'chords', chunks }] : [];
+  });
+}
