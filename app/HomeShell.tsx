@@ -122,6 +122,7 @@ const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb',
 const DEFAULT_LYRIC_FONT_SIZE = 0.9;
 const DEFAULT_CHORD_FONT_SIZE = 1;
 const DEFAULT_TAG_FONT_SIZE = 0.9;
+const DEFAULT_LYRIC_WHITE = 0.91;
 
 /** Falls back to the first concrete key when the song's original/saved key
  * isn't one of the ones the preferred-key combo offers (e.g. a minor key). */
@@ -296,6 +297,11 @@ export default function Home({
   useEffect(() => {
     document.documentElement.style.setProperty('--chord-color', CHORD_COLORS[chordColor]);
   }, [chordColor]);
+  // Brilho da letra (tema escuro): de cinza claro a branco puro.
+  const [lyricWhite, setLyricWhite] = useState(DEFAULT_LYRIC_WHITE);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--lyric-lightness', `${Math.round(lyricWhite * 100)}%`);
+  }, [lyricWhite]);
   const [chordFontSize, setChordFontSize] = useState(1);
   const [tagFontSize, setTagFontSize] = useState(0.9);
   const [showSaveCopy, setShowSaveCopy] = useState(false);
@@ -878,6 +884,7 @@ export default function Home({
         setChordFontSize(data.settings.chordFontSize);
         setTagFontSize(data.settings.tagFontSize);
         if (data.settings.chordColor in CHORD_COLORS) setChordColor(data.settings.chordColor);
+        if (typeof data.settings.lyricWhite === 'number') setLyricWhite(data.settings.lyricWhite);
       })
       .catch(() => {
         // Sem banco configurado (ex: dev local) ou falha de rede — os
@@ -894,6 +901,7 @@ export default function Home({
     chordFontSize?: number;
     tagFontSize?: number;
     chordColor?: ChordColor;
+    lyricWhite?: number;
   }) {
     const next = {
       convertMinorToRelativeMajor:
@@ -903,6 +911,7 @@ export default function Home({
       chordFontSize: patch.chordFontSize ?? chordFontSize,
       tagFontSize: patch.tagFontSize ?? tagFontSize,
       chordColor: patch.chordColor ?? chordColor,
+      lyricWhite: patch.lyricWhite ?? lyricWhite,
     };
     setConvertMinorToRelativeMajor(next.convertMinorToRelativeMajor);
     setStripTablature(next.stripTablature);
@@ -910,6 +919,7 @@ export default function Home({
     setChordFontSize(next.chordFontSize);
     setTagFontSize(next.tagFontSize);
     setChordColor(next.chordColor);
+    setLyricWhite(next.lyricWhite);
     try {
       await fetch('/api/settings', {
         method: 'PUT',
@@ -1782,6 +1792,25 @@ export default function Home({
                       onClick={() => updateSettings({ chordColor: value })}
                     />
                   ))}
+                </span>
+              </div>
+              <div className="menu-font-control">
+                Brilho da letra
+                <span className="menu-font-control-input">
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1}
+                    step={0.01}
+                    value={lyricWhite}
+                    onChange={(e) => updateSettings({ lyricWhite: Number(e.target.value) })}
+                    onDoubleClick={() => updateSettings({ lyricWhite: DEFAULT_LYRIC_WHITE })}
+                    aria-label="Brilho da letra"
+                    title="Mais à direita, mais branco. Duplo clique para restaurar o padrão"
+                  />
+                  <span className="menu-font-control-value">
+                    {lyricWhite >= 1 ? 'Máx.' : `${Math.round(lyricWhite * 100)}%`}
+                  </span>
                 </span>
               </div>
               <button

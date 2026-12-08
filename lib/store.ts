@@ -181,6 +181,9 @@ export interface Settings {
   /** Cor dos acordes na apresentação — escolhida no menu Configurações,
    * aplicada via a custom property --chord-color (ver CHORD_COLORS). */
   chordColor: ChordColor;
+  /** Quão branca é a letra da música no tema escuro, de 0.6 (cinza claro) a
+   * 1 (branco puro) — luminosidade aplicada via --lyric-lightness. */
+  lyricWhite: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -190,6 +193,7 @@ export const DEFAULT_SETTINGS: Settings = {
   chordFontSize: 1,
   tagFontSize: 0.9,
   chordColor: 'red',
+  lyricWhite: 0.91,
 };
 
 export async function getSettings(): Promise<Settings> {

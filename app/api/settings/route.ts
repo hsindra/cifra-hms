@@ -20,6 +20,12 @@ function clampFontSize(value: unknown, fallback: number): number {
   return Math.min(2, Math.max(0.5, n));
 }
 
+function clampLyricWhite(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return DEFAULT_SETTINGS.lyricWhite;
+  return Math.min(1, Math.max(0.6, n));
+}
+
 export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => null);
   try {
@@ -30,6 +36,7 @@ export async function PUT(req: NextRequest) {
       chordFontSize: clampFontSize(body?.chordFontSize, DEFAULT_SETTINGS.chordFontSize),
       tagFontSize: clampFontSize(body?.tagFontSize, DEFAULT_SETTINGS.tagFontSize),
       chordColor: isChordColor(body?.chordColor) ? body.chordColor : DEFAULT_SETTINGS.chordColor,
+      lyricWhite: clampLyricWhite(body?.lyricWhite),
     });
     return NextResponse.json({ settings });
   } catch (err) {

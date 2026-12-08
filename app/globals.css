@@ -1506,3 +1506,25 @@ footer.disclaimer {
 .view-action-image svg {
   display: block;
 }
+
+/* Brilho da letra (menu Configurações): só no tema escuro — de cinza claro
+   a branco puro via --lyric-lightness; tema claro e PDF usam a cor normal. */
+.view-body {
+  color: hsl(0 0% var(--lyric-lightness, 91%));
+}
+
+@media (prefers-color-scheme: light) {
+  .view-body {
+    color: var(--fg);
+  }
+}
+
+.pdf-export .view-body {
+  color: var(--fg);
+}
+
+@media print {
+  .print-area .view-body {
+    color: var(--fg);
+  }
+}
