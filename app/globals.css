@@ -1681,3 +1681,63 @@ footer.disclaimer {
   margin: 0.15rem 0 0.1rem;
   width: 100%;
 }
+
+/* Combos do tom com largura fixa: sem isso o <select> fica da largura da
+   opção mais longa ("Bb (original)"), e cada linha teria um tamanho. Os
+   tons têm no máximo 2 letras. */
+.tom-select select {
+  width: 2.45rem;
+  flex: none;
+}
+
+.tom-select-sm select {
+  width: 2.2rem;
+}
+
+/* Nome longo do setlist quebra dentro do bloco do título; os botões ficam
+   sempre na mesma linha, à direita. */
+.setlist-hero-top {
+  flex-wrap: nowrap;
+}
+
+.setlist-hero-top .setlist-view-name {
+  overflow-wrap: anywhere;
+}
+
+/* Lista de setlists: o card aberto ganha o visual da capa do setlist —
+   lista numerada (só título e tom). */
+.setlist-card.expanded {
+  background: linear-gradient(180deg, #14233a 0%, #121d2f 100%);
+  border-color: #23395c;
+}
+
+.setlist-expanded-list.setlist-card-list {
+  width: 100%;
+  padding: 0;
+  margin-top: 0.6rem;
+  gap: 0;
+  color: var(--fg);
+  font-size: 0.95rem;
+}
+
+.setlist-card-list li {
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid rgba(35, 57, 92, 0.7);
+}
+
+.setlist-card-song {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-card.expanded {
+    background: linear-gradient(180deg, #e8f1fe 0%, #f1f6fe 100%);
+    border-color: #c9dcf7;
+  }
+
+  .setlist-card-list li {
+    border-top-color: #d6e4f8;
+  }
+}

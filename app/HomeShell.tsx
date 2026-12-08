@@ -2486,7 +2486,7 @@ export default function Home({
                 return (
                   <li
                     key={c.id}
-                    className="result-item setlist-card"
+                    className={expanded ? 'result-item setlist-card expanded' : 'result-item setlist-card'}
                     role="button"
                     tabIndex={0}
                     onClick={() => {
@@ -2510,12 +2510,13 @@ export default function Home({
                       </span>
                     </span>
                     {expanded && (
-                      <ul className="setlist-expanded-list">
+                      <ul className="setlist-expanded-list setlist-card-list">
                         {c.items.map((item, i) => {
                           const song = savedSongs?.find((s) => s.id === item.songId);
                           return (
                             <li key={i}>
-                              <span>{song?.title || 'Música removida'}</span>
+                              <span className="setlist-toc-num">{i + 1}</span>
+                              <span className="setlist-card-song">{song?.title || 'Música removida'}</span>
                               {renderTomSelect(item.preferredKey, song?.key, (k) =>
                                 updateSetlistListItemKey(c.id, i, k)
                               )}
