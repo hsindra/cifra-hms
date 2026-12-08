@@ -31,10 +31,10 @@ const NBSP = ' ';
 
 export type ViewKey = 'graus' | string;
 
-/** {Refrão}, {Refrão 2}, {Refrão final}... viram um destaque amarelo,
- * {Pré-Refrão}/{Pré Refrão}... um destaque laranja, e {Ponte}/{Ponte 2}...
- * um destaque rosa, separados dos outros marcadores de seção (cinza), pra
- * achar esses trechos de relance na hora de tocar. A checagem de
+/** Todas as tags de seção são azul suave; {Refrão}, {Refrão 2}, {Refrão
+ * final}... ganham um azul mais forte, pra achar o refrão de relance na hora
+ * de tocar. Pré-refrão e Ponte mantêm classes próprias (hoje com a mesma cor
+ * das demais), caso voltem a ter destaque. A checagem de
  * "pré-refrão" precisa vir antes da de "refrão" pura, já que o rótulo
  * contém a palavra "refrão" dentro dele. */
 function tagClassName(label: string): string {

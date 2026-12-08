@@ -696,8 +696,11 @@ button.secondary {
 
 .chunk-tag {
   display: inline-block;
-  background: #d1d5db;
-  color: #000;
+  /* Azul suave (derivado do --accent) pra todas as partes; o refrão, num
+     azul mais forte — ver .chunk-tag-chorus. */
+  background: rgba(79, 157, 255, 0.16);
+  color: #a9cdff;
+  border: 1px solid rgba(79, 157, 255, 0.35);
   font-weight: 700;
   font-size: calc(var(--tag-font-size, 0.9rem) + 2px);
   border-radius: 999px;
@@ -708,7 +711,6 @@ button.secondary {
 
 /* Tag clicável que recolhe/expande a seção até a próxima tag. */
 .chunk-tag-toggle {
-  border: none;
   font-family: inherit;
   cursor: pointer;
   text-align: left;
@@ -721,15 +723,21 @@ button.secondary {
 }
 
 .chunk-tag-chorus {
-  background: #facc15;
+  background: rgba(79, 157, 255, 0.55);
+  border-color: #4f9dff;
+  color: #fff;
 }
 
-.chunk-tag-prechorus {
-  background: #ff9f40;
-}
+@media (prefers-color-scheme: light) {
+  .chunk-tag {
+    background: rgba(79, 157, 255, 0.12);
+    color: #1d5fbf;
+  }
 
-.chunk-tag-bridge {
-  background: #ec4899;
+  .chunk-tag-chorus {
+    background: rgba(79, 157, 255, 0.32);
+    color: #0b3d8a;
+  }
 }
 
 .view-line.chords-line {
@@ -1473,4 +1481,15 @@ footer.disclaimer {
 
 .pdf-export .view-actions-buttons {
   display: none !important;
+}
+
+/* PDF em fundo branco: mesmos azuis do tema claro. */
+.pdf-export .chunk-tag {
+  background: rgba(79, 157, 255, 0.12);
+  color: #1d5fbf;
+}
+
+.pdf-export .chunk-tag-chorus {
+  background: rgba(79, 157, 255, 0.32);
+  color: #0b3d8a;
 }
