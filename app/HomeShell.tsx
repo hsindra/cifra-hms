@@ -288,6 +288,11 @@ export default function Home({
   // openSavedForCodeEdit) — se presente, o voltar (Visualização ou Código)
   // reabre esse setlist em vez de ir pra tela inicial.
   const [returnToSetlistId, setReturnToSetlistId] = useState<string | null>(null);
+  /** Nome do setlist de origem, mostrado no "Voltar para …". */
+  const [returnToSetlistName, setReturnToSetlistName] = useState<string | null>(null);
+  /** Texto do código em foco (teclado aberto): a tela de código vira só a
+   * barra de atalhos + o texto, do tamanho da área visível acima do teclado. */
+  const [codeFocused, setCodeFocused] = useState(false);
   const [viewerMeta, setViewerMeta] = useState<ViewerMeta>({});
   const [viewMode, setViewMode] = useState<ViewMode>('view');
   const [showGrau, setShowGrau] = useState(true);
@@ -500,8 +505,10 @@ export default function Home({
   // — por isso o id é lido antes, e o novo estado setado depois dela.
   function openSavedForCodeEdit(entry: SavedSong) {
     const fromSetlistId = openSetlist?.id ?? null;
+    const fromSetlistName = openSetlist?.name ?? null;
     openSaved(entry);
     setReturnToSetlistId(fromSetlistId);
+    setReturnToSetlistName(fromSetlistName);
     navigateTo(`/song/${entry.id}`);
     setViewMode('code');
   }
@@ -516,6 +523,8 @@ export default function Home({
     setDirty(false);
     setMenuOpen(false);
     setReturnToSetlistId(null);
+    setReturnToSetlistName(null);
+    setCodeFocused(false);
   }
 
   /** Voltar a partir da música individual: se ela foi aberta pelo link
@@ -676,7 +685,7 @@ export default function Home({
       <button
         key={letter}
         type="button"
-        className="icon-button"
+        className="view-action view-action-accent"
         title={`Criar tag {${label}} no cursor`}
         aria-label={`Criar tag ${label}`}
         onClick={() => insertSectionTag(label)}
@@ -1879,6 +1888,315 @@ export default function Home({
 
   // A "primeira tela" é a busca em branco, sem nada ainda buscado/aberto —
   // o menu de navegação fica escondido só nela.
+  /** Botões da música (visualização, editar letra, código e
+   * configurações) — ficam dentro do card da música, no canto direito do
+   * título, na mesma posição dos botões da capa do setlist. */
+  function renderSongActions() {
+    return (
+      <div className="song-actions">
+        <button
+          type="button"
+          className={viewMode === 'view' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+          onClick={() => setViewMode('view')}
+          aria-label="Visualização"
+          title="Visualização"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={viewMode === 'edit' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+          onClick={() => setViewMode('edit')}
+          aria-label="Editar letra"
+          title="Editar letra"
+        >
+          {PENCIL_ICON}
+        </button>
+        <button
+          type="button"
+          className={viewMode === 'code' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+          onClick={() => setViewMode('code')}
+          aria-label="Código ChordPro"
+          title="Código ChordPro"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294l4-13zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0zm6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0z" />
+          </svg>
+        </button>
+        <div className="menu-wrap song-actions-menu" ref={menuRef}>
+          <button
+            type="button"
+            className="view-action view-action-accent"
+            aria-label="Configurações"
+            title="Configurações"
+            aria-haspopup="true"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          {menuOpen && (
+            <div className="menu-dropdown">
+              <label className="menu-toggle">
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="4" y1="9" x2="20" y2="9" />
+                  <line x1="4" y1="15" x2="20" y2="15" />
+                  <line x1="10" y1="3" x2="8" y2="21" />
+                  <line x1="16" y1="3" x2="14" y2="21" />
+                </svg>
+                Grau
+                <span className="switch">
+                  <input
+                    type="checkbox"
+                    checked={showGrau}
+                    onChange={(e) => setShowGrau(e.target.checked)}
+                  />
+                  <span className="switch-track" />
+                </span>
+              </label>
+              <label className="menu-toggle">
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <polyline points="12 7 12 12 15 14" />
+                </svg>
+                Compasso
+                <span className="switch">
+                  <input
+                    type="checkbox"
+                    checked={showBeatMark}
+                    onChange={(e) => setShowBeatMark(e.target.checked)}
+                  />
+                  <span className="switch-track" />
+                </span>
+              </label>
+              <button
+                type="button"
+                className="menu-item-button"
+                onClick={() => {
+                  handleMoveChordsToSyllableStart();
+                  setMenuOpen(false);
+                }}
+              >
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 12H5" />
+                  <polyline points="11 6 5 12 11 18" />
+                </svg>
+                Acordes no início da sílaba
+              </button>
+              <button
+                type="button"
+                className="menu-item-button"
+                onClick={() => {
+                  handleDownload();
+                  setMenuOpen(false);
+                }}
+              >
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 3v12" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <path d="M5 21h14" />
+                </svg>
+                Baixar .cho
+              </button>
+              {showSaveCopy ? (
+                <div className="save-copy-form">
+                  <input
+                    type="text"
+                    value={copyTitle}
+                    onChange={(e) => setCopyTitle(e.target.value)}
+                    autoFocus
+                  />
+                  <button type="button" onClick={handleSaveCopy} disabled={copySaving}>
+                    {copySaving ? 'Salvando…' : 'Salvar'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="menu-item-button"
+                  onClick={() => {
+                    setCopyTitle(`${header?.title || 'Sem título'}_copy`);
+                    setShowSaveCopy(true);
+                  }}
+                >
+                  <svg
+                    className="menu-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="9" y="9" width="11" height="11" rx="2" />
+                    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+                  </svg>
+                  Salvar cópia
+                </button>
+              )}
+              {viewerMeta.id && (
+                <button
+                  type="button"
+                  className="menu-item-button danger"
+                  onClick={() => {
+                    handleDeleteSaved(viewerMeta.id!);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <svg
+                    className="menu-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                  Apagar
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  /** Atalhos da edição do código (%, tags, quebra de linha, tags com
+   * acordes e desfazer). */
+  function renderCodeShortcuts() {
+    return (
+      <>
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          title="Inserir [%] (repete o acorde anterior)"
+          aria-label="Inserir [%]"
+          onClick={insertPercentChord}
+        >
+          %
+        </button>
+        {renderSectionTagButtons()}
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          title={FLOW_BUTTON_TITLE}
+          aria-label={FLOW_BUTTON_TITLE}
+          onClick={handleFlowSections}
+        >
+          {FLOW_ICON}
+        </button>
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          title={TAG_CHORDS_BUTTON_TITLE}
+          aria-label={TAG_CHORDS_BUTTON_TITLE}
+          onClick={handleAddSectionProgressions}
+        >
+          {TAG_CHORDS_ICON}
+        </button>
+        <button
+          type="button"
+          className="view-action view-action-accent"
+          title="Desfazer última edição"
+          aria-label="Desfazer última edição"
+          disabled={undoStack.length === 0}
+          onClick={handleUndoEdit}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+      </>
+    );
+  }
+
   /** Botão + dropdown do menu de navegação (hambúrguer) — extraído pra
    * função porque é renderizado em dois lugares diferentes: flutuando no
    * canto superior direito fora da música/setlist, ou alinhado dentro do
@@ -2113,66 +2431,63 @@ export default function Home({
     );
   }
 
-  const isHomeScreen = mode === 'search' && !chordpro && !results;
+  // Código em foco no iPhone (PWA): o teclado empurra a página e uma barra
+  // "grudada" no topo some atrás da barra de status. Em vez disso, o card do
+  // código vira fixo, do tamanho exato da área visível (visualViewport) —
+  // atalhos no topo, texto rolando por dentro, teclado embaixo.
+  useEffect(() => {
+    if (!codeFocused || viewMode !== 'code') return;
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const apply = () => {
+      root.style.setProperty('--vv-top', `${vv ? vv.offsetTop : 0}px`);
+      root.style.setProperty('--vv-height', `${vv ? vv.height : window.innerHeight}px`);
+    };
+    apply();
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
+    document.body.classList.add('code-focus-lock');
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
+      document.body.classList.remove('code-focus-lock');
+    };
+  }, [codeFocused, viewMode]);
 
-  const isCodeEditing = Boolean(chordpro && header && viewMode === 'code');
+
+
+  // Pra onde o "‹ Voltar para …" leva: música aberta de um setlist volta
+  // pro setlist; senão volta pra lista de onde veio.
+  const backLabel = chordpro
+    ? returnToSetlistId
+      ? returnToSetlistName || 'o setlist'
+      : mode === 'saved'
+        ? 'Músicas'
+        : mode === 'setlists'
+          ? 'Setlists'
+          : 'Início'
+    : 'Setlists';
+
+  function handleBackRow() {
+    if (chordpro) {
+      handleBackFromSong();
+    } else {
+      closeSetlistUi();
+      navigateTo('/');
+    }
+  }
 
   return (
-    <main className={isCodeEditing ? 'code-editing' : undefined}>
-      {chordpro && !header && (
-        <div className="nav-menu-wrap" ref={navMenuRef}>
-          {renderNavMenuButton()}
-        </div>
-      )}
-
-      {/* Cabeçalho do app: nome à esquerda, menu ☰ à direita, na mesma linha. */}
-      {!chordpro && (
+    <main>
+      {/* Topo igual em todas as telas: nome do app, busca e ☰ na mesma
+          linha. Some só enquanto o código da música está sendo digitado
+          (ver .code-card-focused). */}
+      <div className="search-field">
         <div className="app-header">
           <h1 className="app-brand">
             Cifra<span>X</span>
           </h1>
-          {!isHomeScreen && (
-            <div className="menu-wrap app-header-menu" ref={navMenuRef}>
-              {renderNavMenuButton('view-action view-action-accent')}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tela de edição de código: sem barra de busca nem botão de voltar —
-          fica um espaço só de edição; pra sair da música, troca pra
-          Visualização (que tem o botão de voltar de volta). */}
-      {!(chordpro && viewMode === 'code') && (
-      <div className="search-field">
-        <form onSubmit={handleSubmit}>
-          {(chordpro || openSetlist) && (
-            <button
-              type="button"
-              className="secondary back-button"
-              onClick={() => {
-                if (chordpro) handleBackFromSong();
-                else {
-                  closeSetlistUi();
-                  navigateTo('/');
-                }
-              }}
-              aria-label="Voltar"
-              title="Voltar"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-          )}
+          <form className="app-search" onSubmit={handleSubmit}>
           <div className="search-input-wrap search-input-main">
             {/* Lupa dentro do campo: toca pra buscar (ou Enter no teclado). */}
             <button
@@ -2197,7 +2512,7 @@ export default function Home({
               </svg>
             </button>
             <input
-              placeholder="Música, artista ou link do Cifra Club"
+              placeholder="Buscar música…"
               value={song}
               onChange={(e) => setSong(e.target.value)}
               autoComplete="off"
@@ -2227,7 +2542,11 @@ export default function Home({
               </button>
             )}
           </div>
-        </form>
+          </form>
+          <div className="menu-wrap app-header-menu" ref={navMenuRef}>
+            {renderNavMenuButton('view-action view-action-accent')}
+          </div>
+        </div>
         {loading && <p className="meta">Buscando…</p>}
 
         {typeaheadMatches.length > 0 && (
@@ -2249,144 +2568,36 @@ export default function Home({
           </ul>
         )}
       </div>
+
+      {/* Telas internas (música e setlist aberto): o voltar fica sempre aqui,
+          dizendo pra onde volta. */}
+      {(chordpro || openSetlist) && (
+        <div className="back-row">
+          <button
+            type="button"
+            className="view-action view-action-accent"
+            onClick={handleBackRow}
+            aria-label={`Voltar para ${backLabel}`}
+            title={`Voltar para ${backLabel}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button type="button" className="back-row-label" onClick={handleBackRow}>
+            Voltar para <b>{backLabel}</b>
+          </button>
+          {chordpro && header && !viewerMeta.id && (
+            <button type="button" className="back-row-save" onClick={handleSave} disabled={saving}>
+              {saving ? 'Salvando…' : 'Salvar música'}
+            </button>
+          )}
+          {chordpro && saveMessage && <span className="save-message">{saveMessage}</span>}
+        </div>
       )}
 
-      {!openSetlist && (
-        <div className={chordpro && viewMode === 'code' ? 'view-tabs view-tabs-sticky' : 'view-tabs'}>
-          {chordpro && header && (
-            <>
-            {viewMode === 'code' && (
-              <button
-                type="button"
-                className="secondary back-button"
-                onClick={handleBackFromSong}
-                aria-label="Voltar"
-                title="Voltar"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-            )}
-            <button
-              type="button"
-              className={viewMode === 'view' ? 'tab active' : 'tab'}
-              onClick={() => setViewMode('view')}
-              aria-label="Visualização"
-              title="Visualização"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={viewMode === 'edit' ? 'tab active' : 'tab'}
-              onClick={() => setViewMode('edit')}
-              aria-label="Editar letra"
-              title="Editar letra"
-            >
-              {PENCIL_ICON}
-            </button>
-            <button
-              type="button"
-              className={viewMode === 'code' ? 'tab active' : 'tab'}
-              onClick={() => setViewMode('code')}
-              aria-label="Código ChordPro"
-              title="Código ChordPro"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294l4-13zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0zm6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0z" />
-              </svg>
-            </button>
-
-            {viewMode === 'code' && (
-              <>
-                <button
-                  type="button"
-                  className="icon-button"
-                  title="Inserir [%] (repete o acorde anterior)"
-                  aria-label="Inserir [%]"
-                  onClick={insertPercentChord}
-                >
-                  %
-                </button>
-                {renderSectionTagButtons()}
-                <button
-                  type="button"
-                  className="icon-button"
-                  title={FLOW_BUTTON_TITLE}
-                  aria-label={FLOW_BUTTON_TITLE}
-                  onClick={handleFlowSections}
-                >
-                  {FLOW_ICON}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  title={TAG_CHORDS_BUTTON_TITLE}
-                  aria-label={TAG_CHORDS_BUTTON_TITLE}
-                  onClick={handleAddSectionProgressions}
-                >
-                  {TAG_CHORDS_ICON}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  title="Desfazer última edição"
-                  aria-label="Desfazer última edição"
-                  disabled={undoStack.length === 0}
-                  onClick={handleUndoEdit}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M9 14 4 9l5-5" />
-                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-                  </svg>
-                </button>
-              </>
-            )}
-
-            {!viewerMeta.id && (
-              <button onClick={handleSave} disabled={saving}>
-                {saving ? 'Salvando…' : 'Salvar música'}
-              </button>
-            )}
-
-            {saveMessage && <span className="save-message">{saveMessage}</span>}
-
-          </>
-        )}
-
-        {!chordpro && (
+      {!openSetlist && !chordpro && (
+        <div className="view-tabs">
           <div className="segmented segmented-tabs" role="tablist">
             <button
               type="button"
@@ -2407,214 +2618,6 @@ export default function Home({
               Setlists
             </button>
           </div>
-        )}
-
-        {chordpro && header && (
-            <div className="menu-wrap" ref={menuRef}>
-              <button
-                type="button"
-                className="tab"
-                aria-label="Configurações"
-                title="Configurações"
-                aria-haspopup="true"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-              </button>
-
-              {menuOpen && (
-                <div className="menu-dropdown">
-                  <label className="menu-toggle">
-                    <svg
-                      className="menu-icon"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <line x1="4" y1="9" x2="20" y2="9" />
-                      <line x1="4" y1="15" x2="20" y2="15" />
-                      <line x1="10" y1="3" x2="8" y2="21" />
-                      <line x1="16" y1="3" x2="14" y2="21" />
-                    </svg>
-                    Grau
-                    <span className="switch">
-                      <input
-                        type="checkbox"
-                        checked={showGrau}
-                        onChange={(e) => setShowGrau(e.target.checked)}
-                      />
-                      <span className="switch-track" />
-                    </span>
-                  </label>
-                  <label className="menu-toggle">
-                    <svg
-                      className="menu-icon"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <polyline points="12 7 12 12 15 14" />
-                    </svg>
-                    Compasso
-                    <span className="switch">
-                      <input
-                        type="checkbox"
-                        checked={showBeatMark}
-                        onChange={(e) => setShowBeatMark(e.target.checked)}
-                      />
-                      <span className="switch-track" />
-                    </span>
-                  </label>
-                  <button
-                    type="button"
-                    className="menu-item-button"
-                    onClick={() => {
-                      handleMoveChordsToSyllableStart();
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <svg
-                      className="menu-icon"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M19 12H5" />
-                      <polyline points="11 6 5 12 11 18" />
-                    </svg>
-                    Acordes no início da sílaba
-                  </button>
-                  <button
-                    type="button"
-                    className="menu-item-button"
-                    onClick={() => {
-                      handleDownload();
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <svg
-                      className="menu-icon"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 3v12" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <path d="M5 21h14" />
-                    </svg>
-                    Baixar .cho
-                  </button>
-                  {showSaveCopy ? (
-                    <div className="save-copy-form">
-                      <input
-                        type="text"
-                        value={copyTitle}
-                        onChange={(e) => setCopyTitle(e.target.value)}
-                        autoFocus
-                      />
-                      <button type="button" onClick={handleSaveCopy} disabled={copySaving}>
-                        {copySaving ? 'Salvando…' : 'Salvar'}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="menu-item-button"
-                      onClick={() => {
-                        setCopyTitle(`${header.title || 'Sem título'}_copy`);
-                        setShowSaveCopy(true);
-                      }}
-                    >
-                      <svg
-                        className="menu-icon"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="9" y="9" width="11" height="11" rx="2" />
-                        <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-                      </svg>
-                      Salvar cópia
-                    </button>
-                  )}
-                  {viewerMeta.id && (
-                    <button
-                      type="button"
-                      className="menu-item-button danger"
-                      onClick={() => {
-                        handleDeleteSaved(viewerMeta.id!);
-                        setMenuOpen(false);
-                      }}
-                    >
-                      <svg
-                        className="menu-icon"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                        <path d="M10 11v6" />
-                        <path d="M14 11v6" />
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                      </svg>
-                      Apagar
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-        )}
-
-        {chordpro && header && (
-          <div className="menu-wrap menu-wrap-adjacent" ref={navMenuRef}>
-            {renderNavMenuButton()}
-          </div>
-        )}
         </div>
       )}
 
@@ -3405,74 +3408,45 @@ export default function Home({
       {chordpro &&
         header &&
         (viewMode === 'code' ? (
-          <>
+          <div className={codeFocused ? 'chordpro-view code-card code-card-focused' : 'chordpro-view code-card'}>
+            <div className="view-title-row">
+              <div className="view-title-text">
+                <h2 className="view-title">{header.title || 'Sem título'}</h2>
+                {header.artist && <p className="view-artist-line">{header.artist}</p>}
+              </div>
+              {renderSongActions()}
+            </div>
+            {/* Atalhos do código. O mousedown não tira o foco do texto: o
+                teclado continua aberto e a barra fica onde está. */}
+            <div className="code-shortcuts" onMouseDown={(e) => e.preventDefault()}>
+              <button
+                type="button"
+                className="view-action view-action-accent code-shortcuts-back"
+                onClick={handleBackRow}
+                aria-label={`Voltar para ${backLabel}`}
+                title={`Voltar para ${backLabel}`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              {renderCodeShortcuts()}
+            </div>
             <textarea
               ref={codeTextareaRef}
               value={chordpro}
               onChange={(e) => updateChordpro(e.target.value, { typing: true })}
+              onFocus={() => setCodeFocused(true)}
+              onBlur={() => setCodeFocused(false)}
             />
-            {/* Mesmos atalhos do topo, duplicados aqui embaixo — depois de
-                rolar um código longo, a barra de cima fica longe do
-                polegar; esses dois usam o mesmo textarea/handlers. */}
-            <div className="code-toolbar-bottom">
-              <button
-                type="button"
-                className="icon-button"
-                title="Inserir [%] (repete o acorde anterior)"
-                aria-label="Inserir [%]"
-                onClick={insertPercentChord}
-              >
-                %
-              </button>
-              {renderSectionTagButtons()}
-              <button
-                type="button"
-                className="icon-button"
-                title={FLOW_BUTTON_TITLE}
-                aria-label={FLOW_BUTTON_TITLE}
-                onClick={handleFlowSections}
-              >
-                {FLOW_ICON}
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                title={TAG_CHORDS_BUTTON_TITLE}
-                aria-label={TAG_CHORDS_BUTTON_TITLE}
-                onClick={handleAddSectionProgressions}
-              >
-                {TAG_CHORDS_ICON}
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                title="Desfazer última edição"
-                aria-label="Desfazer última edição"
-                disabled={undoStack.length === 0}
-                onClick={handleUndoEdit}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M9 14 4 9l5-5" />
-                  <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-                </svg>
-              </button>
-            </div>
-          </>
+          </div>
         ) : viewMode === 'edit' ? (
           <ChordProEditView
             text={chordpro}
             viewKey={showGrau ? 'graus' : preferredKey}
             onChange={(next) => updateChordpro(next)}
             onDone={() => setViewMode('view')}
+            headerActions={renderSongActions()}
           />
         ) : (
           <ChordProView
@@ -3490,6 +3464,7 @@ export default function Home({
               onChange: handlePreferredKeyChange,
             }}
             onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
+            headerActions={renderSongActions()}
           />
         ))}
 

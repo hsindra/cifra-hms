@@ -306,10 +306,14 @@ export default function ChordProView({
   percentAsPrevious = false,
   hideCommentsFixed = false,
   songCollapse,
+  headerActions,
 }: {
   text: string;
   viewKey: ViewKey;
   preferredKey: string;
+  /** Botões da tela da música (visualização, editar, código, ⚙), no canto
+   * direito do título — mesma posição dos botões da capa do setlist. */
+  headerActions?: React.ReactNode;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -576,8 +580,8 @@ export default function ChordProView({
     );
   }
 
-  return (
-    <div className="chordpro-view" style={fontVars}>
+  const titleBlock = (
+    <>
       <h2 className="view-title">
         {songCollapse ? (
           <button type="button" className="view-title-toggle" onClick={songCollapse.onToggle} aria-expanded>
@@ -589,6 +593,19 @@ export default function ChordProView({
         )}
       </h2>
       {showArtist && header.artist && <p className="view-artist-line">{header.artist}</p>}
+    </>
+  );
+
+  return (
+    <div className="chordpro-view" style={fontVars}>
+      {headerActions ? (
+        <div className="view-title-row">
+          <div className="view-title-text">{titleBlock}</div>
+          {headerActions}
+        </div>
+      ) : (
+        titleBlock
+      )}
       {/* Barra de ações: tom e, ao lado, os botões redondos iguais — o mesmo
           topo na tela da música e no setlist. */}
       <div className="view-actions">

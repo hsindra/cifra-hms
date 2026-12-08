@@ -46,6 +46,7 @@ export default function ChordProEditView({
   viewKey,
   onChange,
   onDone,
+  headerActions,
 }: {
   text: string;
   /** 'graus' ou um tom concreto — só muda como os acordes aparecem. */
@@ -53,6 +54,8 @@ export default function ChordProEditView({
   onChange: (next: string) => void;
   /** Quando presente, mostra um botão "Concluir" que sai da edição. */
   onDone?: () => void;
+  /** Botões da tela da música, no canto direito do título. */
+  headerActions?: import('react').ReactNode;
 }) {
   const header = parseChordProHeader(text);
   const lines = text.split('\n');
@@ -78,7 +81,17 @@ export default function ChordProEditView({
 
   return (
     <div className="chordpro-view chordpro-edit-view">
-      <h2 className="view-title">{header.title || 'Sem título'}</h2>
+      {headerActions ? (
+        <div className="view-title-row">
+          <div className="view-title-text">
+            <h2 className="view-title">{header.title || 'Sem título'}</h2>
+            {header.artist && <p className="view-artist-line">{header.artist}</p>}
+          </div>
+          {headerActions}
+        </div>
+      ) : (
+        <h2 className="view-title">{header.title || 'Sem título'}</h2>
+      )}
       <p className="meta chordpro-edit-hint">
         Toque num trecho da letra para editar. Acordes e tags: use o código.
       </p>

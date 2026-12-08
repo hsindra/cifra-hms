@@ -2381,3 +2381,191 @@ footer.disclaimer {
 .setlist-list-actions {
   scroll-margin-top: 0.75rem;
 }
+
+/* ---- Topo padrão (todas as telas) ---------------------------------------
+   "CifraX" maior, busca ao lado e ☰ na mesma linha; nas telas internas uma
+   linha "‹ Voltar para …" logo abaixo. */
+.app-header {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+.app-header .app-brand {
+  font-size: 1.85rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  flex: none;
+}
+
+form.app-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0;
+}
+
+.app-search .search-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-search .search-input-main input {
+  height: 38px;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.app-header .app-header-menu {
+  margin-left: 0;
+  flex: none;
+}
+
+.back-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -0.15rem 0 0.75rem;
+}
+
+.back-row-label {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-row-label b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.back-row .back-row-save {
+  margin-left: auto;
+  flex: none;
+  height: var(--hdr-btn);
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* Título da música com os botões (♪ ✎ </> ⚙) no canto direito, dentro do
+   card — como os botões da capa do setlist. */
+.view-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.view-title-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.song-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.song-actions .song-actions-menu {
+  margin-left: 0;
+}
+
+/* ---- Tela de código ---------------------------------------------------- */
+.code-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  margin: 0.75rem 0 0;
+  box-sizing: border-box;
+}
+
+.code-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0.6rem;
+}
+
+.code-shortcuts .view-action {
+  font-weight: 700;
+  font-size: calc(var(--hdr-icon) - 3px);
+  line-height: 1;
+}
+
+.code-shortcuts .view-action:disabled {
+  opacity: 0.35;
+  border-color: var(--border);
+}
+
+.code-shortcuts-back {
+  display: none;
+}
+
+/* Texto em foco (teclado aberto): o card vira a tela inteira visível acima
+   do teclado — atalhos no topo e o texto rolando por dentro. --vv-top e
+   --vv-height vêm do visualViewport (ver HomeShell). */
+.code-card.code-card-focused {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vv-top, 0px);
+  height: var(--vv-height, 100vh);
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 6px;
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+.code-card-focused .view-title-row {
+  display: none;
+}
+
+.code-card-focused .code-shortcuts {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
+.code-card-focused .code-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+
+.code-card-focused .code-shortcuts-back {
+  display: inline-flex;
+  margin-right: 4px;
+}
+
+.code-card-focused textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+  padding: 8px 2px;
+  outline: none;
+}
+
+body.code-focus-lock {
+  overflow: hidden;
+}
