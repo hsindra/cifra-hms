@@ -1859,3 +1859,45 @@ footer.disclaimer {
   width: calc(var(--hdr-icon) + 2px);
   height: calc(var(--hdr-icon) + 2px);
 }
+
+/* Lista de setlists: todo card no azul da capa do setlist; recolher/
+   expandir no topo à esquerda, antes do nome. */
+.setlist-card,
+.setlist-card.expanded {
+  background: linear-gradient(180deg, #14233a 0%, #121d2f 100%);
+  border-color: #23395c;
+  padding-bottom: 0.75rem;
+}
+
+.setlist-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.setlist-card-head .setlist-card-open {
+  flex: 1;
+  min-width: 0;
+}
+
+.setlist-expand-toggle {
+  position: static;
+  flex: none;
+}
+
+.setlist-expand-toggle svg {
+  transition: transform 0.15s ease;
+}
+
+.setlist-expand-toggle.expanded svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-card,
+  .setlist-card.expanded {
+    background: linear-gradient(180deg, #e8f1fe 0%, #f1f6fe 100%);
+    border-color: #c9dcf7;
+  }
+}

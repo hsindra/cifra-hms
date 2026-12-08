@@ -2561,14 +2561,41 @@ export default function Home({
                       }
                     }}
                   >
-                    <span className="setlist-card-open">
-                      <span className="result-title">
-                        {c.name}{' '}
-                        <span className="badge">
-                          {c.items.length} {c.items.length === 1 ? 'música' : 'músicas'}
+                    {/* Recolher/expandir no topo à esquerda, antes do nome. */}
+                    <div className="setlist-card-head">
+                      <button
+                        type="button"
+                        className={expanded ? 'view-action view-action-accent setlist-expand-toggle expanded' : 'view-action view-action-accent setlist-expand-toggle'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSetlistExpanded(c.id);
+                        }}
+                        aria-label={expanded ? 'Recolher' : 'Expandir'}
+                        title={expanded ? 'Recolher' : 'Expandir'}
+                        aria-expanded={expanded}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                      <span className="setlist-card-open">
+                        <span className="result-title">
+                          {c.name}{' '}
+                          <span className="badge">
+                            {c.items.length} {c.items.length === 1 ? 'música' : 'músicas'}
+                          </span>
                         </span>
                       </span>
-                    </span>
+                    </div>
                     {expanded && (
                       <ul className="setlist-expanded-list setlist-card-list">
                         {c.items.map((item, i) => {
@@ -2585,30 +2612,6 @@ export default function Home({
                         })}
                       </ul>
                     )}
-                    <button
-                      type="button"
-                      className={expanded ? 'icon-button setlist-expand-toggle expanded' : 'icon-button setlist-expand-toggle'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSetlistExpanded(c.id);
-                      }}
-                      aria-label={expanded ? 'Recolher' : 'Expandir'}
-                      title={expanded ? 'Recolher' : 'Expandir'}
-                      aria-expanded={expanded}
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </button>
                   </li>
                 );
               })}
