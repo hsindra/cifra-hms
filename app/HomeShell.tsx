@@ -2824,7 +2824,7 @@ export default function Home({
               (setlist-toc) continua o mesmo cartão logo abaixo. */}
           <div
             className={
-              openSetlist.items.length > 0
+              openSetlist.items.length > 0 || addingToSetlist
                 ? 'setlist-view-header setlist-hero-top has-list'
                 : 'setlist-view-header setlist-hero-top'
             }
@@ -2948,8 +2948,9 @@ export default function Home({
             </button>
             <button
               type="button"
-              className="view-action view-action-accent"
+              className={addingToSetlist ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
               aria-label="Adicionar música"
+              aria-pressed={addingToSetlist}
               title="Adicionar música"
               onClick={() => {
                 setAddingToSetlist((v) => !v);
@@ -3139,6 +3140,42 @@ export default function Home({
             </div>
           </div>
 
+          {addingToSetlist && (
+            <div
+              className={
+                openSetlist.items.length > 0
+                  ? 'setlist-add-panel setlist-add-panel-hero'
+                  : 'setlist-add-panel setlist-add-panel-hero is-last'
+              }
+            >
+              <div className="setlist-add-panel-header">
+                <h3>Adicionar música</h3>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Fechar"
+                  title="Fechar"
+                  onClick={() => setAddingToSetlist(false)}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+              {renderSetlistSongPicker(addSongToOpenSetlist)}
+            </div>
+          )}
+
           <div className="print-area">
           <h2 className="setlist-print-title print-only">{openSetlist.name}</h2>
           {openSetlist.items.length > 0 &&
@@ -3191,36 +3228,6 @@ export default function Home({
                 ))}
               </ul>
             ))}
-
-          {addingToSetlist && (
-            <div className="setlist-add-panel">
-              <div className="setlist-add-panel-header">
-                <h3>Adicionar música</h3>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Fechar"
-                  title="Fechar"
-                  onClick={() => setAddingToSetlist(false)}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </div>
-              {renderSetlistSongPicker(addSongToOpenSetlist)}
-            </div>
-          )}
 
           {openSetlistError && <p className="error">{openSetlistError}</p>}
           {setlistNotice && <p className="meta">{setlistNotice}</p>}

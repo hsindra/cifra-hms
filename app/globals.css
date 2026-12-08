@@ -2164,3 +2164,59 @@ footer.disclaimer {
   border-radius: 999px;
   font-size: 0.85rem;
 }
+
+/* "+" do setlist: o painel de busca abre dentro da capa, entre o cabeçalho
+   e a lista numerada das músicas (mesmo cartão azul). */
+.setlist-add-panel.setlist-add-panel-hero {
+  background: #121d2f;
+  border: 1px solid #23395c;
+  border-top: 1px solid rgba(35, 57, 92, 0.7);
+  border-bottom: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 10px var(--hdr-pad) 12px;
+}
+
+.setlist-add-panel.setlist-add-panel-hero.is-last {
+  border-bottom: 1px solid #23395c;
+  border-radius: 0 0 16px 16px;
+  margin-bottom: 1.5rem;
+}
+
+.setlist-add-panel-hero .setlist-add-panel-header {
+  margin-bottom: 0.5rem;
+}
+
+.setlist-add-panel-hero .setlist-add-panel-header h3 {
+  font-size: 0.85rem;
+  color: #7fa9e3;
+  font-weight: 600;
+}
+
+.setlist-add-panel-hero .setlist-add-panel-header .icon-button {
+  width: var(--hdr-btn);
+  height: var(--hdr-btn);
+  color: var(--accent);
+  border-color: rgba(79, 157, 255, 0.45);
+}
+
+.setlist-add-panel-hero .setlist-add-panel-header .icon-button svg {
+  width: var(--hdr-icon);
+  height: var(--hdr-icon);
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-add-panel.setlist-add-panel-hero {
+    background: #f1f6fe;
+    border-color: #c9dcf7;
+    border-top-color: #d6e4f8;
+  }
+
+  .setlist-add-panel.setlist-add-panel-hero.is-last {
+    border-bottom-color: #c9dcf7;
+  }
+
+  .setlist-add-panel-hero .setlist-add-panel-header h3 {
+    color: #3a6fb8;
+  }
+}
