@@ -365,6 +365,24 @@ export default function ChordProView({
   const [linkFormOpen, setLinkFormOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
+  const linkInputRef = useRef<HTMLInputElement>(null);
+  // O foco no campo é dado pelo app (autoFocus, ainda dentro do toque — no
+  // iPhone o teclado só abre assim), mas o celular não rola até ele e o
+  // teclado o cobre: traz o campo pro meio da tela, e de novo quando o
+  // teclado termina de abrir (a área visível encolhe).
+  useEffect(() => {
+    if (!linkFormOpen) return;
+    const reveal = () => linkInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const focusTimer = setTimeout(reveal, 60);
+    const keyboardTimer = setTimeout(reveal, 450);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', reveal);
+    return () => {
+      clearTimeout(focusTimer);
+      clearTimeout(keyboardTimer);
+      viewport?.removeEventListener('resize', reveal);
+    };
+  }, [linkFormOpen]);
   function submitMusicLink(e: React.FormEvent) {
     e.preventDefault();
     const url = normalizeMusicLink(linkDraft);
@@ -689,6 +707,7 @@ export default function ChordProView({
           <input
             type="url"
             inputMode="url"
+            ref={linkInputRef}
             placeholder="Link do YouTube ou Spotify"
             value={linkDraft}
             onChange={(e) => {
