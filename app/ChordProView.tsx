@@ -13,10 +13,19 @@ import {
 import { nashvilleToChord } from '@/lib/transpose';
 
 const PLAY_ICON = (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z" />
   </svg>
 );
+
+/** Link do Spotify ganha o logo dele no botão; outros (YouTube...), o play. */
+function isSpotifyLink(url: string): boolean {
+  try {
+    return /(^|\.)spotify\.com$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
 
 const NBSP = ' ';
 
@@ -474,177 +483,184 @@ export default function ChordProView({
           title
         )}
       </h2>
-      <p className="view-artist">
-        {keySelect ? (
-          <label className="badge badge-tom badge-select">
-            Tom
-            <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
-              {keySelect.options.map((k) => {
-                const isOriginal = k === keySelect.originalKey;
-                const isPreferred = k === preferredKey;
-                return (
-                  <option
-                    key={k}
-                    value={k}
-                    style={{
-                      color: isPreferred ? '#4f9dff' : isOriginal ? '#ff6b6b' : undefined,
-                      fontWeight: isPreferred || isOriginal ? 700 : undefined,
-                    }}
-                  >
-                    {k}
-                    {isOriginal && !isPreferred ? ' (original)' : ''}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-        ) : (
-          <span className="badge badge-tom">Tom: {preferredKey}</span>
-        )}
-        {showArtist && header.artist && (
-          <span className="view-artist-name">{header.artist}</span>
-        )}
-        {header.musicLink ? (
-          <a
-            className="source-link source-link-icon music-link"
-            href={header.musicLink}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Ouvir a música"
-            title="Ouvir a música"
-          >
-            {PLAY_ICON}
-          </a>
-        ) : (
-          onAddMusicLink && (
+      {showArtist && header.artist && <p className="view-artist-line">{header.artist}</p>}
+      {/* Barra de ações: tom (e capo) à esquerda, botões redondos iguais à
+          direita — o mesmo topo na tela da música e no setlist. */}
+      <div className="view-actions">
+        <div className="view-actions-key">
+          {keySelect ? (
+            <label className="tom-select">
+              <span className="tom-select-label">Tom</span>
+              <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
+                {keySelect.options.map((k) => {
+                  const isOriginal = k === keySelect.originalKey;
+                  const isPreferred = k === preferredKey;
+                  return (
+                    <option
+                      key={k}
+                      value={k}
+                      style={{
+                        color: isPreferred ? '#4f9dff' : isOriginal ? '#ff6b6b' : undefined,
+                        fontWeight: isPreferred || isOriginal ? 700 : undefined,
+                      }}
+                    >
+                      {k}
+                      {isOriginal && !isPreferred ? ' (original)' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          ) : (
+            <span className="tom-select">
+              <span className="tom-select-label">Tom</span>
+              <strong>{preferredKey}</strong>
+            </span>
+          )}
+          {header.capo && <span className="capo-badge">Capo {header.capo}</span>}
+        </div>
+        <div className="view-actions-buttons">
+          {header.musicLink ? (
+            <a
+              className={isSpotifyLink(header.musicLink) ? 'view-action view-action-image' : 'view-action music-link'}
+              href={header.musicLink}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Ouvir a música"
+              title="Ouvir a música"
+            >
+              {isSpotifyLink(header.musicLink) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/icons/spotify.png" alt="" />
+              ) : (
+                PLAY_ICON
+              )}
+            </a>
+          ) : (
+            onAddMusicLink && (
+              <button
+                type="button"
+                className="view-action"
+                aria-label="Adicionar link da música"
+                title="Adicionar link da música (YouTube ou Spotify)"
+                aria-expanded={linkFormOpen}
+                onClick={() => setLinkFormOpen((v) => !v)}
+              >
+                {PLAY_ICON}
+              </button>
+            )
+          )}
+          {sourceUrl && (
+            <a
+              className="view-action view-action-image"
+              href={sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Abrir no Cifra Club"
+              title="Abrir no Cifra Club"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icons/cifraclub.png" alt="" />
+            </a>
+          )}
+          {onEditText && (
             <button
               type="button"
-              className="source-link source-link-icon"
-              aria-label="Adicionar link da música"
-              title="Adicionar link da música (YouTube ou Spotify)"
-              aria-expanded={linkFormOpen}
-              onClick={() => setLinkFormOpen((v) => !v)}
+              className="view-action"
+              onClick={onEditText}
+              aria-label="Editar letra"
+              title="Editar letra"
             >
-              {PLAY_ICON}
-            </button>
-          )
-        )}
-        {sourceUrl && (
-          <a className="source-link" href={sourceUrl} target="_blank" rel="noreferrer">
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-            cifraclub
-          </a>
-        )}
-        {onEditText && (
-          <button
-            type="button"
-            className="source-link source-link-icon"
-            onClick={onEditText}
-            aria-label="Editar letra"
-            title="Editar letra"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
-            </svg>
-          </button>
-        )}
-        {onEditCode && (
-          <button
-            type="button"
-            className="source-link source-link-icon"
-            onClick={onEditCode}
-            aria-label="Código ChordPro"
-            title="Código ChordPro"
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294l4-13zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0zm6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0z" />
-            </svg>
-          </button>
-        )}
-        {(grauToggle || percentToggle || hideCommentsToggle) && (
-          <span className="song-options" ref={optionsRef}>
-            <button
-              type="button"
-              className="source-link source-link-icon"
-              aria-label="Mais opções"
-              title="Mais opções"
-              aria-expanded={optionsOpen}
-              onClick={() => setOptionsOpen((v) => !v)}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="5" cy="12" r="2" />
-                <circle cx="12" cy="12" r="2" />
-                <circle cx="19" cy="12" r="2" />
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
               </svg>
             </button>
-            {optionsOpen && (
-              <span className="menu-dropdown song-options-menu">
-                {grauToggle && (
-                  <label className="menu-toggle">
-                    Grau
-                    <span className="switch">
-                      <input
-                        type="checkbox"
-                        checked={grauToggle.checked}
-                        onChange={(e) => grauToggle.onChange(e.target.checked)}
-                      />
-                      <span className="switch-track" />
-                    </span>
-                  </label>
-                )}
-                {hideCommentsToggle && (
-                  <label className="menu-toggle">
-                    Ocultar comentários
-                    <span className="switch">
-                      <input
-                        type="checkbox"
-                        checked={hideCommentsToggle.checked}
-                        onChange={(e) => hideCommentsToggle.onChange(e.target.checked)}
-                      />
-                      <span className="switch-track" />
-                    </span>
-                  </label>
-                )}
-                {percentToggle && (
-                  <label className="menu-toggle">
-                    Substituir % pelo acorde anterior
-                    <span className="switch">
-                      <input
-                        type="checkbox"
-                        checked={percentToggle.checked}
-                        onChange={(e) => percentToggle.onChange(e.target.checked)}
-                      />
-                      <span className="switch-track" />
-                    </span>
-                  </label>
+          )}
+          {onEditCode && (
+            <button
+              type="button"
+              className="view-action"
+              onClick={onEditCode}
+              aria-label="Código ChordPro"
+              title="Código ChordPro"
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294l4-13zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0zm6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0z" />
+              </svg>
+            </button>
+          )}
+            {(grauToggle || percentToggle || hideCommentsToggle) && (
+              <span className="song-options" ref={optionsRef}>
+                <button
+                  type="button"
+                  className="view-action"
+                  aria-label="Mais opções"
+                  title="Mais opções"
+                  aria-expanded={optionsOpen}
+                  onClick={() => setOptionsOpen((v) => !v)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="5" cy="12" r="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="19" cy="12" r="2" />
+                  </svg>
+                </button>
+                {optionsOpen && (
+                  <span className="menu-dropdown song-options-menu">
+                    {grauToggle && (
+                      <label className="menu-toggle">
+                        Grau
+                        <span className="switch">
+                          <input
+                            type="checkbox"
+                            checked={grauToggle.checked}
+                            onChange={(e) => grauToggle.onChange(e.target.checked)}
+                          />
+                          <span className="switch-track" />
+                        </span>
+                      </label>
+                    )}
+                    {hideCommentsToggle && (
+                      <label className="menu-toggle">
+                        Ocultar comentários
+                        <span className="switch">
+                          <input
+                            type="checkbox"
+                            checked={hideCommentsToggle.checked}
+                            onChange={(e) => hideCommentsToggle.onChange(e.target.checked)}
+                          />
+                          <span className="switch-track" />
+                        </span>
+                      </label>
+                    )}
+                    {percentToggle && (
+                      <label className="menu-toggle">
+                        Substituir % pelo acorde anterior
+                        <span className="switch">
+                          <input
+                            type="checkbox"
+                            checked={percentToggle.checked}
+                            onChange={(e) => percentToggle.onChange(e.target.checked)}
+                          />
+                          <span className="switch-track" />
+                        </span>
+                      </label>
+                    )}
+                  </span>
                 )}
               </span>
             )}
-          </span>
-        )}
-      </p>
+        </div>
+      </div>
       {linkFormOpen && !header.musicLink && (
         <form className="music-link-form" onSubmit={submitMusicLink}>
           <input
@@ -666,11 +682,6 @@ export default function ChordProView({
         <p className="key-disclaimer">
           A música original é em tom menor {header.originalMinorKey} e foi apresentada em{' '}
           {header.key} como grau 1.
-        </p>
-      )}
-      {header.capo && (
-        <p className="view-badges">
-          <span className="badge">Capotraste: {header.capo}ª casa</span>
         </p>
       )}
       <div className="view-body">

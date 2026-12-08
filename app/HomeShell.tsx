@@ -2903,7 +2903,6 @@ export default function Home({
                       preferredKey={item.preferredKey}
                       sourceUrl={item.song.sourceUrl}
                       showBeatMark={showBeatMark}
-                      showArtist={false}
                       lyricFontSize={lyricFontSize}
                       chordFontSize={chordFontSize}
                       tagFontSize={tagFontSize}

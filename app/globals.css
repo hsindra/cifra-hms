@@ -1348,3 +1348,135 @@ footer.disclaimer {
 .music-link {
   color: var(--accent);
 }
+
+/* Topo da música (apresentação e setlist): título, artista e uma barra de
+   ações — tom (e capo) à esquerda, botões redondos de 34px à direita. */
+.view-title {
+  font-size: 1.35rem;
+  margin-bottom: 0.2rem;
+}
+
+.view-artist-line {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.view-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-actions-key,
+.view-actions-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.view-actions-buttons {
+  margin-left: auto;
+}
+
+.tom-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.6rem 0 0.75rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.tom-select-label {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.tom-select strong,
+.tom-select select {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.tom-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 0.75rem 0.75rem;
+  border: none;
+  padding: 0 1rem 0 0;
+  margin: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tom-select select option {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 400;
+}
+
+.capo-badge {
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  white-space: nowrap;
+}
+
+.view-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+
+.view-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.view-action.music-link {
+  color: var(--accent);
+}
+
+/* Logos (Cifra Club, Spotify): a imagem ocupa o botão inteiro. */
+.view-action-image {
+  border: none;
+  overflow: hidden;
+}
+
+.view-action-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 999px;
+  display: block;
+}
+
+.pdf-export .view-actions-buttons {
+  display: none !important;
+}
