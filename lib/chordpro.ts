@@ -297,6 +297,8 @@ export interface ChordProHeader {
    * no relativo maior (`key`) — ver SongMeta.originalMinorKey acima. */
   originalMinorKey?: string;
   capo?: string;
+  /** Link da música no YouTube/Spotify — diretiva {link_musica: URL}. */
+  musicLink?: string;
   comments: string[];
 }
 
@@ -331,6 +333,9 @@ export function parseChordProHeader(text: string): ChordProHeader {
         break;
       case 'comment':
         header.comments.push(trimmed);
+        break;
+      case 'link_musica':
+        if (trimmed) header.musicLink = trimmed;
         break;
     }
   }
@@ -717,4 +722,34 @@ export function stripComments(lines: ChordProBodyLine[]): ChordProBodyLine[] {
     const keep = chunks.some((c) => c.kind === 'tag' || c.chord !== null || c.lyric.trim());
     return keep ? [{ type: 'chords', chunks }] : [];
   });
+}
+
+/** A YouTube/Spotify (or any http/https) link, normalized: adds https://
+ * when missing; null when it isn't a web link. */
+export function normalizeMusicLink(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(withScheme);
+    return url.hostname.includes('.') ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sets the song's {link_musica: URL} directive: replaces an existing one,
+ * or adds it right after the header directives at the top of the song. */
+export function setMusicLink(chordpro: string, url: string): string {
+  const directive = `{link_musica: ${url}}`;
+  const lines = chordpro.split('\n');
+  const existing = lines.findIndex((l) => /^\s*\{link_musica:/.test(l));
+  if (existing >= 0) {
+    lines[existing] = directive;
+    return lines.join('\n');
+  }
+  let insertAt = 0;
+  while (insertAt < lines.length && DIRECTIVE_LINE.test(lines[insertAt])) insertAt++;
+  lines.splice(insertAt, 0, directive);
+  return lines.join('\n');
 }

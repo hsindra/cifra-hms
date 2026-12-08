@@ -24,6 +24,7 @@ import {
   flowSections,
   moveChordsToSyllableStart,
   parseChordProHeader,
+  setMusicLink,
   uppercaseSectionStarts,
 } from '@/lib/chordpro';
 
@@ -3033,6 +3034,7 @@ export default function Home({
               originalKey: header.key,
               onChange: handlePreferredKeyChange,
             }}
+            onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
           />
         ))}
 

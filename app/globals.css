@@ -1327,3 +1327,24 @@ footer.disclaimer {
   color: var(--muted);
   opacity: 0.6;
 }
+
+/* Link da música (play): campo pra colar quando ainda não tem link. */
+.music-link-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.music-link-form input {
+  flex: 1 1 220px;
+}
+
+.music-link-form .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.music-link {
+  color: var(--accent);
+}

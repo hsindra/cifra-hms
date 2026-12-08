@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
+  normalizeMusicLink,
   parseChordProBody,
   replacePercentChords,
   stripComments,
@@ -10,6 +11,12 @@ import {
   type ChordProChunk,
 } from '@/lib/chordpro';
 import { nashvilleToChord } from '@/lib/transpose';
+
+const PLAY_ICON = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z" />
+  </svg>
+);
 
 const NBSP = ' ';
 
@@ -268,6 +275,7 @@ export default function ChordProView({
   tagFontSize,
   keySelect,
   onEditCode,
+  onAddMusicLink,
   onEditText,
   onScrollToTop,
   grauToggle,
@@ -300,6 +308,10 @@ export default function ChordProView({
    * (usado na visualização de setlist — a música individual já tem sua
    * própria aba de código, então não precisa deste link). */
   onEditCode?: () => void;
+  /** Quando presente e a música não tem {link_musica: ...}, o botão de play
+   * abre um campo pra colar o link (YouTube/Spotify) e chama isto com ele.
+   * Com link, o play só abre o link — trocar/apagar é pelo código. */
+  onAddMusicLink?: (url: string) => void;
   /** Quando presente, mostra um lápis antes do ícone de código, que edita a
    * letra direto na apresentação (usado na visualização de setlist). */
   onEditText?: () => void;
@@ -327,6 +339,23 @@ export default function ChordProView({
   const withPercent = percentToggle?.checked ? replacePercentChords(parsedLines) : parsedLines;
   const hideComments = !!hideCommentsToggle?.checked;
   const lines = hideComments ? stripComments(withPercent) : withPercent;
+  // Campo pra colar o link da música (play sem link).
+  const [linkFormOpen, setLinkFormOpen] = useState(false);
+  const [linkDraft, setLinkDraft] = useState('');
+  const [linkError, setLinkError] = useState<string | null>(null);
+  function submitMusicLink(e: React.FormEvent) {
+    e.preventDefault();
+    const url = normalizeMusicLink(linkDraft);
+    if (!url) {
+      setLinkError('Cole um link do YouTube ou do Spotify.');
+      return;
+    }
+    onAddMusicLink?.(url);
+    setLinkFormOpen(false);
+    setLinkDraft('');
+    setLinkError(null);
+  }
+
   // Menu ⋯ da música (grau, % → acorde anterior); fecha ao tocar fora.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsRef = useRef<HTMLSpanElement>(null);
@@ -475,6 +504,31 @@ export default function ChordProView({
         {showArtist && header.artist && (
           <span className="view-artist-name">{header.artist}</span>
         )}
+        {header.musicLink ? (
+          <a
+            className="source-link source-link-icon music-link"
+            href={header.musicLink}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Ouvir a música"
+            title="Ouvir a música"
+          >
+            {PLAY_ICON}
+          </a>
+        ) : (
+          onAddMusicLink && (
+            <button
+              type="button"
+              className="source-link source-link-icon"
+              aria-label="Adicionar link da música"
+              title="Adicionar link da música (YouTube ou Spotify)"
+              aria-expanded={linkFormOpen}
+              onClick={() => setLinkFormOpen((v) => !v)}
+            >
+              {PLAY_ICON}
+            </button>
+          )
+        )}
         {sourceUrl && (
           <a className="source-link" href={sourceUrl} target="_blank" rel="noreferrer">
             <svg
@@ -591,6 +645,23 @@ export default function ChordProView({
           </span>
         )}
       </p>
+      {linkFormOpen && !header.musicLink && (
+        <form className="music-link-form" onSubmit={submitMusicLink}>
+          <input
+            type="url"
+            inputMode="url"
+            placeholder="Link do YouTube ou Spotify"
+            value={linkDraft}
+            onChange={(e) => {
+              setLinkDraft(e.target.value);
+              setLinkError(null);
+            }}
+            autoFocus
+          />
+          <button type="submit">Salvar</button>
+          {linkError && <p className="error">{linkError}</p>}
+        </form>
+      )}
       {header.originalMinorKey && (
         <p className="key-disclaimer">
           A música original é em tom menor {header.originalMinorKey} e foi apresentada em{' '}

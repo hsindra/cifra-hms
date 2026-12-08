@@ -502,3 +502,19 @@ test('stripComments hides <notes> and numbers in the lyrics', async () => {
   );
   assert.deepEqual(out, ['{Verso}', '[1]Nós será [4]amém  ', '', 'Texto fim', '[1] [4]']);
 });
+
+test('music link directive: parse, set and normalize', async () => {
+  const { setMusicLink, normalizeMusicLink } = await import('./chordpro.ts');
+  const song = '{title: T}\n{key: A}\n{comment: Fonte - x}\n\n{Verso}\n[1]la';
+  const withLink = setMusicLink(song, 'https://youtu.be/abc');
+  assert.equal(withLink, '{title: T}\n{key: A}\n{comment: Fonte - x}\n{link_musica: https://youtu.be/abc}\n\n{Verso}\n[1]la');
+  assert.equal(parseChordProHeader(withLink).musicLink, 'https://youtu.be/abc');
+  assert.equal(parseChordProBody(withLink).length, parseChordProBody(song).length);
+  assert.equal(
+    setMusicLink(withLink, 'https://open.spotify.com/track/1'),
+    withLink.replace('https://youtu.be/abc', 'https://open.spotify.com/track/1')
+  );
+  assert.equal(normalizeMusicLink('youtu.be/abc'), 'https://youtu.be/abc');
+  assert.equal(normalizeMusicLink('não é link'), null);
+  assert.equal(normalizeMusicLink(''), null);
+});
