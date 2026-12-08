@@ -12,20 +12,27 @@ import {
 } from '@/lib/chordpro';
 import { nashvilleToChord } from '@/lib/transpose';
 
-const PLAY_ICON = (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z" />
-  </svg>
-);
-
-/** Link do Spotify ganha o logo dele no botão; outros (YouTube...), o play. */
-function isSpotifyLink(url: string): boolean {
+/** Link do YouTube ganha o ícone do YouTube; qualquer outro (e o botão de
+ * adicionar link), o do Spotify — o padrão. */
+function isYouTubeLink(url: string): boolean {
   try {
-    return /(^|\.)spotify\.com$/i.test(new URL(url).hostname);
+    return /(^|\.)(youtube\.com|youtu\.be)$/i.test(new URL(url).hostname);
   } catch {
     return false;
   }
 }
+
+const YOUTUBE_ICON = (
+  <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+    <circle cx="17" cy="17" r="17" fill="#ff0000" />
+    <path d="M13.5 11.5v11l9-5.5z" fill="#fff" />
+  </svg>
+);
+
+const SPOTIFY_ICON = (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src="/icons/spotify.png" alt="" />
+);
 
 const NBSP = ' ';
 
@@ -521,31 +528,26 @@ export default function ChordProView({
         <div className="view-actions-buttons">
           {header.musicLink ? (
             <a
-              className={isSpotifyLink(header.musicLink) ? 'view-action view-action-image' : 'view-action music-link'}
+              className="view-action view-action-image"
               href={header.musicLink}
               target="_blank"
               rel="noreferrer"
               aria-label="Ouvir a música"
               title="Ouvir a música"
             >
-              {isSpotifyLink(header.musicLink) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/icons/spotify.png" alt="" />
-              ) : (
-                PLAY_ICON
-              )}
+              {isYouTubeLink(header.musicLink) ? YOUTUBE_ICON : SPOTIFY_ICON}
             </a>
           ) : (
             onAddMusicLink && (
               <button
                 type="button"
-                className="view-action"
+                className="view-action view-action-image view-action-empty"
                 aria-label="Adicionar link da música"
-                title="Adicionar link da música (YouTube ou Spotify)"
+                title="Adicionar link da música (Spotify ou YouTube)"
                 aria-expanded={linkFormOpen}
                 onClick={() => setLinkFormOpen((v) => !v)}
               >
-                {PLAY_ICON}
+                {SPOTIFY_ICON}
               </button>
             )
           )}

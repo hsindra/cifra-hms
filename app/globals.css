@@ -1493,3 +1493,13 @@ footer.disclaimer {
   background: rgba(79, 157, 255, 0.32);
   color: #0b3d8a;
 }
+
+/* Sem link ainda: o logo do Spotify apagado, convidando a adicionar. */
+.view-action-empty {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+.view-action-image svg {
+  display: block;
+}
