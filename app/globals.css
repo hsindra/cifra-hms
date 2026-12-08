@@ -7,7 +7,7 @@
   --hdr-setlist-name: 1.2rem;
   --hdr-artist: 0.8125rem;
   --hdr-btn: 30px;
-  --hdr-icon: 15px;
+  --hdr-icon: 16px;
   --hdr-tom: 30px;
   --hdr-tom-sm: 26px;
   --hdr-tom-font: 0.85rem;
@@ -1843,4 +1843,19 @@ footer.disclaimer {
 
 .setlist-song-block:has(.chordpro-view-collapsed) {
   margin-bottom: 0.6rem;
+}
+
+/* Logos (círculos cheios) parecem maiores que os botões de contorno do
+   mesmo tamanho — ficam 3px menores, no meio do botão. */
+.view-action-image img,
+.view-action-image svg {
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+}
+
+/* Capa do setlist: os ícones (ordenar, +, engrenagem) têm traço fino e
+   ocupam pouco do quadro — um pouco maiores que os do topo da música. */
+.setlist-hero-top .view-action svg {
+  width: calc(var(--hdr-icon) + 2px);
+  height: calc(var(--hdr-icon) + 2px);
 }
