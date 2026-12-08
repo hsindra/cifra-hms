@@ -317,6 +317,10 @@ export default function Home({
   const [setlistNotice, setSetlistNotice] = useState<string | null>(null);
   const [applyingSetlistCaps, setApplyingSetlistCaps] = useState(false);
   const [setlistGrau, setSetlistGrau] = useState(true);
+  // Opções gerais do setlist (engrenagem) — valem pra todas as músicas; o
+  // menu ⋯ de cada música sobrepõe, até mexerem aqui de novo.
+  const [setlistPercent, setSetlistPercent] = useState(false);
+  const [setlistHideComments, setSetlistHideComments] = useState(false);
   // Grau por música no setlist (caixa "grau" de cada música), por índice —
   // sobrepõe o setlistGrau geral. Mexer no geral, abrir outro setlist ou
   // reordenar/remover músicas (que muda os índices) zera tudo.
@@ -2638,6 +2642,34 @@ export default function Home({
                       <span className="switch-track" />
                     </span>
                   </label>
+                  <label className="menu-toggle">
+                    Ocultar comentários
+                    <span className="switch">
+                      <input
+                        type="checkbox"
+                        checked={setlistHideComments}
+                        onChange={(e) => {
+                          setSetlistHideComments(e.target.checked);
+                          setSetlistSongHideComments({});
+                        }}
+                      />
+                      <span className="switch-track" />
+                    </span>
+                  </label>
+                  <label className="menu-toggle">
+                    Substituir % pelo acorde anterior
+                    <span className="switch">
+                      <input
+                        type="checkbox"
+                        checked={setlistPercent}
+                        onChange={(e) => {
+                          setSetlistPercent(e.target.checked);
+                          setSetlistSongPercent({});
+                        }}
+                      />
+                      <span className="switch-track" />
+                    </span>
+                  </label>
                   <button
                     type="button"
                     className="menu-item-button"
@@ -2823,12 +2855,12 @@ export default function Home({
                           setSetlistSongGrau((prev) => ({ ...prev, [i]: checked })),
                       }}
                       percentToggle={{
-                        checked: !!setlistSongPercent[i],
+                        checked: setlistSongPercent[i] ?? setlistPercent,
                         onChange: (checked) =>
                           setSetlistSongPercent((prev) => ({ ...prev, [i]: checked })),
                       }}
                       hideCommentsToggle={{
-                        checked: !!setlistSongHideComments[i],
+                        checked: setlistSongHideComments[i] ?? setlistHideComments,
                         onChange: (checked) =>
                           setSetlistSongHideComments((prev) => ({ ...prev, [i]: checked })),
                       }}
