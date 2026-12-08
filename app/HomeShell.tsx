@@ -259,6 +259,9 @@ function navigateTo(path: string) {
   }
 }
 
+/** Músicas por página na lista "Músicas". */
+const SONG_PAGE_SIZE = 10;
+
 export default function Home({
   initialSongId,
   initialSetlistId,
@@ -329,6 +332,9 @@ export default function Home({
   const [savedError, setSavedError] = useState<string | null>(null);
   const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key'>('recent');
   const [songKeyFilter, setSongKeyFilter] = useState('');
+  /** Página atual da lista de músicas (0 = primeira), SONG_PAGE_SIZE por página. */
+  const [songPage, setSongPage] = useState(0);
+  const songListTopRef = useRef<HTMLDivElement>(null);
 
   const [setlists, setSetlists] = useState<Setlist[] | null>(null);
   const [setlistsLoading, setSetlistsLoading] = useState(false);
@@ -846,6 +852,27 @@ export default function Home({
     }
     return sorted;
   }, [savedSongs, songSortMode, songKeyFilter]);
+
+  // Mudou ordem ou filtro: volta pra primeira página.
+  useEffect(() => {
+    setSongPage(0);
+  }, [songSortMode, songKeyFilter]);
+
+  const songPageCount = visibleSavedSongs
+    ? Math.max(1, Math.ceil(visibleSavedSongs.length / SONG_PAGE_SIZE))
+    : 1;
+  // Página atual limitada ao total (ex: depois de excluir músicas).
+  const currentSongPage = Math.min(songPage, songPageCount - 1);
+  const songPageStart = currentSongPage * SONG_PAGE_SIZE;
+  const pagedSavedSongs = visibleSavedSongs
+    ? visibleSavedSongs.slice(songPageStart, songPageStart + SONG_PAGE_SIZE)
+    : null;
+
+  function goToSongPage(page: number) {
+    setSongPage(Math.max(0, Math.min(page, songPageCount - 1)));
+    // O paginador fica embaixo da lista: leva de volta pro começo dela.
+    songListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   // Lista de músicas: link (Spotify/YouTube) de cada uma, lido do código, e
   // o grupo de cada linha — a letra inicial na ordem A–Z, o tom na ordem por
@@ -2571,7 +2598,7 @@ export default function Home({
       {mode === 'saved' && !chordpro && (
         <>
           {savedSongs && savedSongs.length > 0 && (
-            <div className="song-list-toolbar">
+            <div className="song-list-toolbar" ref={songListTopRef}>
               <label className="toolbar-select">
                 Ordenar
                 <select
@@ -2611,11 +2638,13 @@ export default function Home({
           {visibleSavedSongs && visibleSavedSongs.length === 0 && savedSongs && savedSongs.length > 0 && (
             <p className="meta">Nenhuma música salva nesse tom.</p>
           )}
-          {visibleSavedSongs && visibleSavedSongs.length > 0 && (
+          {pagedSavedSongs && pagedSavedSongs.length > 0 && (
+            <>
             <ul className="song-list">
-              {visibleSavedSongs.map((s, i) => {
+              {pagedSavedSongs.map((s, i) => {
                 const group = songGroupLabel(s);
-                const showGroup = group !== null && group !== (i > 0 ? songGroupLabel(visibleSavedSongs[i - 1]) : null);
+                // Início de página sempre mostra o grupo (letra/tom) atual.
+                const showGroup = group !== null && group !== (i > 0 ? songGroupLabel(pagedSavedSongs[i - 1]) : null);
                 const link = savedSongLinks.get(s.id);
                 return (
                   <li key={s.id} className={showGroup ? 'song-row song-row-first' : 'song-row'}>
@@ -2657,6 +2686,38 @@ export default function Home({
                 );
               })}
             </ul>
+            {songPageCount > 1 && (
+              <nav className="song-pager" aria-label="Páginas da lista de músicas">
+                <button
+                  type="button"
+                  className="view-action view-action-accent"
+                  aria-label="Página anterior"
+                  title="Página anterior"
+                  disabled={currentSongPage === 0}
+                  onClick={() => goToSongPage(currentSongPage - 1)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <span className="song-pager-label">
+                  <b>{currentSongPage + 1}</b> de {songPageCount}
+                </span>
+                <button
+                  type="button"
+                  className="view-action view-action-accent"
+                  aria-label="Próxima página"
+                  title="Próxima página"
+                  disabled={currentSongPage >= songPageCount - 1}
+                  onClick={() => goToSongPage(currentSongPage + 1)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </nav>
+            )}
+            </>
           )}
         </>
       )}

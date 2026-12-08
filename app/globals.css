@@ -2346,3 +2346,34 @@ footer.disclaimer {
 .tom-select-sm strong {
   width: 1.35rem;
 }
+
+/* Paginador da lista de músicas (10 por página). */
+.song-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0.9rem 0 0.5rem;
+}
+
+.song-pager-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.song-pager-label b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.song-pager .view-action:disabled {
+  opacity: 0.35;
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.song-list-toolbar {
+  scroll-margin-top: 0.75rem;
+}
