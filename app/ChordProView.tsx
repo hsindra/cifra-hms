@@ -87,6 +87,9 @@ interface WordPiece {
  * words when it overflows the frame — never inside a word that has a chord
  * in the middle ("desesper[4]ados"). Each chunk's lyric is split after its
  * whitespace runs; a `<nota>` stays in one piece. */
+/** Quantas letras da letra cabem na largura de uma letra do acorde. */
+const CHORD_CHAR_WIDTH = 1.4;
+
 function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
   const units: WordPiece[][] = [];
   let current: WordPiece[] = [];
@@ -108,6 +111,16 @@ function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
     // que o acorde e a coluna abriria um vão — junta com a palavra seguinte.
     if (chunk.chord !== null && pieces.length > 1 && pieces[0].trim() === '') {
       pieces.splice(0, 2, pieces[0] + pieces[1]);
+    }
+    // Mesmo problema quando a palavra embaixo do acorde é mais curta que ele
+    // ("[47M]é meu"): a coluna teria a largura do acorde e abriria um vão até
+    // a palavra seguinte. Junta palavras até o trecho ficar pelo menos tão
+    // largo quanto o acorde (acorde é negrito e maior: ~1.4 letra por letra).
+    if (chunk.chord !== null) {
+      const minChars = Math.ceil(chunk.chord.length * CHORD_CHAR_WIDTH) + 1;
+      while (pieces.length > 1 && pieces[0].length < minChars) {
+        pieces.splice(0, 2, pieces[0] + pieces[1]);
+      }
     }
     pieces.forEach((lyric, k) => {
       current.push({ chunk, index, lyric, first: k === 0, offset });
