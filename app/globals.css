@@ -1291,3 +1291,39 @@ footer.disclaimer {
 .chord-color-swatch.active {
   border-color: var(--fg);
 }
+
+/* Conteúdo montado fora da tela pro "Gerar PDF" (ver lib/pdfExport.ts):
+   a apresentação em fundo claro, sem os controles da tela. */
+.pdf-export {
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --muted: #5f6368;
+  --border: #dcdfe4;
+  background: #ffffff;
+  color: var(--fg);
+  padding: 24px 28px;
+}
+
+.pdf-export .print-only {
+  display: block;
+}
+
+.pdf-export .source-link,
+.pdf-export .song-options,
+.pdf-export .view-footer,
+.pdf-export .chunk-tag-chevron,
+.pdf-export .reorder-handle,
+.pdf-export .reorder-remove,
+.pdf-export .edit-done-fab {
+  display: none !important;
+}
+
+/* Amarelo puro some no branco — mesmo dourado do tema claro. */
+.pdf-export .lyric-caps {
+  color: #b58900;
+}
+
+.pdf-export .lyric-count {
+  color: var(--muted);
+  opacity: 0.6;
+}

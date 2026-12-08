@@ -328,6 +328,7 @@ export default function Home({
   const [openSetlist, setOpenSetlist] = useState<ResolvedSetlist | null>(null);
   const [openSetlistError, setOpenSetlistError] = useState<string | null>(null);
   const [setlistNotice, setSetlistNotice] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [applyingSetlistCaps, setApplyingSetlistCaps] = useState(false);
   const [setlistGrau, setSetlistGrau] = useState(true);
   // Opções gerais do setlist (engrenagem) — valem pra todas as músicas; o
@@ -1111,6 +1112,35 @@ export default function Home({
     if (allCollapsed) scrollToSetlistSong(index);
   }
 
+  /** "Gerar PDF": a apresentação atual, sem quebra de página — a música (ou
+   * cada música do setlist) inteira numa página do tamanho dela. */
+  async function handleExportPdf() {
+    if (exportingPdf) return;
+    const showingSetlist = mode === 'setlists' && !chordpro && openSetlist;
+    let pages: HTMLElement[][] = [];
+    let title = '';
+    if (showingSetlist) {
+      const blocks = Array.from(document.querySelectorAll<HTMLElement>('.setlist-song-block'));
+      const heading = document.querySelector<HTMLElement>('.setlist-print-title');
+      pages = blocks.map((block, i) => (i === 0 && heading ? [heading, block] : [block]));
+      title = openSetlist.name;
+    } else if (chordpro) {
+      const song = document.querySelector<HTMLElement>('.print-area.print-only');
+      if (song) pages = [[song]];
+      title = header?.title || 'Música';
+    }
+    if (pages.length === 0) return;
+    setExportingPdf(true);
+    try {
+      const { exportPagesToPdf, pdfFilename } = await import('@/lib/pdfExport');
+      await exportPagesToPdf(pages, pdfFilename(title));
+    } catch {
+      window.alert('Não foi possível gerar o PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  }
+
   /** Grava um novo código ChordPro numa música salva, mantendo o resto. */
   async function putSongChordpro(song: SavedSong, chordpro: string): Promise<SavedSong> {
     const res = await fetch(`/api/songs/${song.id}`, {
@@ -1756,15 +1786,15 @@ export default function Home({
               <button
                 type="button"
                 className="menu-item-button"
-                disabled={!chordpro && !openSetlist}
                 title={
                   !chordpro && !openSetlist
                     ? 'Abra uma música ou um setlist para gerar o PDF'
                     : undefined
                 }
+                disabled={(!chordpro && !openSetlist) || exportingPdf}
                 onClick={() => {
                   setNavMenuOpen(false);
-                  window.print();
+                  handleExportPdf();
                 }}
               >
                 <svg
@@ -1782,7 +1812,7 @@ export default function Home({
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                   <rect x="6" y="14" width="12" height="8" />
                 </svg>
-                Gerar PDF
+                {exportingPdf ? 'Gerando PDF…' : 'Gerar PDF'}
               </button>
 
               <div className="menu-divider" />
