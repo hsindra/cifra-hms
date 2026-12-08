@@ -732,6 +732,7 @@ button.secondary {
   .chunk-tag {
     background: rgba(79, 157, 255, 0.12);
     color: #1d5fbf;
+    border-color: rgba(79, 157, 255, 0.35);
   }
 
   .chunk-tag-chorus {
@@ -1487,6 +1488,7 @@ footer.disclaimer {
 .pdf-export .chunk-tag {
   background: rgba(79, 157, 255, 0.12);
   color: #1d5fbf;
+  border-color: rgba(79, 157, 255, 0.35);
 }
 
 .pdf-export .chunk-tag-chorus {
