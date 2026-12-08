@@ -722,8 +722,7 @@ export default function ChordProView({
       )}
       {header.originalMinorKey && (
         <p className="key-disclaimer">
-          A música original é em tom menor {header.originalMinorKey} e foi apresentada em{' '}
-          {header.key} como grau 1.
+          {`Tom original é em tom menor (${header.originalMinorKey}) e está apresentada em (${header.key}) maior relativo.`}
         </p>
       )}
       <div className="view-body">
