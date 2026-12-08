@@ -696,11 +696,11 @@ button.secondary {
 
 .chunk-tag {
   display: inline-block;
-  /* Azul suave (derivado do --accent) pra todas as partes; o refrão, num
+  /* Azul escuro (derivado do --accent) pra todas as partes; o refrão, num
      azul mais forte — ver .chunk-tag-chorus. */
-  background: rgba(79, 157, 255, 0.16);
-  color: #a9cdff;
-  border: 1px solid rgba(79, 157, 255, 0.35);
+  background: #16263f;
+  color: #8fb8ef;
+  border: 1px solid #2b4a77;
   font-weight: 700;
   font-size: calc(var(--tag-font-size, 0.9rem) + 2px);
   border-radius: 999px;
@@ -723,8 +723,8 @@ button.secondary {
 }
 
 .chunk-tag-chorus {
-  background: rgba(79, 157, 255, 0.55);
-  border-color: #4f9dff;
+  background: #1e4f9c;
+  border-color: #2f6fd0;
   color: #fff;
 }
 
