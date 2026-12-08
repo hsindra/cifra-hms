@@ -29,6 +29,13 @@ import {
 
 const UNDO_MAX_STEPS = 100;
 
+const CHORD_COLOR_OPTIONS: { value: ChordColor; label: string }[] = [
+  { value: 'red', label: 'Vermelho' },
+  { value: 'orange', label: 'Laranja' },
+  { value: 'yellow', label: 'Amarelo' },
+  { value: 'blue', label: 'Azul claro' },
+];
+
 // Lápis: editar a letra direto na apresentação (ChordProEditView).
 const PENCIL_ICON = (
   <svg
@@ -99,6 +106,7 @@ const FLOW_ICON = (
 );
 import { songMatchScore, MATCH_THRESHOLD } from '@/lib/fuzzyMatch';
 import type { Setlist, SavedSong } from '@/lib/store';
+import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView from './ChordProView';
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
@@ -282,6 +290,11 @@ export default function Home({
   const [convertMinorToRelativeMajor, setConvertMinorToRelativeMajor] = useState(true);
   const [stripTablature, setStripTablature] = useState(false);
   const [lyricFontSize, setLyricFontSize] = useState(0.9);
+  const [chordColor, setChordColor] = useState<ChordColor>('red');
+  // Cor dos acordes vale pra tela toda (música, setlist, edição).
+  useEffect(() => {
+    document.documentElement.style.setProperty('--chord-color', CHORD_COLORS[chordColor]);
+  }, [chordColor]);
   const [chordFontSize, setChordFontSize] = useState(1);
   const [tagFontSize, setTagFontSize] = useState(0.9);
   const [showSaveCopy, setShowSaveCopy] = useState(false);
@@ -862,6 +875,7 @@ export default function Home({
         setLyricFontSize(data.settings.lyricFontSize);
         setChordFontSize(data.settings.chordFontSize);
         setTagFontSize(data.settings.tagFontSize);
+        if (data.settings.chordColor in CHORD_COLORS) setChordColor(data.settings.chordColor);
       })
       .catch(() => {
         // Sem banco configurado (ex: dev local) ou falha de rede — os
@@ -877,6 +891,7 @@ export default function Home({
     lyricFontSize?: number;
     chordFontSize?: number;
     tagFontSize?: number;
+    chordColor?: ChordColor;
   }) {
     const next = {
       convertMinorToRelativeMajor:
@@ -885,12 +900,14 @@ export default function Home({
       lyricFontSize: patch.lyricFontSize ?? lyricFontSize,
       chordFontSize: patch.chordFontSize ?? chordFontSize,
       tagFontSize: patch.tagFontSize ?? tagFontSize,
+      chordColor: patch.chordColor ?? chordColor,
     };
     setConvertMinorToRelativeMajor(next.convertMinorToRelativeMajor);
     setStripTablature(next.stripTablature);
     setLyricFontSize(next.lyricFontSize);
     setChordFontSize(next.chordFontSize);
     setTagFontSize(next.tagFontSize);
+    setChordColor(next.chordColor);
     try {
       await fetch('/api/settings', {
         method: 'PUT',
@@ -1716,6 +1733,24 @@ export default function Home({
                   <span className="menu-font-control-value">
                     {Math.round((tagFontSize / DEFAULT_TAG_FONT_SIZE) * 100)}%
                   </span>
+                </span>
+              </div>
+              <div className="menu-font-control">
+                Cor das cifras
+                <span className="chord-color-options" role="radiogroup" aria-label="Cor das cifras">
+                  {CHORD_COLOR_OPTIONS.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={chordColor === value}
+                      aria-label={label}
+                      title={label}
+                      className={chordColor === value ? 'chord-color-swatch active' : 'chord-color-swatch'}
+                      style={{ background: CHORD_COLORS[value] }}
+                      onClick={() => updateSettings({ chordColor: value })}
+                    />
+                  ))}
                 </span>
               </div>
               <button

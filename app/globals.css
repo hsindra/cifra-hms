@@ -752,7 +752,7 @@ button.secondary {
 }
 
 .chunk-chord {
-  color: #dc2626;
+  color: var(--chord-color, #dc2626);
   font-weight: 700;
   white-space: pre;
   font-size: var(--chord-font-size, calc(0.9rem + 2px));
@@ -1271,4 +1271,23 @@ footer.disclaimer {
 .song-options-menu {
   min-width: 230px;
   gap: 0.5rem;
+}
+
+/* Cor das cifras (menu Configurações). */
+.chord-color-options {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.chord-color-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+.chord-color-swatch.active {
+  border-color: var(--fg);
 }

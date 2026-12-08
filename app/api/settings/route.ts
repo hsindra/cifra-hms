@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSettings, saveSettings, DEFAULT_SETTINGS } from '@/lib/store';
+import { isChordColor } from '@/lib/chordColors';
 
 export async function GET() {
   try {
@@ -28,6 +29,7 @@ export async function PUT(req: NextRequest) {
       lyricFontSize: clampFontSize(body?.lyricFontSize, DEFAULT_SETTINGS.lyricFontSize),
       chordFontSize: clampFontSize(body?.chordFontSize, DEFAULT_SETTINGS.chordFontSize),
       tagFontSize: clampFontSize(body?.tagFontSize, DEFAULT_SETTINGS.tagFontSize),
+      chordColor: isChordColor(body?.chordColor) ? body.chordColor : DEFAULT_SETTINGS.chordColor,
     });
     return NextResponse.json({ settings });
   } catch (err) {

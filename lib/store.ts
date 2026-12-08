@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Redis } from '@upstash/redis';
+import type { ChordColor } from './chordColors';
 
 const INDEX_KEY = 'songs:index';
 
@@ -177,6 +178,9 @@ export interface Settings {
    * mesmo mecanismo, via --tag-font-size. Separado do tamanho da letra
    * desde que as tags ganharam o próprio ajuste no menu Configurações. */
   tagFontSize: number;
+  /** Cor dos acordes na apresentação — escolhida no menu Configurações,
+   * aplicada via a custom property --chord-color (ver CHORD_COLORS). */
+  chordColor: ChordColor;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -185,6 +189,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lyricFontSize: 0.9,
   chordFontSize: 1,
   tagFontSize: 0.9,
+  chordColor: 'red',
 };
 
 export async function getSettings(): Promise<Settings> {
