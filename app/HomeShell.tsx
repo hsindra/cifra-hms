@@ -354,6 +354,7 @@ export default function Home({
   // Renomear o setlist: segurar o dedo (ou o clique) no nome abre o campo.
   const [renamingSetlist, setRenamingSetlist] = useState(false);
   const [setlistCopied, setSetlistCopied] = useState(false);
+  const [sharingSetlist, setSharingSetlist] = useState(false);
   const [setlistNameDraft, setSetlistNameDraft] = useState('');
   const setlistNamePressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -1204,6 +1205,53 @@ export default function Home({
     }
     setSetlistCopied(true);
     setTimeout(() => setSetlistCopied(false), 1800);
+  }
+
+  /** Compartilhar: cria/atualiza o link público do setlist com as opções
+   * de apresentação atuais (gerais e por música, convertidas de índice pra
+   * songId) e abre o compartilhamento do celular — ou copia o link. */
+  async function shareSetlist() {
+    if (!openSetlist || sharingSetlist) return;
+    const bySongId = (flags: Record<number, boolean>) =>
+      Object.fromEntries(
+        Object.entries(flags)
+          .map(([i, v]) => [openSetlist.items[Number(i)]?.songId, v] as const)
+          .filter(([id]) => id)
+      );
+    setSharingSetlist(true);
+    setOpenSetlistError(null);
+    try {
+      const res = await fetch(`/api/setlists/${openSetlist.id}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          grau: setlistGrau,
+          hideComments: setlistHideComments,
+          percent: setlistPercent,
+          songGrau: bySongId(setlistSongGrau),
+          songHideComments: bySongId(setlistSongHideComments),
+          songPercent: bySongId(setlistSongPercent),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.path) throw new Error(data?.error || 'Erro ao gerar o link.');
+      const url = `${window.location.origin}${data.path}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: openSetlist.name, url });
+          return;
+        } catch (err) {
+          // Cancelado pelo usuário: nada a fazer. Outro erro: cai pra cópia.
+          if (err instanceof Error && err.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url).catch(() => null);
+      setSetlistNotice(`Link copiado: ${url}`);
+    } catch (err) {
+      setOpenSetlistError(err instanceof Error ? err.message : 'Erro ao gerar o link.');
+    } finally {
+      setSharingSetlist(false);
+    }
   }
 
   function startSetlistNamePress() {
@@ -2848,6 +2896,29 @@ export default function Home({
               >
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="view-action view-action-accent"
+              aria-label="Compartilhar link do setlist"
+              title="Compartilhar link (só visualização)"
+              disabled={sharingSetlist}
+              onClick={shareSetlist}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
               </svg>
             </button>
             <div className="menu-wrap setlist-hero-menu" ref={setlistMenuRef}>

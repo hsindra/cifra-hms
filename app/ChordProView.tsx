@@ -297,6 +297,8 @@ export default function ChordProView({
   grauToggle,
   percentToggle,
   hideCommentsToggle,
+  percentAsPrevious = false,
+  hideCommentsFixed = false,
   songCollapse,
 }: {
   text: string;
@@ -346,14 +348,18 @@ export default function ChordProView({
    * que aparece em cinza — `<anotações>` e números na letra (ver
    * stripComments). Só a apresentação muda, não o código. */
   hideCommentsToggle?: { checked: boolean; onChange: (checked: boolean) => void };
+  /** Mesmas opções sem o menu ⋯ (link público do setlist): ligadas fixas. */
+  percentAsPrevious?: boolean;
+  hideCommentsFixed?: boolean;
   /** Quando presente, o título vira um botão que recolhe/expande a música:
    * recolhida, só o título aparece (usado na visualização de setlist). */
   songCollapse?: { collapsed: boolean; onToggle: () => void };
 }) {
   const header = parseChordProHeader(text);
   const parsedLines = parseChordProBody(text);
-  const withPercent = percentToggle?.checked ? replacePercentChords(parsedLines) : parsedLines;
-  const hideComments = !!hideCommentsToggle?.checked;
+  const percentOn = percentToggle ? percentToggle.checked : percentAsPrevious;
+  const withPercent = percentOn ? replacePercentChords(parsedLines) : parsedLines;
+  const hideComments = hideCommentsToggle ? hideCommentsToggle.checked : hideCommentsFixed;
   const lines = hideComments ? stripComments(withPercent) : withPercent;
   // Campo pra colar o link da música (play sem link).
   const [linkFormOpen, setLinkFormOpen] = useState(false);

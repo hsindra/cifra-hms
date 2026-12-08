@@ -161,6 +161,57 @@ export async function deleteSetlist(id: string): Promise<void> {
   await redis.zrem(SETLIST_INDEX_KEY, id);
 }
 
+/** Opções de apresentação de um setlist compartilhado, gravadas no momento
+ * em que o link é criado/atualizado: o geral e o que cada música sobrepõe
+ * (por songId, pra sobreviver a reordenações). */
+export interface SetlistShareView {
+  grau: boolean;
+  hideComments: boolean;
+  percent: boolean;
+  songGrau: Record<string, boolean>;
+  songHideComments: Record<string, boolean>;
+  songPercent: Record<string, boolean>;
+}
+
+/** Link público de visualização de um setlist (/p/<token>). O setlist em si
+ * é lido ao vivo — só as opções de apresentação ficam gravadas aqui. */
+export interface SetlistShare {
+  token: string;
+  setlistId: string;
+  view: SetlistShareView;
+  updatedAt: number;
+}
+
+function shareKey(token: string): string {
+  return `share:${token}`;
+}
+
+function setlistShareKey(setlistId: string): string {
+  return `setlist-share:${setlistId}`;
+}
+
+/** Cria o link do setlist (ou reaproveita o que já existe) e grava as
+ * opções de apresentação atuais. */
+export async function upsertSetlistShare(
+  setlistId: string,
+  view: SetlistShareView
+): Promise<SetlistShare> {
+  const redis = getClient();
+  const existingToken = await redis.get<string>(setlistShareKey(setlistId));
+  // Sem hífens e com 128 bits aleatórios — inviável de adivinhar.
+  const token = existingToken ?? randomUUID().replace(/-/g, '');
+  const share: SetlistShare = { token, setlistId, view, updatedAt: Date.now() };
+  await redis.set(shareKey(token), share);
+  if (!existingToken) await redis.set(setlistShareKey(setlistId), token);
+  return share;
+}
+
+export async function getSetlistShare(token: string): Promise<SetlistShare | null> {
+  if (!/^[0-9a-f]{32}$/.test(token)) return null;
+  const redis = getClient();
+  return redis.get<SetlistShare>(shareKey(token));
+}
+
 const SETTINGS_KEY = 'settings';
 
 /** General, app-wide import preferences — not tied to any one song, so
