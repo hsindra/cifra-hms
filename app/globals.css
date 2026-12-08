@@ -1496,10 +1496,11 @@ footer.disclaimer {
   color: #0b3d8a;
 }
 
-/* Sem link ainda: o logo do Spotify apagado, convidando a adicionar. */
+/* Sem link ainda: o logo do Spotify cinza, como desabilitado — tocar abre
+   o campo pra informar o link. */
 .view-action-empty {
-  opacity: 0.45;
-  filter: grayscale(0.6);
+  opacity: 0.5;
+  filter: grayscale(1);
 }
 
 .view-action-image svg {

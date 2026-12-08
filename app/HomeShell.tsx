@@ -2913,6 +2913,9 @@ export default function Home({
                       }}
                       onEditCode={() => openSavedForCodeEdit(item.song!)}
                       onEditText={() => setSetlistSongEditing(i)}
+                      onAddMusicLink={(url) =>
+                        saveSetlistSongText(item.song!, setMusicLink(item.song!.chordpro, url))
+                      }
                       onScrollToTop={() => scrollToSetlistSong(i)}
                       grauToggle={{
                         checked: setlistSongGrau[i] ?? setlistGrau,
