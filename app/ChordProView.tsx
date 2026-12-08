@@ -484,8 +484,8 @@ export default function ChordProView({
         )}
       </h2>
       {showArtist && header.artist && <p className="view-artist-line">{header.artist}</p>}
-      {/* Barra de ações: tom (e capo) à esquerda, botões redondos iguais à
-          direita — o mesmo topo na tela da música e no setlist. */}
+      {/* Barra de ações: tom e, ao lado, os botões redondos iguais — o mesmo
+          topo na tela da música e no setlist. */}
       <div className="view-actions">
         <div className="view-actions-key">
           {keySelect ? (
@@ -517,7 +517,6 @@ export default function ChordProView({
               <strong>{preferredKey}</strong>
             </span>
           )}
-          {header.capo && <span className="capo-badge">Capo {header.capo}</span>}
         </div>
         <div className="view-actions-buttons">
           {header.musicLink ? (
@@ -566,7 +565,7 @@ export default function ChordProView({
           {onEditText && (
             <button
               type="button"
-              className="view-action"
+              className="view-action view-action-accent"
               onClick={onEditText}
               aria-label="Editar letra"
               title="Editar letra"
@@ -588,7 +587,7 @@ export default function ChordProView({
           {onEditCode && (
             <button
               type="button"
-              className="view-action"
+              className="view-action view-action-accent"
               onClick={onEditCode}
               aria-label="Código ChordPro"
               title="Código ChordPro"

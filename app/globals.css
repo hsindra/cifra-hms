@@ -1365,7 +1365,6 @@ footer.disclaimer {
 .view-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding-bottom: 0.75rem;
@@ -1380,9 +1379,7 @@ footer.disclaimer {
   gap: 0.4rem;
 }
 
-.view-actions-buttons {
-  margin-left: auto;
-}
+
 
 .tom-select {
   position: relative;
@@ -1430,14 +1427,6 @@ footer.disclaimer {
   font-weight: 400;
 }
 
-.capo-badge {
-  font-size: 0.75rem;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.2rem 0.5rem;
-  white-space: nowrap;
-}
 
 .view-action {
   display: inline-flex;
@@ -1459,8 +1448,13 @@ footer.disclaimer {
   color: var(--accent);
 }
 
-.view-action.music-link {
+.view-action.music-link,
+.view-action-accent {
   color: var(--accent);
+}
+
+.view-action-accent {
+  border-color: rgba(79, 157, 255, 0.45);
 }
 
 /* Logos (Cifra Club, Spotify): a imagem ocupa o botão inteiro. */
