@@ -7,10 +7,29 @@ import PublicSetlist, { type PublicSetlistItem } from './PublicSetlist';
 // foi gravado ao compartilhar (ver lib/store.ts → SetlistShare).
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Setlist — CifraX',
-  robots: { index: false, follow: false },
-};
+/** Título e descrição da prévia do link (WhatsApp, iMessage...): o nome do
+ * setlist e as músicas, em vez do título genérico do app. */
+export async function generateMetadata({
+  params,
+}: {
+  params: { token: string };
+}): Promise<Metadata> {
+  const robots = { index: false, follow: false };
+  const share = await getSetlistShare(params.token).catch(() => null);
+  const setlist = share ? await getSetlist(share.setlistId).catch(() => null) : null;
+  if (!setlist) return { title: 'Setlist — CifraX', robots };
+  const songs = await Promise.all(setlist.items.map((item) => getSong(item.songId).catch(() => null)));
+  const titles = songs.map((song) => song?.title).filter(Boolean) as string[];
+  const count = setlist.items.length === 1 ? '1 música' : `${setlist.items.length} músicas`;
+  const description = titles.length ? `${count}: ${titles.join(' · ')}` : count;
+  return {
+    title: setlist.name,
+    description,
+    openGraph: { title: setlist.name, description, siteName: 'CifraX', type: 'website' },
+    twitter: { card: 'summary', title: setlist.name, description },
+    robots,
+  };
+}
 
 export default async function PublicSetlistPage({ params }: { params: { token: string } }) {
   const share = await getSetlistShare(params.token).catch(() => null);
