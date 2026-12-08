@@ -290,9 +290,6 @@ export default function Home({
   const [returnToSetlistId, setReturnToSetlistId] = useState<string | null>(null);
   /** Nome do setlist de origem, mostrado no "Voltar para …". */
   const [returnToSetlistName, setReturnToSetlistName] = useState<string | null>(null);
-  /** Texto do código em foco (teclado aberto): a tela de código vira só a
-   * barra de atalhos + o texto, do tamanho da área visível acima do teclado. */
-  const [codeFocused, setCodeFocused] = useState(false);
   const [viewerMeta, setViewerMeta] = useState<ViewerMeta>({});
   const [viewMode, setViewMode] = useState<ViewMode>('view');
   const [showGrau, setShowGrau] = useState(true);
@@ -506,11 +503,30 @@ export default function Home({
   function openSavedForCodeEdit(entry: SavedSong) {
     const fromSetlistId = openSetlist?.id ?? null;
     const fromSetlistName = openSetlist?.name ?? null;
-    openSaved(entry);
-    setReturnToSetlistId(fromSetlistId);
-    setReturnToSetlistName(fromSetlistName);
+    // flushSync: o editor precisa estar na tela ainda dentro do toque, pra o
+    // foco abrir o teclado no iPhone (fora do toque o iOS ignora o focus).
+    flushSync(() => {
+      openSaved(entry);
+      setReturnToSetlistId(fromSetlistId);
+      setReturnToSetlistName(fromSetlistName);
+      setViewMode('code');
+    });
     navigateTo(`/song/${entry.id}`);
-    setViewMode('code');
+    focusCodeEditor();
+  }
+
+  /** Abre o editor de código já com o cursor no texto (teclado aberto). */
+  function openCodeEditor() {
+    flushSync(() => setViewMode('code'));
+    focusCodeEditor();
+  }
+
+  function focusCodeEditor() {
+    const el = codeTextareaRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(0, 0);
+    el.scrollTop = 0;
   }
 
   function closeViewer() {
@@ -524,7 +540,6 @@ export default function Home({
     setMenuOpen(false);
     setReturnToSetlistId(null);
     setReturnToSetlistName(null);
-    setCodeFocused(false);
   }
 
   /** Voltar a partir da música individual: se ela foi aberta pelo link
@@ -1928,7 +1943,7 @@ export default function Home({
         <button
           type="button"
           className={viewMode === 'code' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-          onClick={() => setViewMode('code')}
+          onClick={openCodeEditor}
           aria-label="Código ChordPro"
           title="Código ChordPro"
         >
@@ -2435,8 +2450,9 @@ export default function Home({
   // "grudada" no topo some atrás da barra de status. Em vez disso, o card do
   // código vira fixo, do tamanho exato da área visível (visualViewport) —
   // atalhos no topo, texto rolando por dentro, teclado embaixo.
+  const codeScreenOpen = Boolean(chordpro) && viewMode === 'code';
   useEffect(() => {
-    if (!codeFocused || viewMode !== 'code') return;
+    if (!codeScreenOpen) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
     const apply = () => {
@@ -2452,7 +2468,7 @@ export default function Home({
       vv?.removeEventListener('scroll', apply);
       document.body.classList.remove('code-focus-lock');
     };
-  }, [codeFocused, viewMode]);
+  }, [codeScreenOpen]);
 
 
 
@@ -3408,14 +3424,9 @@ export default function Home({
       {chordpro &&
         header &&
         (viewMode === 'code' ? (
-          <div className={codeFocused ? 'chordpro-view code-card code-card-focused' : 'chordpro-view code-card'}>
-            <div className="view-title-row">
-              <div className="view-title-text">
-                <h2 className="view-title">{header.title || 'Sem título'}</h2>
-                {header.artist && <p className="view-artist-line">{header.artist}</p>}
-              </div>
-              {renderSongActions()}
-            </div>
+          // Editor do código em tela cheia (do tamanho da área visível acima
+          // do teclado): só a barra de atalhos e o texto.
+          <div className="chordpro-view code-card code-card-focused">
             {/* Atalhos do código. O mousedown não tira o foco do texto: o
                 teclado continua aberto e a barra fica onde está. */}
             <div className="code-shortcuts" onMouseDown={(e) => e.preventDefault()}>
@@ -3430,14 +3441,25 @@ export default function Home({
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
+              <button
+                type="button"
+                className="view-action view-action-accent code-shortcuts-music"
+                onClick={() => setViewMode('view')}
+                aria-label="Voltar para a música"
+                title="Voltar para a música"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </button>
               {renderCodeShortcuts()}
             </div>
             <textarea
               ref={codeTextareaRef}
               value={chordpro}
               onChange={(e) => updateChordpro(e.target.value, { typing: true })}
-              onFocus={() => setCodeFocused(true)}
-              onBlur={() => setCodeFocused(false)}
             />
           </div>
         ) : viewMode === 'edit' ? (

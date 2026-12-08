@@ -2551,7 +2551,15 @@ form.app-search {
 
 .code-card-focused .code-shortcuts-back {
   display: inline-flex;
-  margin-right: 4px;
+}
+
+.code-card-focused .code-shortcuts {
+  gap: 5px;
+}
+
+/* ♪ volta pra música; um respiro separa os atalhos. */
+.code-shortcuts .code-shortcuts-music {
+  margin-right: 5px;
 }
 
 .code-card-focused textarea {
