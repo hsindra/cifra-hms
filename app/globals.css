@@ -2096,3 +2096,71 @@ footer.disclaimer {
 .search-field form {
   margin-bottom: 0.75rem;
 }
+
+/* Tela da música: botões do topo (voltar, visualização, editar, código,
+   engrenagem, menu) e as barras de atalhos do código seguem o mesmo padrão
+   dos botões do cabeçalho (.view-action): redondos, ícone azul, tamanho do
+   topo (compacto/padrão) e preenchidos quando ativos. */
+.view-tabs > .tab,
+.view-tabs > .back-button,
+.view-tabs > .icon-button,
+.view-tabs > .menu-wrap > .tab,
+.view-tabs > .menu-wrap > .icon-button,
+.code-toolbar-bottom > .icon-button {
+  width: var(--hdr-btn);
+  height: var(--hdr-btn);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid rgba(79, 157, 255, 0.45);
+  color: var(--accent);
+  font-size: calc(var(--hdr-icon) - 3px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.view-tabs > .tab:hover,
+.view-tabs > .back-button:hover,
+.view-tabs > .icon-button:hover,
+.view-tabs > .menu-wrap > .tab:hover,
+.view-tabs > .menu-wrap > .icon-button:hover,
+.code-toolbar-bottom > .icon-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.view-tabs > .tab.active,
+.view-tabs > .tab.active:hover,
+.view-tabs > .icon-button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.view-tabs > .tab svg,
+.view-tabs > .back-button svg,
+.view-tabs > .icon-button svg,
+.view-tabs > .menu-wrap > .tab svg,
+.view-tabs > .menu-wrap > .icon-button svg,
+.code-toolbar-bottom > .icon-button svg {
+  width: var(--hdr-icon);
+  height: var(--hdr-icon);
+}
+
+.view-tabs > .icon-button:disabled,
+.code-toolbar-bottom > .icon-button:disabled {
+  opacity: 0.4;
+  border-color: var(--border);
+}
+
+/* "Salvar música" (só antes de salvar): pílula da mesma altura. */
+.view-tabs > button:not([class]) {
+  height: var(--hdr-btn);
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
