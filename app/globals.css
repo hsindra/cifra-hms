@@ -2577,3 +2577,28 @@ form.app-search {
 body.code-focus-lock {
   overflow: hidden;
 }
+
+/* Tooltip dos atalhos do código (toque longo no botão). */
+.shortcut-tip {
+  position: fixed;
+  z-index: 80;
+  transform: translateX(-50%);
+  max-width: 210px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #e9eef6;
+  color: #10141b;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* Segurar o botão não seleciona texto nem abre o menu do iOS. */
+.code-shortcuts .view-action {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

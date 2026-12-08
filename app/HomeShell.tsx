@@ -284,6 +284,12 @@ export default function Home({
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const lastTypingAtRef = useRef(0);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Tooltip dos atalhos do código: aparece segurando o botão (toque longo),
+   * já que no celular o `title` nativo não aparece. */
+  const [shortcutTip, setShortcutTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const shortcutTipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shortcutTipShown = useRef(false);
+  const shortcutTipHide = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Setlist de onde a música individual foi aberta via link "código" (ver
   // openSavedForCodeEdit) — se presente, o voltar (Visualização ou Código)
   // reabre esse setlist em vez de ir pra tela inicial.
@@ -513,6 +519,36 @@ export default function Home({
     });
     navigateTo(`/song/${entry.id}`);
     focusCodeEditor();
+  }
+
+  const SHORTCUT_TIP_MS = 450;
+
+  function startShortcutTip(e: React.PointerEvent) {
+    const btn = (e.target as HTMLElement).closest('button');
+    if (!btn) return;
+    const text = btn.getAttribute('title') || btn.getAttribute('aria-label');
+    if (!text) return;
+    shortcutTipShown.current = false;
+    if (shortcutTipTimer.current) clearTimeout(shortcutTipTimer.current);
+    if (shortcutTipHide.current) clearTimeout(shortcutTipHide.current);
+    setShortcutTip(null);
+    shortcutTipTimer.current = setTimeout(() => {
+      const r = btn.getBoundingClientRect();
+      // Centralizado no botão, sem sair da tela nas pontas.
+      const x = Math.min(Math.max(r.left + r.width / 2, 110), window.innerWidth - 110);
+      shortcutTipShown.current = true;
+      setShortcutTip({ text, x, y: r.bottom + 8 });
+    }, SHORTCUT_TIP_MS);
+  }
+
+  function endShortcutTip() {
+    if (shortcutTipTimer.current) clearTimeout(shortcutTipTimer.current);
+    shortcutTipTimer.current = null;
+    // Soltou depois de mostrar: o tooltip fica mais um instante pra leitura.
+    if (shortcutTipShown.current) {
+      if (shortcutTipHide.current) clearTimeout(shortcutTipHide.current);
+      shortcutTipHide.current = setTimeout(() => setShortcutTip(null), 1200);
+    }
   }
 
   /** Abre o editor de código já com o cursor no texto (teclado aberto). */
@@ -3429,7 +3465,23 @@ export default function Home({
           <div className="chordpro-view code-card code-card-focused">
             {/* Atalhos do código. O mousedown não tira o foco do texto: o
                 teclado continua aberto e a barra fica onde está. */}
-            <div className="code-shortcuts" onMouseDown={(e) => e.preventDefault()}>
+            <div
+              className="code-shortcuts"
+              onMouseDown={(e) => e.preventDefault()}
+              onPointerDown={startShortcutTip}
+              onPointerUp={endShortcutTip}
+              onPointerCancel={endShortcutTip}
+              onPointerLeave={endShortcutTip}
+              onContextMenu={(e) => e.preventDefault()}
+              onClickCapture={(e) => {
+                // Toque longo só mostra o tooltip — não aciona o botão.
+                if (shortcutTipShown.current) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  shortcutTipShown.current = false;
+                }
+              }}
+            >
               <button
                 type="button"
                 className="view-action view-action-accent code-shortcuts-back"
@@ -3456,6 +3508,15 @@ export default function Home({
               </button>
               {renderCodeShortcuts()}
             </div>
+            {shortcutTip && (
+              <div
+                className="shortcut-tip"
+                role="tooltip"
+                style={{ left: shortcutTip.x, top: shortcutTip.y }}
+              >
+                {shortcutTip.text}
+              </div>
+            )}
             <textarea
               ref={codeTextareaRef}
               value={chordpro}
