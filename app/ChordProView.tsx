@@ -450,6 +450,65 @@ export default function ChordProView({
     }
   }
 
+  // Combo do tom e ícone do link da música: aparecem na barra de ações da
+  // música aberta e também na recolhida (ver songCollapse).
+  const tomControl = keySelect ? (
+    <label className="tom-select">
+      <span className="tom-select-label">Tom</span>
+      <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
+        {keySelect.options.map((k) => {
+          const isOriginal = k === keySelect.originalKey;
+          const isPreferred = k === preferredKey;
+          return (
+            <option
+              key={k}
+              value={k}
+              style={{
+                color: isPreferred ? '#4f9dff' : isOriginal ? '#ff6b6b' : undefined,
+                fontWeight: isPreferred || isOriginal ? 700 : undefined,
+              }}
+            >
+              {k}
+              {isOriginal && !isPreferred ? ' (original)' : ''}
+            </option>
+          );
+        })}
+      </select>
+    </label>
+  ) : (
+    <span className="tom-select">
+      <span className="tom-select-label">Tom</span>
+      <strong>{preferredKey}</strong>
+    </span>
+  );
+  function musicLinkControl(onAddClick: () => void = () => setLinkFormOpen((v) => !v)) {
+    return header.musicLink ? (
+      <a
+        className="view-action view-action-image"
+        href={header.musicLink}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Ouvir a música"
+        title="Ouvir a música"
+      >
+        {isYouTubeLink(header.musicLink) ? YOUTUBE_ICON : SPOTIFY_ICON}
+      </a>
+    ) : (
+      onAddMusicLink && (
+        <button
+          type="button"
+          className="view-action view-action-image view-action-empty"
+          aria-label="Adicionar link da música"
+          title="Adicionar link da música (Spotify ou YouTube)"
+          aria-expanded={linkFormOpen}
+          onClick={onAddClick}
+        >
+          {SPOTIFY_ICON}
+        </button>
+      )
+    );
+  }
+
   const title = header.title || 'Sem título';
   if (songCollapse?.collapsed) {
     return (
@@ -474,6 +533,15 @@ export default function ChordProView({
             {title}
           </span>
         </h2>
+        {/* Recolhida: só o tom e o link da música; o resto, depois de aberta.
+            Mexer neles não expande o card. */}
+        <div className="view-actions view-actions-collapsed" onClick={(e) => e.stopPropagation()}>
+          {tomControl}
+          {musicLinkControl(() => {
+            setLinkFormOpen(true);
+            songCollapse.onToggle();
+          })}
+        </div>
       </div>
     );
   }
@@ -495,62 +563,10 @@ export default function ChordProView({
           topo na tela da música e no setlist. */}
       <div className="view-actions">
         <div className="view-actions-key">
-          {keySelect ? (
-            <label className="tom-select">
-              <span className="tom-select-label">Tom</span>
-              <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
-                {keySelect.options.map((k) => {
-                  const isOriginal = k === keySelect.originalKey;
-                  const isPreferred = k === preferredKey;
-                  return (
-                    <option
-                      key={k}
-                      value={k}
-                      style={{
-                        color: isPreferred ? '#4f9dff' : isOriginal ? '#ff6b6b' : undefined,
-                        fontWeight: isPreferred || isOriginal ? 700 : undefined,
-                      }}
-                    >
-                      {k}
-                      {isOriginal && !isPreferred ? ' (original)' : ''}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-          ) : (
-            <span className="tom-select">
-              <span className="tom-select-label">Tom</span>
-              <strong>{preferredKey}</strong>
-            </span>
-          )}
+          {tomControl}
         </div>
         <div className="view-actions-buttons">
-          {header.musicLink ? (
-            <a
-              className="view-action view-action-image"
-              href={header.musicLink}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Ouvir a música"
-              title="Ouvir a música"
-            >
-              {isYouTubeLink(header.musicLink) ? YOUTUBE_ICON : SPOTIFY_ICON}
-            </a>
-          ) : (
-            onAddMusicLink && (
-              <button
-                type="button"
-                className="view-action view-action-image view-action-empty"
-                aria-label="Adicionar link da música"
-                title="Adicionar link da música (Spotify ou YouTube)"
-                aria-expanded={linkFormOpen}
-                onClick={() => setLinkFormOpen((v) => !v)}
-              >
-                {SPOTIFY_ICON}
-              </button>
-            )
-          )}
+          {musicLinkControl()}
           {sourceUrl && (
             <a
               className="view-action view-action-image"

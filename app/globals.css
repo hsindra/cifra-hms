@@ -1528,3 +1528,140 @@ footer.disclaimer {
     color: var(--fg);
   }
 }
+
+/* Capa do setlist: um cartão azul-escuro com o nome, a quantidade e os
+   botões (setlist-hero-top) e, emendada embaixo, a lista numerada das
+   músicas (setlist-hero-list) — separado dos cards cinza das músicas. */
+.setlist-hero-top {
+  background: linear-gradient(180deg, #14233a 0%, #121d2f 100%);
+  border: 1px solid #23395c;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 1.25rem;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.setlist-hero-top.has-list {
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  margin-bottom: 0;
+  padding-bottom: 10px;
+}
+
+.setlist-hero-title {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.setlist-hero-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #7fa9e3;
+}
+
+.setlist-hero-top .setlist-view-name {
+  font-size: 1.5rem;
+  margin: 0.15rem 0 0.1rem;
+}
+
+.setlist-hero-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.setlist-hero-menu {
+  margin-left: 0;
+}
+
+.view-action.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.setlist-toc.setlist-hero-list {
+  background: #121d2f;
+  border: 1px solid #23395c;
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  margin: 0 0 1.5rem;
+  padding: 0 16px 6px;
+  gap: 0;
+  color: var(--fg);
+  font-size: 0.95rem;
+}
+
+.setlist-hero-list li {
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid rgba(35, 57, 92, 0.7);
+}
+
+.setlist-toc-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #1e4f9c;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setlist-toc-artist {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.1rem;
+}
+
+/* Tom compacto (lista do setlist): mesmo visual do combo do topo da música. */
+.tom-select.tom-select-sm {
+  height: 28px;
+  padding: 0 0.5rem 0 0.65rem;
+  flex: none;
+}
+
+.tom-select-sm .tom-select-label {
+  font-size: 0.7rem;
+}
+
+.tom-select-sm select,
+.tom-select-sm strong {
+  font-size: 0.85rem;
+}
+
+/* Música recolhida no setlist: só o tom e o link, sem a linha divisória. */
+.view-actions.view-actions-collapsed {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin: 0.6rem 0 0;
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-hero-top {
+    background: linear-gradient(180deg, #e8f1fe 0%, #f1f6fe 100%);
+    border-color: #c9dcf7;
+  }
+
+  .setlist-toc.setlist-hero-list {
+    background: #f1f6fe;
+    border-color: #c9dcf7;
+  }
+
+  .setlist-hero-list li {
+    border-top-color: #d6e4f8;
+  }
+
+  .setlist-hero-kicker {
+    color: #1d5fbf;
+  }
+}

@@ -141,8 +141,8 @@ function renderTomSelect(
   onChange: (k: string) => void
 ) {
   return (
-    <label className="badge badge-tom badge-select" onClick={(e) => e.stopPropagation()}>
-      Tom
+    <label className="tom-select tom-select-sm" onClick={(e) => e.stopPropagation()}>
+      <span className="tom-select-label">Tom</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {KEY_OPTIONS.map((k) => {
           const isOriginal = k === originalKey;
@@ -171,14 +171,18 @@ function renderTomSelect(
  * modo a lista usa o <li> simples (título clicável rola até a música). */
 function SortableTocRow({
   id,
+  number,
   title,
+  artist,
   preferredKey,
   originalKey,
   onKeyChange,
   onRemove,
 }: {
   id: string;
+  number: number;
   title: string;
+  artist?: string;
   preferredKey: string;
   originalKey: string | undefined;
   onKeyChange: (k: string) => void;
@@ -209,7 +213,11 @@ function SortableTocRow({
           <circle cx="15" cy="18" r="1.5" />
         </svg>
       </button>
-      <span className="setlist-toc-title-btn">{title}</span>
+      <span className="setlist-toc-num">{number}</span>
+      <span className="setlist-toc-title-btn">
+        {title}
+        {artist && <small className="setlist-toc-artist">{artist}</small>}
+      </span>
       {renderTomSelect(preferredKey, originalKey, onKeyChange)}
       <button type="button" className="reorder-remove" aria-label="Remover" onClick={onRemove}>
         ×
@@ -2590,8 +2598,24 @@ export default function Home({
 
       {mode === 'setlists' && !chordpro && openSetlist && (
         <div className="setlist-view">
-          <div className="setlist-view-header">
-            <h2 className="setlist-view-name">{openSetlist.name}</h2>
+          {/* Capa do setlist: nome, quantidade e botões; a lista de músicas
+              (setlist-toc) continua o mesmo cartão logo abaixo. */}
+          <div
+            className={
+              openSetlist.items.length > 0
+                ? 'setlist-view-header setlist-hero-top has-list'
+                : 'setlist-view-header setlist-hero-top'
+            }
+          >
+            <div className="setlist-hero-title">
+              <span className="setlist-hero-kicker">Setlist</span>
+              <h2 className="setlist-view-name">{openSetlist.name}</h2>
+              <span className="setlist-hero-count">
+                {openSetlist.items.length === 1
+                  ? '1 música'
+                  : `${openSetlist.items.length} músicas`}
+              </span>
+            </div>
             {openSetlist.items.length > 0 &&
               (() => {
                 const allCollapsed = openSetlist.items.every((_, i) => setlistSongCollapsed[i]);
@@ -2637,7 +2661,11 @@ export default function Home({
               })()}
             <button
               type="button"
-              className={reorderingSetlist ? 'icon-button active' : 'icon-button'}
+              className={
+                reorderingSetlist
+                  ? 'view-action view-action-accent active'
+                  : 'view-action view-action-accent'
+              }
               aria-label="Ordenar"
               title="Ordenar"
               aria-pressed={reorderingSetlist}
@@ -2655,7 +2683,7 @@ export default function Home({
             </button>
             <button
               type="button"
-              className="icon-button"
+              className="view-action view-action-accent"
               aria-label="Adicionar música"
               title="Adicionar música"
               onClick={() => {
@@ -2680,10 +2708,10 @@ export default function Home({
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
             </button>
-            <div className="menu-wrap" ref={setlistMenuRef}>
+            <div className="menu-wrap setlist-hero-menu" ref={setlistMenuRef}>
               <button
                 type="button"
-                className="tab"
+                className="view-action view-action-accent"
                 aria-label="Configurações"
                 title="Configurações"
                 aria-haspopup="true"
@@ -2836,12 +2864,14 @@ export default function Home({
                   items={openSetlist.items.map((item, i) => `${item.songId}::${i}`)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <ul className="setlist-expanded-list setlist-toc">
+                  <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
                     {openSetlist.items.map((item, i) => (
                       <SortableTocRow
                         key={`${item.songId}::${i}`}
                         id={`${item.songId}::${i}`}
+                        number={i + 1}
                         title={item.song?.title || 'Música removida'}
+                        artist={item.song?.artist}
                         preferredKey={item.preferredKey}
                         originalKey={item.song?.key}
                         onKeyChange={(k) => updateSetlistItemKey(i, k)}
@@ -2852,15 +2882,19 @@ export default function Home({
                 </SortableContext>
               </DndContext>
             ) : (
-              <ul className="setlist-expanded-list setlist-toc">
+              <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
                 {openSetlist.items.map((item, i) => (
                   <li key={`${item.songId}-${i}`}>
+                    <span className="setlist-toc-num">{i + 1}</span>
                     <button
                       type="button"
                       className="setlist-toc-title-btn"
                       onClick={() => scrollToSetlistSong(i)}
                     >
                       {item.song?.title || 'Música removida'}
+                      {item.song?.artist && (
+                        <small className="setlist-toc-artist">{item.song.artist}</small>
+                      )}
                     </button>
                     {renderTomSelect(item.preferredKey, item.song?.key ?? undefined, (k) =>
                       updateSetlistItemKey(i, k)
