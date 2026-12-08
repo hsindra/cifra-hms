@@ -289,7 +289,6 @@ export default function Home({
   const [shortcutTip, setShortcutTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const shortcutTipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shortcutTipShown = useRef(false);
-  const shortcutTipHide = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Setlist de onde a música individual foi aberta via link "código" (ver
   // openSavedForCodeEdit) — se presente, o voltar (Visualização ou Código)
   // reabre esse setlist em vez de ir pra tela inicial.
@@ -530,8 +529,6 @@ export default function Home({
     if (!text) return;
     shortcutTipShown.current = false;
     if (shortcutTipTimer.current) clearTimeout(shortcutTipTimer.current);
-    if (shortcutTipHide.current) clearTimeout(shortcutTipHide.current);
-    setShortcutTip(null);
     shortcutTipTimer.current = setTimeout(() => {
       const r = btn.getBoundingClientRect();
       // Centralizado no botão, sem sair da tela nas pontas.
@@ -544,12 +541,15 @@ export default function Home({
   function endShortcutTip() {
     if (shortcutTipTimer.current) clearTimeout(shortcutTipTimer.current);
     shortcutTipTimer.current = null;
-    // Soltou depois de mostrar: o tooltip fica mais um instante pra leitura.
-    if (shortcutTipShown.current) {
-      if (shortcutTipHide.current) clearTimeout(shortcutTipHide.current);
-      shortcutTipHide.current = setTimeout(() => setShortcutTip(null), 1200);
-    }
   }
+
+  // O tooltip fica na tela até tocar em qualquer outro lugar.
+  useEffect(() => {
+    if (!shortcutTip) return;
+    const hide = () => setShortcutTip(null);
+    document.addEventListener('pointerdown', hide, true);
+    return () => document.removeEventListener('pointerdown', hide, true);
+  }, [shortcutTip]);
 
   /** Abre o editor de código já com o cursor no texto (teclado aberto). */
   function openCodeEditor() {
@@ -3495,7 +3495,7 @@ export default function Home({
               </button>
               <button
                 type="button"
-                className="view-action view-action-accent code-shortcuts-music"
+                className="view-action view-action-accent active code-shortcuts-music"
                 onClick={() => setViewMode('view')}
                 aria-label="Voltar para a música"
                 title="Voltar para a música"

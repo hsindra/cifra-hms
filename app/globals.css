@@ -2557,8 +2557,10 @@ form.app-search {
   gap: 5px;
 }
 
-/* ♪ volta pra música; um respiro separa os atalhos. */
+/* ‹ fica sozinho à esquerda; ♪ (primário, volta pra apresentação) e os
+   atalhos alinhados à direita. */
 .code-shortcuts .code-shortcuts-music {
+  margin-left: auto;
   margin-right: 5px;
 }
 
