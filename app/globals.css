@@ -1834,3 +1834,13 @@ footer.disclaimer {
   flex: none;
   flex-wrap: nowrap;
 }
+
+/* Card recolhido mais baixo: menos respiro dentro e entre os cards. */
+.chordpro-view.chordpro-view-collapsed {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.setlist-song-block:has(.chordpro-view-collapsed) {
+  margin-bottom: 0.6rem;
+}
