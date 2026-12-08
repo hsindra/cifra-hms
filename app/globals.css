@@ -2334,3 +2334,15 @@ footer.disclaimer {
 .setlist-add-panel-hero .setlist-picker {
   margin-bottom: 0;
 }
+
+/* Tom estático (lista de músicas, sem combo): mesma largura em toda linha,
+   cabendo tons de 2 letras ("Eb", "F#") sem esticar a tag. */
+.tom-select strong {
+  display: inline-block;
+  width: 1.45rem;
+  text-align: left;
+}
+
+.tom-select-sm strong {
+  width: 1.35rem;
+}
