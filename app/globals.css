@@ -15,6 +15,9 @@
   --hdr-pad: 12px;
   --hdr-gap: 0.55rem;
   --hdr-row-pad: 0.4rem;
+  /* Botões flutuantes (recolher/expandir todas, Concluir). */
+  --fab-size: 36px;
+  --fab-icon: 16px;
   --bg: #0f1115;
   --fg: #e8e8e8;
   --muted: #9aa0a6;
@@ -1189,8 +1192,8 @@ footer.disclaimer {
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(20px + env(safe-area-inset-bottom));
   z-index: 50;
-  width: 42px;
-  height: 42px;
+  width: var(--fab-size);
+  height: var(--fab-size);
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
@@ -1203,8 +1206,8 @@ footer.disclaimer {
 }
 
 .icon-button.setlist-collapse-fab svg {
-  width: 18px;
-  height: 18px;
+  width: var(--fab-icon);
+  height: var(--fab-icon);
 }
 
 .chordpro-view-collapsed {
@@ -1254,7 +1257,7 @@ footer.disclaimer {
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(20px + env(safe-area-inset-bottom));
   z-index: 50;
-  height: 42px;
+  height: var(--fab-size);
   padding: 0 1.1rem;
   border-radius: 999px;
   border: none;
@@ -1265,7 +1268,7 @@ footer.disclaimer {
 }
 
 .setlist-view .edit-done-fab {
-  right: calc(16px + 42px + 10px + env(safe-area-inset-right));
+  right: calc(16px + var(--fab-size) + 10px + env(safe-area-inset-right));
 }
 
 /* Botão só com ícone ao lado do link do Cifra Club (lápis, </>). */
@@ -1387,6 +1390,8 @@ footer.disclaimer {
   --hdr-pad: 16px;
   --hdr-gap: 0.75rem;
   --hdr-row-pad: 0.55rem;
+  --fab-size: 42px;
+  --fab-icon: 18px;
 }
 
 /* Topo da música (apresentação e setlist): título, artista e uma barra de
