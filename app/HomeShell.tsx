@@ -262,6 +262,9 @@ function navigateTo(path: string) {
 /** Músicas por página na lista "Músicas". */
 const SONG_PAGE_SIZE = 10;
 
+/** Janela do duplo toque nas músicas do setlist. */
+const DOUBLE_TAP_MS = 350;
+
 export default function Home({
   initialSongId,
   initialSetlistId,
@@ -1251,12 +1254,15 @@ export default function Home({
     setlistSongBlockRefs.current.get(index)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // Duplo toque/clique numa música do setlist pula pra próxima. Detectado
+  // Toque simples numa música do setlist posiciona ela (mesma regra do
+  // duplo toque); duplo toque/clique pula pra próxima. Detectado
   // na mão a partir de dois cliques seguidos (em vez do evento dblclick),
   // porque no celular o dblclick não chega de forma confiável.
   const lastSetlistTapRef = useRef<{ time: number; x: number; y: number; index: number } | null>(
     null
   );
+  // Toque simples espera a janela do duplo toque passar antes de rolar.
+  const setlistSingleTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Deslizar o dedo da direita pra esquerda numa música expandida do setlist
   // recolhe a música (ver handleSetlistSongTouchEnd).
@@ -1532,6 +1538,7 @@ export default function Home({
       )
     ) {
       lastSetlistTapRef.current = null;
+      if (setlistSingleTapTimer.current) clearTimeout(setlistSingleTapTimer.current);
       return;
     }
     const now = performance.now();
@@ -1539,10 +1546,17 @@ export default function Home({
     const isDoubleTap =
       prev !== null &&
       prev.index === index &&
-      now - prev.time < 350 &&
+      now - prev.time < DOUBLE_TAP_MS &&
       Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 40;
+    if (setlistSingleTapTimer.current) clearTimeout(setlistSingleTapTimer.current);
     if (!isDoubleTap) {
       lastSetlistTapRef.current = { time: now, x: e.clientX, y: e.clientY, index };
+      // Sem segundo toque a tempo: posiciona a música tocada.
+      setlistSingleTapTimer.current = setTimeout(() => {
+        setlistSingleTapTimer.current = null;
+        lastSetlistTapRef.current = null;
+        scrollToSetlistSongStart(index);
+      }, DOUBLE_TAP_MS);
       return;
     }
     lastSetlistTapRef.current = null;
