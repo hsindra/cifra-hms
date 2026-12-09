@@ -3439,6 +3439,7 @@ export default function Home({
                         saveSetlistSongText(item.song!, setMusicLink(item.song!.chordpro, url))
                       }
                       onScrollToTop={() => scrollToSetlistSong(i)}
+                      onScrollToSetlistTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                       grauToggle={{
                         checked: setlistSongGrau[i] ?? setlistGrau,
                         onChange: (checked) =>

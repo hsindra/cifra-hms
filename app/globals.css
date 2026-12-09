@@ -2604,3 +2604,10 @@ body.code-focus-lock {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* Fim de cada música do setlist: "topo da música" e "topo do setlist". */
+.view-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -300,6 +300,7 @@ export default function ChordProView({
   onAddMusicLink,
   onEditText,
   onScrollToTop,
+  onScrollToSetlistTop,
   grauToggle,
   percentToggle,
   hideCommentsToggle,
@@ -346,6 +347,9 @@ export default function ChordProView({
   /** Quando presente, mostra um botão "topo" no fim da música que rola a
    * tela até o início dela (usado na visualização de setlist). */
   onScrollToTop?: () => void;
+  /** Quando presente, ao lado do "topo da música" aparece o "topo do
+   * setlist", que rola até a capa do setlist. */
+  onScrollToSetlistTop?: () => void;
   /** Quando presente, o menu ⋯ (depois do ícone de código) tem a opção
    * "Grau": marcada, a música aparece em graus; desmarcada, em cifras no tom
    * escolhido (usado na visualização de setlist, por música). */
@@ -859,8 +863,26 @@ export default function ChordProView({
               <line x1="12" y1="19" x2="12" y2="5" />
               <polyline points="5 12 12 5 19 12" />
             </svg>
-            topo
+            topo da música
           </button>
+          {onScrollToSetlistTop && (
+            <button type="button" className="source-link" onClick={onScrollToSetlistTop}>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="17 11 12 6 7 11" />
+                <polyline points="17 18 12 13 7 18" />
+              </svg>
+              topo do setlist
+            </button>
+          )}
         </p>
       )}
     </div>
