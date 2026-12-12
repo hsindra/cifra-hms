@@ -304,7 +304,9 @@ export default function PadsLibrary() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="audio/*"
+        // Extensões explícitas: só "audio/*" deixa alguns arquivos de áudio
+        // desabilitados no seletor do iPhone.
+        accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.caf,.ogg,.flac"
         multiple
         hidden
         onChange={(e) => {

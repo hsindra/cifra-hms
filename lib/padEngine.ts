@@ -1,10 +1,15 @@
-// Motor de áudio do modo Show (Web Audio, só no navegador).
+// Motor de áudio do modo Show (só no navegador).
 //
 // Dois canais independentes: `base` (o pad da música, toca o tempo todo) e
-// `comp` (o complemento do trecho, por cima da base). Cada canal toca um
-// arquivo em loop contínuo — o fim de uma volta se sobrepõe ao começo da
-// próxima com crossfade, sem emenda audível — e transposto em semitons
-// (mudando a velocidade, o que em pad quase não se nota).
+// `comp` (o complemento do trecho, por cima da base).
+//
+// Pads costumam ser arquivos longos (10+ minutos, dezenas de MB): decodificar
+// tudo na memória (AudioBuffer) passaria de 200 MB por arquivo e o iPhone
+// fecharia o app. Por isso cada pad toca num <audio> em streaming, lendo do
+// arquivo guardado no aparelho, ligado ao Web Audio só pra controlar o volume
+// e os fades. A transposição muda a velocidade sem preservar a afinação
+// (playbackRate com preservesPitch desligado), e o loop cruza o fim de uma
+// volta com o começo da próxima usando um segundo <audio>.
 
 import { ensureLocalPad } from './padCache';
 
@@ -29,31 +34,60 @@ export interface PadEngineState {
 const FADE_IN = 2.5;
 const FADE_OUT = 2.5;
 const MAX_LOOP_OVERLAP = 4;
-const MAX_BUFFERS = 4;
+/** Players por canal: o que toca, o que entra no loop e o que sai num fade. */
+const DECKS_PER_CHANNEL = 3;
 
+type Deck = { el: HTMLAudioElement; gain: GainNode; busy: boolean };
 type Voice = { stop: (fade: number) => void };
 
-function equalPowerCurve(rising: boolean): Float32Array {
-  const n = 64;
-  const curve = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = i / (n - 1);
-    curve[i] = rising ? Math.sin((x * Math.PI) / 2) : Math.cos((x * Math.PI) / 2);
-  }
-  return curve;
+/** WAV curtinho em silêncio, usado pra "liberar" os players dentro do toque
+ * (no iOS, um <audio> só toca sozinho depois de ter tocado num toque). */
+function silentWavUrl(): string {
+  const rate = 8000;
+  const samples = 800;
+  const buf = new ArrayBuffer(44 + samples * 2);
+  const v = new DataView(buf);
+  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + samples * 2, true);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, 'data');
+  v.setUint32(40, samples * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
-const RISE = equalPowerCurve(true);
-const FALL = equalPowerCurve(false);
+
+function setRate(el: HTMLAudioElement, rate: number) {
+  const anyEl = el as HTMLAudioElement & {
+    preservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+  };
+  // Sem preservar a afinação: mais rápido = mais agudo (é a transposição).
+  anyEl.preservesPitch = false;
+  anyEl.webkitPreservesPitch = false;
+  anyEl.mozPreservesPitch = false;
+  el.defaultPlaybackRate = rate;
+  el.playbackRate = rate;
+}
 
 class PadEngine {
   private ctx: AudioContext | null = null;
   private channelGain: Partial<Record<PadChannel, GainNode>> = {};
+  private decks: Partial<Record<PadChannel, Deck[]>> = {};
   private voices: Partial<Record<PadChannel, Voice>> = {};
-  private buffers = new Map<string, AudioBuffer>();
-  private loads = new Map<string, Promise<AudioBuffer>>();
   private wakeLock: { release: () => Promise<void> } | null = null;
   private listeners = new Set<(s: PadEngineState) => void>();
   private requestSeq: Record<PadChannel, number> = { base: 0, comp: 0 };
+  private silentUrl: string | null = null;
+  private playersUnlocked = false;
   state: PadEngineState = {
     base: null,
     comp: null,
@@ -65,7 +99,9 @@ class PadEngine {
   subscribe(fn: (s: PadEngineState) => void): () => void {
     this.listeners.add(fn);
     fn(this.state);
-    return () => this.listeners.delete(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
   }
 
   private set(patch: Partial<PadEngineState>) {
@@ -73,8 +109,8 @@ class PadEngine {
     for (const fn of this.listeners) fn(this.state);
   }
 
-  /** Cria/retoma o áudio — precisa ser chamado dentro de um toque (regra do
-   * iOS pra liberar som). */
+  /** Cria/retoma o áudio e libera os players — precisa ser chamado dentro de
+   * um toque (regra do iOS). Depois disso, o Show troca de pad sozinho. */
   unlock(): AudioContext {
     if (!this.ctx) {
       const Ctx =
@@ -90,14 +126,45 @@ class PadEngine {
           /* ignora */
         }
       }
+      this.silentUrl = silentWavUrl();
       for (const ch of ['base', 'comp'] as PadChannel[]) {
         const g = this.ctx.createGain();
         g.gain.value = this.state.volume[ch];
         g.connect(this.ctx.destination);
         this.channelGain[ch] = g;
+        const decks: Deck[] = [];
+        for (let i = 0; i < DECKS_PER_CHANNEL; i++) {
+          const el = new Audio();
+          el.preload = 'auto';
+          el.setAttribute('playsinline', '');
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0;
+          this.ctx.createMediaElementSource(el).connect(gain);
+          gain.connect(g);
+          decks.push({ el, gain, busy: false });
+        }
+        this.decks[ch] = decks;
       }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // Libera os players parados (toca o silêncio e pausa), ainda no toque —
+    // uma vez basta: depois o iOS deixa cada player tocar sozinho.
+    if (!this.playersUnlocked) {
+      this.playersUnlocked = true;
+      for (const ch of ['base', 'comp'] as PadChannel[]) {
+        for (const d of this.decks[ch] ?? []) {
+          if (d.busy || !this.silentUrl) continue;
+          d.el.src = this.silentUrl;
+          d.el
+            .play()
+            .then(() => {
+              // Se nesse meio-tempo o player já recebeu um pad, não pausa.
+              if (!d.busy) d.el.pause();
+            })
+            .catch(() => null);
+        }
+      }
+    }
     return this.ctx;
   }
 
@@ -108,47 +175,15 @@ class PadEngine {
     this.set({ volume: { ...this.state.volume, [ch]: vol } });
   }
 
-  private async loadBuffer(slot: PadSlot): Promise<AudioBuffer> {
-    const hit = this.buffers.get(slot.fileId);
-    if (hit) {
-      // LRU: reinsere no fim.
-      this.buffers.delete(slot.fileId);
-      this.buffers.set(slot.fileId, hit);
-      return hit;
-    }
-    let p = this.loads.get(slot.fileId);
-    if (!p) {
-      p = (async () => {
-        const blob = await ensureLocalPad({ id: slot.fileId, url: slot.url });
-        const data = await blob.arrayBuffer();
-        const ctx = this.unlock();
-        const buf = await new Promise<AudioBuffer>((resolve, reject) =>
-          ctx.decodeAudioData(data, resolve, reject)
-        );
-        this.buffers.set(slot.fileId, buf);
-        // Áudio decodificado ocupa muita memória: guarda só os últimos.
-        while (this.buffers.size > MAX_BUFFERS) {
-          const oldest = this.buffers.keys().next().value as string;
-          const inUse = [this.state.base?.fileId, this.state.comp?.fileId].includes(oldest);
-          if (inUse) break;
-          this.buffers.delete(oldest);
-        }
-        return buf;
-      })().finally(() => this.loads.delete(slot.fileId));
-      this.loads.set(slot.fileId, p);
-    }
-    return p;
-  }
-
-  /** Já baixa/decodifica o arquivo pra trocar sem demora depois. */
+  /** Garante a cópia do arquivo no aparelho, pra trocar sem demora depois. */
   preload(slot: PadSlot | null) {
-    if (slot) void this.loadBuffer(slot).catch(() => null);
+    if (slot) void ensureLocalPad({ id: slot.fileId, url: slot.url }).catch(() => null);
   }
 
   /** Toca `slot` no canal (crossfade com o que estava), ou para com fade
    * se `slot` for null. Mesmo arquivo e tom: continua sem reiniciar. */
   async play(ch: PadChannel, slot: PadSlot | null): Promise<void> {
-    const ctx = this.unlock();
+    this.unlock();
     const current = this.state[ch];
     if (
       slot &&
@@ -164,13 +199,13 @@ class PadEngine {
       this.voices[ch]?.stop(FADE_OUT);
       this.voices[ch] = undefined;
       this.set({ [ch]: null } as Partial<PadEngineState>);
-      this.updateWakeLock();
+      void this.updateWakeLock();
       return;
     }
     this.set({ loading: ch, error: null });
-    let buffer: AudioBuffer;
+    let blob: Blob;
     try {
-      buffer = await this.loadBuffer(slot);
+      blob = await ensureLocalPad({ id: slot.fileId, url: slot.url });
     } catch (err) {
       if (seq === this.requestSeq[ch]) this.set({ loading: null, error: (err as Error).message });
       return;
@@ -178,9 +213,9 @@ class PadEngine {
     // Enquanto carregava, chegou outro pedido pro canal: esse fica pra trás.
     if (seq !== this.requestSeq[ch]) return;
     this.voices[ch]?.stop(FADE_OUT);
-    this.voices[ch] = this.startVoice(ctx, buffer, 2 ** (slot.semitones / 12), this.channelGain[ch]!);
+    this.voices[ch] = this.startVoice(ch, blob, 2 ** (slot.semitones / 12));
     this.set({ [ch]: slot, loading: null } as Partial<PadEngineState>);
-    this.updateWakeLock();
+    void this.updateWakeLock();
   }
 
   stopAll() {
@@ -191,70 +226,79 @@ class PadEngine {
       this.voices[ch] = undefined;
     }
     this.set({ base: null, comp: null, loading: null });
-    this.updateWakeLock();
+    void this.updateWakeLock();
   }
 
-  private startVoice(ctx: AudioContext, buffer: AudioBuffer, rate: number, dest: AudioNode): Voice {
-    const out = ctx.createGain();
-    out.connect(dest);
-    const t0 = ctx.currentTime + 0.05;
-    // Rampas (e não curvas) no ganho do canal: podem ser canceladas no stop.
-    out.gain.setValueAtTime(0, t0);
-    out.gain.linearRampToValueAtTime(1, t0 + FADE_IN);
+  private takeDeck(ch: PadChannel): Deck {
+    const decks = this.decks[ch]!;
+    const free = decks.find((d) => !d.busy);
+    // Todos ocupados (trocas muito rápidas): reaproveita o primeiro.
+    const deck = free ?? decks[0];
+    deck.busy = true;
+    return deck;
+  }
 
-    const period = buffer.duration / rate;
-    const overlap = Math.min(MAX_LOOP_OVERLAP, period / 4);
-    const step = period - overlap;
-    const sources: AudioBufferSourceNode[] = [];
-    let next = 0;
+  private fadeOut(deck: Deck, fade: number) {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    deck.gain.gain.cancelScheduledValues(now);
+    deck.gain.gain.setValueAtTime(deck.gain.gain.value, now);
+    deck.gain.gain.linearRampToValueAtTime(0, now + fade);
+    window.setTimeout(() => {
+      deck.el.pause();
+      deck.busy = false;
+    }, (fade + 0.2) * 1000);
+  }
+
+  private fadeIn(deck: Deck, fade: number) {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    deck.gain.gain.cancelScheduledValues(now);
+    deck.gain.gain.setValueAtTime(0, now);
+    deck.gain.gain.linearRampToValueAtTime(1, now + fade);
+  }
+
+  private startVoice(ch: PadChannel, blob: Blob, rate: number): Voice {
+    const url = URL.createObjectURL(blob);
     let stopped = false;
+    let current = this.takeDeck(ch);
+    const owned = new Set<Deck>([current]);
 
-    // Cada volta entra com fade (menos a primeira) e sai com fade nos últimos
-    // `overlap` segundos, cruzando com a volta seguinte.
-    const scheduleAhead = () => {
-      if (stopped) return;
-      while (t0 + next * step < ctx.currentTime + 3) {
-        const start = t0 + next * step;
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        src.playbackRate.value = rate;
-        const g = ctx.createGain();
-        src.connect(g);
-        g.connect(out);
-        // Curvas não podem coincidir com outro evento no mesmo parâmetro.
-        if (next > 0) g.gain.setValueCurveAtTime(RISE, start, overlap);
-        g.gain.setValueCurveAtTime(FALL, start + period - overlap, overlap);
-        src.start(start);
-        src.stop(start + period + 0.05);
-        src.onended = () => {
-          const i = sources.indexOf(src);
-          if (i >= 0) sources.splice(i, 1);
-          g.disconnect();
-        };
-        sources.push(src);
-        next++;
-      }
+    const startDeck = (deck: Deck, fade: number) => {
+      deck.el.src = url;
+      setRate(deck.el, rate);
+      deck.el.currentTime = 0;
+      this.fadeIn(deck, fade);
+      void deck.el.play().catch((err) => this.set({ error: `Não foi possível tocar: ${err.message}` }));
     };
-    scheduleAhead();
-    const timer = window.setInterval(scheduleAhead, 500);
+    startDeck(current, FADE_IN);
+
+    // Perto do fim da volta, a próxima começa noutro player e as duas se
+    // cruzam — sem o "buraco" do loop simples.
+    const timer = window.setInterval(() => {
+      if (stopped) return;
+      const el = current.el;
+      const duration = el.duration;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      const overlapMedia = Math.min(MAX_LOOP_OVERLAP * rate, duration / 4);
+      if (el.currentTime < duration - overlapMedia) return;
+      const next = this.takeDeck(ch);
+      owned.add(next);
+      const fade = overlapMedia / rate;
+      startDeck(next, fade);
+      const old = current;
+      this.fadeOut(old, fade);
+      window.setTimeout(() => owned.delete(old), (fade + 0.3) * 1000);
+      current = next;
+    }, 250);
 
     return {
       stop: (fade: number) => {
         if (stopped) return;
         stopped = true;
         window.clearInterval(timer);
-        const now = ctx.currentTime;
-        out.gain.cancelScheduledValues(now);
-        out.gain.setValueAtTime(out.gain.value, now);
-        out.gain.linearRampToValueAtTime(0, now + fade);
-        for (const s of sources) {
-          try {
-            s.stop(now + fade + 0.05);
-          } catch {
-            /* já parado */
-          }
-        }
-        window.setTimeout(() => out.disconnect(), (fade + 0.3) * 1000);
+        for (const d of owned) this.fadeOut(d, fade);
+        window.setTimeout(() => URL.revokeObjectURL(url), (fade + 1) * 1000);
       },
     };
   }
