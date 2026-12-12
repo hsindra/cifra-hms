@@ -26,6 +26,7 @@ function formatSize(bytes: number): string {
 export default function PadsLibrary() {
   const [pads, setPads] = useState<PadTimbre[] | null>(null);
   const [blobConfigured, setBlobConfigured] = useState(false);
+  const [blobStoreOnly, setBlobStoreOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [localIds, setLocalIds] = useState<Set<string>>(new Set());
@@ -45,6 +46,7 @@ export default function PadsLibrary() {
       if (!res.ok) throw new Error(data.error || 'Erro ao carregar os pads.');
       setPads(data.pads);
       setBlobConfigured(Boolean(data.blobConfigured));
+      setBlobStoreOnly(Boolean(data.blobEnv?.storeId) && !data.blobConfigured);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -265,8 +267,9 @@ export default function PadsLibrary() {
 
       {!blobConfigured && pads && (
         <p className="pads-warning">
-          O armazenamento no servidor (Vercel Blob) ainda não está ativo: os arquivos ficam só
-          neste aparelho por enquanto. Depois de ativar, use “Enviar” em cada arquivo.
+          {blobStoreOnly
+            ? 'O Blob está conectado, mas sem a variável BLOB_READ_WRITE_TOKEN (só BLOB_STORE_ID), que o envio pelo celular exige. Os arquivos ficam só neste aparelho por enquanto.'
+            : 'O armazenamento no servidor (Vercel Blob) ainda não está ativo neste deploy: os arquivos ficam só neste aparelho por enquanto. Depois de ativar, use “Enviar” em cada arquivo.'}
         </p>
       )}
       {error && <p className="error">{error}</p>}

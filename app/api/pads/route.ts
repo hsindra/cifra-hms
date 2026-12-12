@@ -8,7 +8,13 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const pads = await listPads();
-    return NextResponse.json({ pads, blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN) });
+    // Só os nomes das variáveis presentes (nunca os valores), pra o aviso da
+    // tela dizer o que falta configurar no Vercel.
+    const blobEnv = {
+      readWriteToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      storeId: Boolean(process.env.BLOB_STORE_ID),
+    };
+    return NextResponse.json({ pads, blobConfigured: blobEnv.readWriteToken, blobEnv });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
