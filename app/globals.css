@@ -2813,3 +2813,340 @@ select.pad-file-key {
     color: #8a6400;
   }
 }
+
+/* ---- Modo Show ----------------------------------------------------------
+   Música com pad tocando: borda em gradiente girando devagar + brilho
+   "respirando". Trecho com complemento: mesma moldura em volta do trecho
+   (opção B). Com "Reduzir movimento" ligado, fica aceso parado. */
+@property --show-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes show-spin {
+  to {
+    --show-angle: 360deg;
+  }
+}
+
+@keyframes show-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.show-playing > .chordpro-view {
+  position: relative;
+  border-color: transparent;
+}
+
+.show-playing > .chordpro-view::before,
+.show-section-live::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--show-angle), #4f9dff, #a66bff, #ff7ab8, #4f9dff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: show-spin 6s linear infinite;
+  pointer-events: none;
+}
+
+.show-playing > .chordpro-view::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 14px;
+  background: conic-gradient(from var(--show-angle), #4f9dff66, #a66bff55, #ff7ab855, #4f9dff66);
+  filter: blur(12px);
+  z-index: -1;
+  animation:
+    show-spin 6s linear infinite,
+    show-breathe 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.show-section-live {
+  position: relative;
+  margin: 0.15rem -0.6rem;
+  padding: 0.15rem 0.6rem 0.35rem;
+  border-radius: 10px;
+  background: rgba(166, 107, 255, 0.07);
+}
+
+/* Tag com complemento no Show: ícone de barras; tocando, a tag acende. */
+.chunk-tag-pad-icon {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 0.7em;
+  margin-right: 0.3em;
+}
+
+.chunk-tag-pad-icon i {
+  display: block;
+  width: 2.5px;
+  border-radius: 1px;
+  background: currentColor;
+  height: 50%;
+}
+
+.chunk-tag-pad-icon i:nth-child(2) {
+  height: 100%;
+}
+
+.chunk-tag-pad-icon i:nth-child(3) {
+  height: 70%;
+}
+
+@keyframes show-eq {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.chunk-tag-live .chunk-tag-pad-icon i {
+  transform-origin: bottom;
+  animation: show-eq 0.9s ease-in-out infinite;
+}
+
+.chunk-tag-live .chunk-tag-pad-icon i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.chunk-tag-live .chunk-tag-pad-icon i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show-playing > .chordpro-view::before,
+  .show-playing > .chordpro-view::after,
+  .show-section-live::before,
+  .chunk-tag-live .chunk-tag-pad-icon i {
+    animation: none;
+  }
+}
+
+/* Botão flutuante (Show desligado) e barra do Show (ligado): embaixo à
+   esquerda, longe do botão de recolher do setlist (embaixo à direita). */
+.show-fab {
+  position: fixed;
+  left: max(1rem, env(safe-area-inset-left, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+  padding: 0 1rem 0 0.85rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f9dff, #a66bff);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.show-bar {
+  position: fixed;
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: calc(76px + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 520px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(21, 26, 36, 0.94);
+  border: 1px solid #2a3550;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.show-bar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: #cfd8e6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.show-bar-text b {
+  color: #fff;
+  font-weight: 600;
+}
+
+.show-bar-text .show-bar-comp {
+  color: #d9b8ff;
+}
+
+.show-bar-error {
+  color: #ff9b9b;
+}
+
+.show-volume {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: rgba(21, 26, 36, 0.97);
+  border: 1px solid #2a3550;
+}
+
+.show-volume label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: #cfd8e6;
+}
+
+.show-volume label span {
+  width: 6.5rem;
+  flex: none;
+}
+
+.show-volume input[type='range'] {
+  flex: 1 1 auto;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+@media (prefers-color-scheme: light) {
+  .show-bar,
+  .show-volume {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: #c9dcf7;
+  }
+
+  .show-bar-text,
+  .show-volume label {
+    color: #3a4a63;
+  }
+
+  .show-bar-text b {
+    color: #10141b;
+  }
+
+  .show-bar-text .show-bar-comp {
+    color: #7a3fd0;
+  }
+}
+
+/* ---- Janela "Pads da música" ------------------------------------------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sheet-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sheet-kicker {
+  margin: 0 0 0.15rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #7fa9e3;
+}
+
+.sheet-section-title {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sheet-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.sheet-field small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.sheet-field select {
+  flex: 0 0 55%;
+  height: 36px;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}

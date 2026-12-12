@@ -80,6 +80,27 @@ function hiddenLines(lines: BodyLine[], collapsed: Set<number>): boolean[] {
   return hidden;
 }
 
+/** Modo Show: o trecho com complemento tocando (da tag até antes da próxima
+ * tag, sem as linhas em branco do fim) vai dentro de uma moldura animada. */
+function groupSections(
+  lines: BodyLine[],
+  liveLine: number | null,
+  rendered: React.ReactNode[]
+): React.ReactNode {
+  if (liveLine === null || !lines[liveLine] || !hasTagChunk(lines[liveLine])) return rendered;
+  let end = liveLine + 1;
+  while (end < lines.length && !hasTagChunk(lines[end])) end++;
+  let last = end - 1;
+  while (last > liveLine && lines[last].type === 'blank') last--;
+  return [
+    ...rendered.slice(0, liveLine),
+    <div key={`live-${liveLine}`} className="show-section-live">
+      {rendered.slice(liveLine, last + 1)}
+    </div>,
+    ...rendered.slice(last + 1),
+  ];
+}
+
 type AnnotationSegment ={ text: string; isAnnotation: boolean };
 
 /** Splits a string on `<...>` spans, e.g. "Ei <suave> agora" ->
@@ -308,6 +329,8 @@ export default function ChordProView({
   hideCommentsFixed = false,
   songCollapse,
   headerActions,
+  show,
+  onConfigurePads,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -315,6 +338,16 @@ export default function ChordProView({
   /** Botões da tela da música (visualização, editar, código, ⚙), no canto
    * direito do título — mesma posição dos botões da capa do setlist. */
   headerActions?: React.ReactNode;
+  /** Modo Show ligado: tocar na tag do trecho aciona o complemento do pad
+   * (em vez de recolher), e o trecho com complemento tocando ganha a moldura
+   * animada. `liveLine` é a linha da tag do trecho que está tocando. */
+  show?: {
+    liveLine: number | null;
+    hasPad: (label: string) => boolean;
+    onSectionTap: (label: string, line: number) => void;
+  };
+  /** Item "Pads…" no menu ⋯ (escolher o pad de base e os complementos). */
+  onConfigurePads?: () => void;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -453,6 +486,32 @@ export default function ChordProView({
         <span className={className} {...marks}>
           {label}
         </span>
+      );
+    }
+    if (show) {
+      const withPad = show.hasPad(label);
+      const live = show.liveLine === lineIndex;
+      return (
+        <button
+          type="button"
+          {...marks}
+          className={`${className} chunk-tag-toggle${withPad ? ' chunk-tag-pad' : ''}${live ? ' chunk-tag-live' : ''}`}
+          aria-pressed={live}
+          title={withPad ? (live ? 'Tirar o complemento' : 'Tocar o complemento') : label}
+          onClick={(e) => {
+            e.stopPropagation();
+            show.onSectionTap(label, lineIndex);
+          }}
+        >
+          {withPad && (
+            <span className="chunk-tag-pad-icon" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          {label}
+        </button>
       );
     }
     const isCollapsed = collapsed.has(lineIndex);
@@ -666,7 +725,7 @@ export default function ChordProView({
               </svg>
             </button>
           )}
-            {(grauToggle || percentToggle || hideCommentsToggle) && (
+            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads) && (
               <span className="song-options" ref={optionsRef}>
                 <button
                   type="button"
@@ -709,6 +768,18 @@ export default function ChordProView({
                           <span className="switch-track" />
                         </span>
                       </label>
+                    )}
+                    {onConfigurePads && (
+                      <button
+                        type="button"
+                        className="menu-item-button"
+                        onClick={() => {
+                          setOptionsOpen(false);
+                          onConfigurePads();
+                        }}
+                      >
+                        Pads da música (Show)…
+                      </button>
                     )}
                     {percentToggle && (
                       <label className="menu-toggle">
@@ -753,7 +824,7 @@ export default function ChordProView({
         </p>
       )}
       <div className="view-body">
-        {lines.map((line, i) => {
+        {groupSections(lines, show ? show.liveLine : null, lines.map((line, i) => {
           if (hidden[i]) return null;
           if (line.type === 'blank') return <div key={i} className="view-blank" />;
           if (line.type === 'text') {
@@ -845,7 +916,7 @@ export default function ChordProView({
               ))}
             </div>
           );
-        })}
+        }))}
       </div>
       {onScrollToTop && (
         <p className="view-footer">

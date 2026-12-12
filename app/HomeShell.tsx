@@ -113,6 +113,15 @@ import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
+import SongPadsSheet from './SongPadsSheet';
+import { getPadEngine, type PadEngineState, type PadSlot } from '@/lib/padEngine';
+import {
+  findTimbre,
+  parseSongPads,
+  pickPadFile,
+  sectionPad,
+  type PadTimbre,
+} from '@/lib/pads';
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
 
@@ -297,6 +306,23 @@ export default function Home({
   // openSavedForCodeEdit) — se presente, o voltar (Visualização ou Código)
   // reabre esse setlist em vez de ir pra tela inicial.
   const [returnToSetlistId, setReturnToSetlistId] = useState<string | null>(null);
+
+  // ---- Modo Show (pads) ----
+  const [padTimbres, setPadTimbres] = useState<PadTimbre[] | null>(null);
+  const padTimbresRef = useRef<PadTimbre[] | null>(null);
+  const [padSheet, setPadSheet] = useState<{
+    title: string;
+    text: string;
+    onSave: (next: string) => void;
+  } | null>(null);
+  const [showOn, setShowOn] = useState(false);
+  /** Música cuja base está tocando: 'single' (música aberta) ou 's:<índice>'. */
+  const [showSong, setShowSong] = useState<string | null>(null);
+  /** Trecho com complemento tocando: linha da tag dentro da música. */
+  const [showLive, setShowLive] = useState<{ song: string; line: number } | null>(null);
+  const [padState, setPadState] = useState<PadEngineState | null>(null);
+  const [showVolumeOpen, setShowVolumeOpen] = useState(false);
+  const lastShowSongRef = useRef<{ ref: string; text: string; key: string } | null>(null);
   /** Nome do setlist de origem, mostrado no "Voltar para …". */
   const [returnToSetlistName, setReturnToSetlistName] = useState<string | null>(null);
   const [viewerMeta, setViewerMeta] = useState<ViewerMeta>({});
@@ -554,6 +580,119 @@ export default function Home({
     document.addEventListener('pointerdown', hide, true);
     return () => document.removeEventListener('pointerdown', hide, true);
   }, [shortcutTip]);
+
+  // ---- Modo Show ----------------------------------------------------------
+  const PADS_CACHE_KEY = 'cifrax-pads';
+
+  /** Lista de pads: do servidor (e guarda no aparelho), ou a cópia do
+   * aparelho quando sem internet. */
+  async function loadPadTimbres(): Promise<PadTimbre[]> {
+    try {
+      const res = await fetch('/api/pads');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      padTimbresRef.current = data.pads;
+      setPadTimbres(data.pads);
+      try {
+        localStorage.setItem(PADS_CACHE_KEY, JSON.stringify(data.pads));
+      } catch {
+        /* sem armazenamento */
+      }
+      return data.pads;
+    } catch {
+      let cached: PadTimbre[] = [];
+      try {
+        cached = JSON.parse(localStorage.getItem(PADS_CACHE_KEY) || '[]');
+      } catch {
+        /* nada guardado */
+      }
+      padTimbresRef.current = cached;
+      setPadTimbres(cached);
+      return cached;
+    }
+  }
+
+  useEffect(() => getPadEngine().subscribe(setPadState), []);
+
+  function padSlot(name: string | null, key: string): PadSlot | null {
+    const timbre = findTimbre(padTimbresRef.current ?? [], name);
+    if (!timbre) return null;
+    const pick = pickPadFile(timbre.files, key);
+    if (!pick) return null;
+    return {
+      fileId: pick.file.id,
+      url: pick.file.url,
+      semitones: pick.semitones,
+      label: `${timbre.name} (${key})`,
+    };
+  }
+
+  /** Toca o pad de base da música (o complemento anterior sai). */
+  async function startShowSong(ref: string, text: string, key: string) {
+    const engine = getPadEngine();
+    engine.unlock();
+    lastShowSongRef.current = { ref, text, key };
+    setShowSong(ref);
+    setShowLive(null);
+    if (!padTimbresRef.current) await loadPadTimbres();
+    const pads = parseSongPads(text);
+    void engine.play('comp', null);
+    await engine.play('base', padSlot(pads.base, key));
+    // Já prepara o primeiro complemento, pra entrar sem demora.
+    if (pads.sections[0]) engine.preload(padSlot(pads.sections[0].pad, key));
+  }
+
+  /** Toque na tag do trecho: entra o complemento dele por cima da base; de
+   * novo no mesmo trecho (ou num trecho sem complemento), sai. */
+  async function toggleShowSection(ref: string, text: string, key: string, label: string, line: number) {
+    const engine = getPadEngine();
+    engine.unlock();
+    if (showSong !== ref) await startShowSong(ref, text, key);
+    const padName = sectionPad(parseSongPads(text), label);
+    const same = showLive?.song === ref && showLive.line === line;
+    if (!padName || same) {
+      setShowLive(null);
+      await engine.play('comp', null);
+      return;
+    }
+    setShowLive({ song: ref, line });
+    await engine.play('comp', padSlot(padName, key));
+  }
+
+  function showProps(ref: string, text: string, key: string) {
+    if (!showOn) return undefined;
+    const pads = parseSongPads(text);
+    return {
+      liveLine: showLive?.song === ref ? showLive.line : null,
+      hasPad: (label: string) => Boolean(sectionPad(pads, label)),
+      onSectionTap: (label: string, line: number) => toggleShowSection(ref, text, key, label, line),
+    };
+  }
+
+  function stopShowSound() {
+    getPadEngine().stopAll();
+    setShowSong(null);
+    setShowLive(null);
+  }
+
+  function toggleShow() {
+    if (showOn) {
+      stopShowSound();
+      setShowOn(false);
+      setShowVolumeOpen(false);
+      return;
+    }
+    getPadEngine().unlock();
+    setShowOn(true);
+    void loadPadTimbres();
+    // Música aberta sozinha: já começa a base dela.
+    if (chordpro && !openSetlist) void startShowSong('single', chordpro, preferredKey);
+  }
+
+  function openPadSheet(title: string, text: string, onSave: (next: string) => void) {
+    setPadSheet({ title, text, onSave });
+    void loadPadTimbres();
+  }
 
   /** Abre o editor de código já com o cursor no texto (teclado aberto). */
   function openCodeEditor() {
@@ -1311,6 +1450,7 @@ export default function Home({
     // flushSync: a música já aberta quando a rolagem medir a posição.
     flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [index]: false })));
     if (allCollapsed) scrollToSetlistSong(index);
+    if (showOn && showSong !== `s:${index}`) startShowSetlistSong(index);
   }
 
   /** "Gerar PDF": a apresentação atual, sem quebra de página — a música (ou
@@ -1530,7 +1670,16 @@ export default function Home({
     if (saved.size) setSetlistNotice(`Caixa alta aplicada em ${saved.size} música(s).`);
   }
 
+  /** Show: toca a base da música `index` do setlist aberto. */
+  function startShowSetlistSong(index: number) {
+    const item = openSetlist?.items[index];
+    if (!item?.song) return;
+    void startShowSong(`s:${index}`, item.song.chordpro, item.preferredKey);
+  }
+
   function handleSetlistSongClick(e: React.MouseEvent, index: number) {
+    // Show: libera o áudio ainda dentro do toque (regra do iOS).
+    if (showOn) getPadEngine().unlock();
     // Cliques em controles (tom, tags, links...) não contam como toque na tela.
     // O card recolhido também: o toque nele só expande a música.
     if (
@@ -1557,6 +1706,7 @@ export default function Home({
         setlistSingleTapTimer.current = null;
         lastSetlistTapRef.current = null;
         scrollToSetlistSongStart(index);
+        if (showOn && showSong !== `s:${index}`) startShowSetlistSong(index);
       }, DOUBLE_TAP_MS);
       return;
     }
@@ -1569,6 +1719,7 @@ export default function Home({
       flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [index + 1]: false })));
     }
     scrollToSetlistSongStart(index + 1);
+    if (showOn && openSetlist && index + 1 < openSetlist.items.length) startShowSetlistSong(index + 1);
   }
 
   /** Como scrollToSetlistSong, mas pra quando a música não cabe inteira na
@@ -2109,6 +2260,31 @@ export default function Home({
                 type="button"
                 className="menu-item-button"
                 onClick={() => {
+                  setMenuOpen(false);
+                  if (chordpro) {
+                    openPadSheet(header?.title || 'Música', chordpro, (next) => updateChordpro(next));
+                  }
+                }}
+              >
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 12h3l3-8 4 16 3-8h5" />
+                </svg>
+                Pads da música (Show)…
+              </button>
+              <button
+                type="button"
+                className="menu-item-button"
+                onClick={() => {
                   handleDownload();
                   setMenuOpen(false);
                 }}
@@ -2508,6 +2684,15 @@ export default function Home({
   // "grudada" no topo some atrás da barra de status. Em vez disso, o card do
   // código vira fixo, do tamanho exato da área visível (visualViewport) —
   // atalhos no topo, texto rolando por dentro, teclado embaixo.
+  // Saiu do setlist/música em que o Show estava: para o som.
+  const showContext = openSetlist ? `set:${openSetlist.id}` : chordpro ? `song:${viewerMeta.id ?? ''}` : null;
+  useEffect(() => {
+    if (!showOn) return;
+    stopShowSound();
+    setShowOn(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showContext]);
+
   const codeScreenOpen = Boolean(chordpro) && viewMode === 'code';
   useEffect(() => {
     if (!codeScreenOpen) return;
@@ -3418,7 +3603,11 @@ export default function Home({
               openSetlist.items.map((item, i) => (
                 <div
                   key={`${item.songId}-${i}`}
-                  className="setlist-song-block"
+                  className={
+                    showOn && showSong === `s:${i}` && (padState?.base || padState?.comp)
+                      ? 'setlist-song-block show-playing'
+                      : 'setlist-song-block'
+                  }
                   onClick={(e) => handleSetlistSongClick(e, i)}
                   onTouchStart={handleSetlistSongTouchStart}
                   onTouchEnd={(e) => handleSetlistSongTouchEnd(e, i)}
@@ -3475,6 +3664,12 @@ export default function Home({
                         collapsed: !!setlistSongCollapsed[i],
                         onToggle: () => toggleSetlistSongCollapsed(i),
                       }}
+                      show={showProps(`s:${i}`, item.song.chordpro, item.preferredKey)}
+                      onConfigurePads={() =>
+                        openPadSheet(item.song!.title, item.song!.chordpro, (next) =>
+                          saveSetlistSongText(item.song!, next)
+                        )
+                      }
                     />
                   ) : (
                     <div className="chordpro-view">
@@ -3563,23 +3758,32 @@ export default function Home({
             headerActions={renderSongActions()}
           />
         ) : (
-          <ChordProView
-            text={chordpro}
-            viewKey={showGrau ? 'graus' : preferredKey}
-            preferredKey={preferredKey}
-            sourceUrl={viewerMeta.sourceUrl}
-            showBeatMark={showBeatMark}
-            lyricFontSize={lyricFontSize}
-            chordFontSize={chordFontSize}
-            tagFontSize={tagFontSize}
-            keySelect={{
-              options: KEY_OPTIONS,
-              originalKey: header.key,
-              onChange: handlePreferredKeyChange,
-            }}
-            onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
-            headerActions={renderSongActions()}
-          />
+          <div
+            className={
+              showOn && showSong === 'single' && (padState?.base || padState?.comp)
+                ? 'show-song show-playing'
+                : 'show-song'
+            }
+          >
+            <ChordProView
+              text={chordpro}
+              viewKey={showGrau ? 'graus' : preferredKey}
+              preferredKey={preferredKey}
+              sourceUrl={viewerMeta.sourceUrl}
+              showBeatMark={showBeatMark}
+              lyricFontSize={lyricFontSize}
+              chordFontSize={chordFontSize}
+              tagFontSize={tagFontSize}
+              keySelect={{
+                options: KEY_OPTIONS,
+                originalKey: header.key,
+                onChange: handlePreferredKeyChange,
+              }}
+              onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
+              headerActions={renderSongActions()}
+              show={showProps('single', chordpro, preferredKey)}
+            />
+          </div>
         ))}
 
       {/* Sempre no DOM (independente da aba Visualização/Código aberta na
@@ -3597,6 +3801,136 @@ export default function Home({
             tagFontSize={tagFontSize}
           />
         </div>
+      )}
+
+      {/* Modo Show: botão flutuante (desligado) / barra com o que está
+          tocando, pausa, volume e sair (ligado). */}
+      {((openSetlist && !creatingSetlist) || (chordpro && header && viewMode === 'view')) &&
+        (showOn ? (
+          <div className="show-bar" role="region" aria-label="Show">
+            {showVolumeOpen && (
+              <div className="show-volume">
+                <label>
+                  <span>Base</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={padState?.volume.base ?? 0.8}
+                    onChange={(e) => getPadEngine().setVolume('base', Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>Complemento</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={padState?.volume.comp ?? 0.7}
+                    onChange={(e) => getPadEngine().setVolume('comp', Number(e.target.value))}
+                  />
+                </label>
+              </div>
+            )}
+            <button
+              type="button"
+              className="view-action view-action-accent active"
+              aria-label={padState?.base || padState?.comp ? 'Pausar o pad' : 'Tocar o pad'}
+              title={padState?.base || padState?.comp ? 'Pausar o pad' : 'Tocar o pad'}
+              onClick={() => {
+                if (padState?.base || padState?.comp) {
+                  stopShowSound();
+                } else if (chordpro && !openSetlist) {
+                  void startShowSong('single', chordpro, preferredKey);
+                } else if (lastShowSongRef.current) {
+                  const last = lastShowSongRef.current;
+                  void startShowSong(last.ref, last.text, last.key);
+                }
+              }}
+            >
+              {padState?.base || padState?.comp ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              )}
+            </button>
+            <span className="show-bar-text">
+              {padState?.loading ? (
+                'Carregando pad…'
+              ) : padState?.base || padState?.comp ? (
+                <>
+                  {padState.base && <b>{padState.base.label}</b>}
+                  {padState.comp && (
+                    <>
+                      {padState.base && ' + '}
+                      <b className="show-bar-comp">{padState.comp.label}</b>
+                    </>
+                  )}
+                </>
+              ) : padState?.error ? (
+                <span className="show-bar-error">{padState.error}</span>
+              ) : showSong ? (
+                'Música sem pad de base — ⋯ → Pads'
+              ) : openSetlist ? (
+                'Toque numa música'
+              ) : (
+                'Show ligado'
+              )}
+            </span>
+            <button
+              type="button"
+              className={showVolumeOpen ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+              aria-label="Volume"
+              title="Volume"
+              onClick={() => setShowVolumeOpen((v) => !v)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                <path d="M19 5a10 10 0 0 1 0 14" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="view-action view-action-accent"
+              aria-label="Sair do Show"
+              title="Sair do Show"
+              onClick={toggleShow}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="show-fab" onClick={toggleShow}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            Show
+          </button>
+        ))}
+
+      {padSheet && (
+        <SongPadsSheet
+          title={padSheet.title}
+          text={padSheet.text}
+          timbres={padTimbres}
+          onClose={() => setPadSheet(null)}
+          onSave={padSheet.onSave}
+          onManage={() => {
+            setPadSheet(null);
+            switchMode('pads');
+          }}
+        />
       )}
 
       <footer className="disclaimer">
