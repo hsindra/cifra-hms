@@ -3194,3 +3194,23 @@ select.pad-file-key {
   opacity: 1;
   background: linear-gradient(135deg, #4f9dff, #a66bff 55%, #ff7ab8);
 }
+
+/* Show tocando: fundo sólido e mais escuro que a página — o brilho colorido
+   fica só na borda, sem clarear o fundo da letra e da cifra. */
+.show-playing > .chordpro-view {
+  background: #07080b;
+}
+
+.show-section-live {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: light) {
+  .show-playing > .chordpro-view {
+    background: #ffffff;
+  }
+
+  .show-section-live {
+    background: rgba(166, 107, 255, 0.06);
+  }
+}
