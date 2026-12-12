@@ -112,10 +112,11 @@ import { songMatchScore, MATCH_THRESHOLD } from '@/lib/fuzzyMatch';
 import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon } from './ChordProView';
+import PadsLibrary from './PadsLibrary';
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
 
-type Mode = 'search' | 'saved' | 'setlists';
+type Mode = 'search' | 'saved' | 'setlists' | 'pads';
 type ViewMode = 'view' | 'edit' | 'code';
 
 const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -2309,6 +2310,13 @@ export default function Home({
               >
                 Setlists
               </button>
+              <button
+                type="button"
+                className={mode === 'pads' ? 'menu-item-button active' : 'menu-item-button'}
+                onClick={() => switchMode('pads')}
+              >
+                Pads (Show)
+              </button>
 
               <div className="menu-divider" />
               <p className="menu-section-title">Configurações</p>
@@ -2532,9 +2540,15 @@ export default function Home({
         : mode === 'setlists'
           ? 'Setlists'
           : 'Início'
-    : 'Setlists';
+    : openSetlist
+      ? 'Setlists'
+      : 'Músicas';
 
   function handleBackRow() {
+    if (!chordpro && !openSetlist && mode === 'pads') {
+      switchMode('saved');
+      return;
+    }
     if (chordpro) {
       handleBackFromSong();
     } else {
@@ -2637,7 +2651,7 @@ export default function Home({
 
       {/* Telas internas (música e setlist aberto): o voltar fica sempre aqui,
           dizendo pra onde volta. */}
-      {(chordpro || openSetlist) && (
+      {(chordpro || openSetlist || mode === 'pads') && (
         <div className="back-row">
           <button
             type="button"
@@ -2662,7 +2676,9 @@ export default function Home({
         </div>
       )}
 
-      {!openSetlist && !chordpro && (
+      {mode === 'pads' && !chordpro && !openSetlist && <PadsLibrary />}
+
+      {!openSetlist && !chordpro && mode !== 'pads' && (
         <div className="view-tabs">
           <div className="segmented segmented-tabs" role="tablist">
             <button

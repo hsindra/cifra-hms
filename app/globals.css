@@ -2640,3 +2640,176 @@ body.code-focus-lock {
   display: flex;
   gap: 0.75rem;
 }
+
+/* ---- Biblioteca de pads (☰ → Pads) ------------------------------------- */
+.pads-library {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.pads-intro h2 {
+  margin: 0 0 0.25rem;
+  font-size: var(--hdr-title);
+}
+
+.pads-intro .meta {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.pads-warning {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 196, 0, 0.35);
+  background: rgba(255, 196, 0, 0.08);
+  color: #f3d27a;
+  font-size: 0.85rem;
+}
+
+.pads-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+form.pads-new {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.pads-new input {
+  min-width: 0;
+}
+
+.pad-card {
+  background: linear-gradient(180deg, #14233a 0%, #121d2f 100%);
+  border: 1px solid #23395c;
+  border-radius: 16px;
+  padding: var(--hdr-pad);
+}
+
+.pad-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.pad-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pad-card-title h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.pad-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.pad-keys span {
+  font-size: 0.66rem;
+  font-weight: 600;
+  min-width: 1.55rem;
+  text-align: center;
+  padding: 1px 3px;
+  border-radius: 999px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  opacity: 0.6;
+}
+
+.pad-keys span.on {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.view-action.pad-danger {
+  color: #ff8080;
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.pad-files {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pad-file {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid rgba(35, 57, 92, 0.7);
+}
+
+select.pad-file-key {
+  flex: none;
+  width: 3.6rem;
+  height: var(--hdr-btn);
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.pad-file-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pad-file-name {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pad-file-meta {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.pad-file .pad-file-upload {
+  flex: none;
+  padding: 0 0.7rem;
+  height: var(--hdr-btn);
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.pad-add-file {
+  margin-top: 0.6rem;
+  width: 100%;
+  border-radius: 999px;
+}
+
+@media (prefers-color-scheme: light) {
+  .pad-card {
+    background: linear-gradient(180deg, #e8f1fe 0%, #f1f6fe 100%);
+    border-color: #c9dcf7;
+  }
+
+  .pad-file {
+    border-top-color: #d6e4f8;
+  }
+
+  .pads-warning {
+    color: #8a6400;
+  }
+}

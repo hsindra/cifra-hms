@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Redis } from '@upstash/redis';
 import type { ChordColor } from './chordColors';
+import type { PadTimbre } from './pads';
 
 const INDEX_KEY = 'songs:index';
 
@@ -261,4 +262,21 @@ export async function saveSettings(settings: Settings): Promise<Settings> {
   const redis = getClient();
   await redis.set(SETTINGS_KEY, settings);
   return settings;
+}
+
+// ---- Pads do modo Show ----------------------------------------------------
+// Lista pequena (alguns timbres, até 12 arquivos cada): guardada inteira numa
+// chave só. Os áudios em si ficam no Vercel Blob (PadFile.url).
+const PADS_KEY = 'pads';
+
+export async function listPads(): Promise<PadTimbre[]> {
+  return (await getClient().get<PadTimbre[]>(PADS_KEY)) ?? [];
+}
+
+export async function savePads(pads: PadTimbre[]): Promise<void> {
+  await getClient().set(PADS_KEY, pads);
+}
+
+export function newPadId(): string {
+  return randomUUID();
 }
