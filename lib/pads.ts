@@ -159,3 +159,9 @@ export function findTimbre(timbres: PadTimbre[], name: string | null): PadTimbre
   const n = norm(name);
   return timbres.find((t) => norm(t.name) === n) ?? null;
 }
+
+/** "↑2" / "↓3" pra transposição em semitons; vazio quando toca o original. */
+export function transposeMark(semitones: number): string {
+  if (semitones === 0) return '';
+  return semitones > 0 ? `↑${semitones}` : `↓${-semitones}`;
+}

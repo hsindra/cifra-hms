@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { PAD_KEYS, keyPitch, type PadFile, type PadTimbre } from '@/lib/pads';
+import { PAD_KEYS, keyPitch, pickPadFile, transposeMark, type PadFile, type PadTimbre } from '@/lib/pads';
 import { deletePadBlob, ensureLocalPad, listLocalPadIds, putPadBlob } from '@/lib/padCache';
 import { getPadEngine, type PadEngineState } from '@/lib/padEngine';
 
@@ -327,12 +327,37 @@ export default function PadsLibrary() {
               <div className="pad-card-title">
                 <h3>{pad.name}</h3>
                 <span className="pad-keys" aria-label="Tons com arquivo">
-                  {PAD_KEYS.map((k) => (
-                    <span key={k} className={keysCovered.has(keyPitch(k)) ? 'on' : undefined}>
-                      {k}
-                    </span>
-                  ))}
+                  {PAD_KEYS.map((k) => {
+                    if (keysCovered.has(keyPitch(k))) {
+                      return (
+                        <span key={k} className="on" title={`${k}: arquivo original`}>
+                          {k}
+                        </span>
+                      );
+                    }
+                    // Sem arquivo nesse tom: quanto vai transpor do mais próximo.
+                    const pick = pad.files.length ? pickPadFile(pad.files, k) : null;
+                    const mark = pick ? transposeMark(pick.semitones) : '';
+                    return (
+                      <span
+                        key={k}
+                        className={mark ? 'shift' : undefined}
+                        title={pick ? `${k}: transposto ${mark} do arquivo em ${pick.file.key}` : k}
+                      >
+                        {k}
+                        {mark && (
+                          <sup className={pick && Math.abs(pick.semitones) >= 4 ? 'far' : undefined}>{mark}</sup>
+                        )}
+                      </span>
+                    );
+                  })}
                 </span>
+                {pad.files.length > 0 && pad.files.length < 12 && (
+                  <span className="pad-keys-legend">
+                    Azul: arquivo original · demais tocam transpostos (↑/↓ semitons) do arquivo
+                    mais próximo — até ±2 quase não se nota.
+                  </span>
+                )}
               </div>
               <button
                 type="button"

@@ -9,6 +9,7 @@ import {
   setSongPads,
   songSections,
   findTimbre,
+  transposeMark,
   type PadFile,
 } from './pads.ts';
 
@@ -82,4 +83,10 @@ test('findTimbre ignora maiúsculas e acentos', () => {
   const t = { id: '1', name: 'Pad Ácido', files: [], createdAt: 0 };
   assert.equal(findTimbre([t], 'pad acido')?.id, '1');
   assert.equal(findTimbre([t], null), null);
+});
+
+test('transposeMark', () => {
+  assert.equal(transposeMark(0), '');
+  assert.equal(transposeMark(2), '↑2');
+  assert.equal(transposeMark(-3), '↓3');
 });

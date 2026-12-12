@@ -120,6 +120,7 @@ import {
   parseSongPads,
   pickPadFile,
   sectionPad,
+  transposeMark,
   type PadTimbre,
 } from '@/lib/pads';
 import ChordProEditView from './ChordProEditView';
@@ -623,7 +624,10 @@ export default function Home({
       fileId: pick.file.id,
       url: pick.file.url,
       semitones: pick.semitones,
-      label: `${timbre.name} (${key})`,
+      // Transposto: mostra quanto e de qual arquivo (ex: "Warm (E) ↑2 de D").
+      label: pick.semitones
+        ? `${timbre.name} (${key}) ${transposeMark(pick.semitones)} de ${pick.file.key}`
+        : `${timbre.name} (${key})`,
     };
   }
 

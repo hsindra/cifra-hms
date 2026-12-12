@@ -3150,3 +3150,33 @@ select.pad-file-key {
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* Tom sem arquivo: mostra a transposição que vai usar (ex: D↑2). */
+.pad-keys span.shift {
+  opacity: 0.85;
+}
+
+.pad-keys sup {
+  font-size: 0.55rem;
+  margin-left: 1px;
+  color: #f3d27a;
+  vertical-align: super;
+}
+
+.pad-keys-legend {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+@media (prefers-color-scheme: light) {
+  .pad-keys sup {
+    color: #8a6400;
+  }
+}
+
+/* ±4 ou mais: o timbre já muda — destaca pra valer a pena carregar o tom. */
+.pad-keys sup.far {
+  color: #ff9f5a;
+}
