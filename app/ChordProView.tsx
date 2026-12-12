@@ -331,6 +331,7 @@ export default function ChordProView({
   headerActions,
   show,
   onConfigurePads,
+  padButton,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -348,6 +349,9 @@ export default function ChordProView({
   };
   /** Item "Pads…" no menu ⋯ (escolher o pad de base e os complementos). */
   onConfigurePads?: () => void;
+  /** Ícone de pad ao lado do link da música: roxo (cor do Show) quando a
+   * música tem pad, cinza quando não tem — o toque abre a configuração. */
+  padButton?: { configured: boolean; onClick: () => void };
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -677,6 +681,23 @@ export default function ChordProView({
         </div>
         <div className="view-actions-buttons">
           {musicLinkControl()}
+          {padButton && (
+            <button
+              type="button"
+              className={padButton.configured ? 'view-action pad-button pad-button-on' : 'view-action pad-button'}
+              onClick={padButton.onClick}
+              aria-label={padButton.configured ? 'Pads da música' : 'Adicionar pad à música'}
+              title={padButton.configured ? 'Pads da música' : 'Adicionar pad à música'}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <line x1="4" y1="10" x2="4" y2="14" />
+                <line x1="8" y1="7" x2="8" y2="17" />
+                <line x1="12" y1="4" x2="12" y2="20" />
+                <line x1="16" y1="7" x2="16" y2="17" />
+                <line x1="20" y1="10" x2="20" y2="14" />
+              </svg>
+            </button>
+          )}
           {sourceUrl && (
             <a
               className="view-action view-action-image"

@@ -693,6 +693,11 @@ export default function Home({
     if (chordpro && !openSetlist) void startShowSong('single', chordpro, preferredKey);
   }
 
+  function songHasPads(text: string): boolean {
+    const pads = parseSongPads(text);
+    return Boolean(pads.base || pads.sections.length);
+  }
+
   function openPadSheet(title: string, text: string, onSave: (next: string) => void) {
     setPadSheet({ title, text, onSave });
     void loadPadTimbres();
@@ -3674,6 +3679,13 @@ export default function Home({
                           saveSetlistSongText(item.song!, next)
                         )
                       }
+                      padButton={{
+                        configured: songHasPads(item.song.chordpro),
+                        onClick: () =>
+                          openPadSheet(item.song!.title, item.song!.chordpro, (next) =>
+                            saveSetlistSongText(item.song!, next)
+                          ),
+                      }}
                     />
                   ) : (
                     <div className="chordpro-view">
@@ -3786,6 +3798,11 @@ export default function Home({
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
               headerActions={renderSongActions()}
               show={showProps('single', chordpro, preferredKey)}
+              padButton={{
+                configured: songHasPads(chordpro),
+                onClick: () =>
+                  openPadSheet(header.title || 'Música', chordpro, (next) => updateChordpro(next)),
+              }}
             />
           </div>
         ))}

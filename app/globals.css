@@ -3180,3 +3180,17 @@ select.pad-file-key {
 .pad-keys sup.far {
   color: #ff9f5a;
 }
+
+/* Ícone de pad ao lado do link da música: cinza sem pad, roxo do Show com. */
+.view-action.pad-button {
+  color: var(--muted);
+  border-color: var(--border);
+  opacity: 0.55;
+}
+
+.view-action.pad-button-on {
+  color: #fff;
+  border: none;
+  opacity: 1;
+  background: linear-gradient(135deg, #4f9dff, #a66bff 55%, #ff7ab8);
+}
