@@ -116,7 +116,8 @@ export default function PadsLibrary() {
 
   async function sendToBlob(file: File | Blob, name: string, fileId: string): Promise<string> {
     const result = await upload(`pads/${name}`, file, {
-      access: 'public',
+      // Store privado: o áudio só sai pela rota /api/pads/audio (com login).
+      access: 'private',
       handleUploadUrl: '/api/pads/upload',
       multipart: file.size > 8 * 1024 * 1024,
       contentType: file.type || 'audio/mpeg',

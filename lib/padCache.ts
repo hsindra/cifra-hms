@@ -61,7 +61,8 @@ export async function ensureLocalPad(file: { id: string; url: string | null }): 
   if (!file.url) {
     throw new Error('Esse arquivo só existe no aparelho em que foi carregado.');
   }
-  const res = await fetch(file.url);
+  // Store do Blob é privado: baixa pela rota do app (que exige login).
+  const res = await fetch(`/api/pads/audio/${encodeURIComponent(file.id)}`);
   if (!res.ok) throw new Error(`Falha ao baixar o pad (${res.status}).`);
   const blob = await res.blob();
   await putPadBlob(file.id, blob).catch(() => null);
