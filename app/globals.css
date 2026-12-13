@@ -3249,3 +3249,126 @@ select.pad-file-key {
   font-size: 0.8rem;
   color: #6fd49a;
 }
+
+/* ---- Botão do Show (flutuante, canto superior direito) ------------------ */
+.show-pill-wrap {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right, 0px));
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.show-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #5b8dff, #8f5cff 55%, #b25cff);
+  box-shadow: 0 8px 22px rgba(70, 30, 140, 0.5);
+}
+
+.show-pill.show-pill-off {
+  gap: 6px;
+  padding: 0 16px 0 12px;
+  border: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.show-pill-pp {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.show-pill-key {
+  min-width: 1.6rem;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.show-pill-more {
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+.show-pill-more svg {
+  transition: transform 0.15s ease;
+}
+
+.show-pill-more.open svg {
+  transform: rotate(180deg);
+}
+
+.show-panel {
+  width: 260px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(32, 20, 60, 0.97);
+  border: 1px solid #6a48b8;
+  color: #e9e0ff;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.show-panel label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.show-panel label span {
+  width: 92px;
+  flex: none;
+}
+
+.show-panel input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  accent-color: #a66bff;
+}
+
+.show-panel-detail {
+  margin: 0;
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+
+.show-panel .show-panel-exit {
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #8f6ae0;
+  background: transparent;
+  color: #e9e0ff;
+  font-weight: 600;
+}

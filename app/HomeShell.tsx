@@ -273,6 +273,19 @@ function navigateTo(path: string) {
 /** Músicas por página na lista "Músicas". */
 const SONG_PAGE_SIZE = 10;
 
+/** Altura da área do relógio/notch (env(safe-area-inset-top)), medida
+ * uma vez com um elemento de teste. */
+let cachedSafeTop: number | null = null;
+function safeAreaTop(): number {
+  if (cachedSafeTop !== null) return cachedSafeTop;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+  document.body.appendChild(probe);
+  cachedSafeTop = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  probe.remove();
+  return cachedSafeTop;
+}
+
 /** Janela do duplo toque nas músicas do setlist. */
 const DOUBLE_TAP_MS = 350;
 
@@ -323,6 +336,9 @@ export default function Home({
   const [showLive, setShowLive] = useState<{ song: string; line: number } | null>(null);
   const [padState, setPadState] = useState<PadEngineState | null>(null);
   const [showVolumeOpen, setShowVolumeOpen] = useState(false);
+  /** Tom da música cuja base está tocando (mostrado no botão do Show). */
+  const [showKey, setShowKey] = useState<string | null>(null);
+  const [showPillTop, setShowPillTop] = useState<number | undefined>(undefined);
   const lastShowSongRef = useRef<{ ref: string; text: string; key: string } | null>(null);
   /** Nome do setlist de origem, mostrado no "Voltar para …". */
   const [returnToSetlistName, setReturnToSetlistName] = useState<string | null>(null);
@@ -637,6 +653,7 @@ export default function Home({
     engine.unlock();
     lastShowSongRef.current = { ref, text, key };
     setShowSong(ref);
+    setShowKey(key);
     setShowLive(null);
     if (!padTimbresRef.current) await loadPadTimbres();
     const pads = parseSongPads(text);
@@ -677,6 +694,36 @@ export default function Home({
     getPadEngine().stopAll();
     setShowSong(null);
     setShowLive(null);
+  }
+
+  const showPlaying = Boolean(padState?.base || padState?.comp);
+  const showAvailable = Boolean(
+    (openSetlist && !creatingSetlist) || (chordpro && header && viewMode === 'view')
+  );
+
+  /** Play/pausa do botão do Show. Sem nada tocado ainda no setlist, toca a
+   * música que está na tela. */
+  function handleShowPlayPause() {
+    const engine = getPadEngine();
+    engine.unlock();
+    if (showPlaying) {
+      stopShowSound();
+      return;
+    }
+    if (chordpro && !openSetlist) {
+      void startShowSong('single', chordpro, preferredKey);
+      return;
+    }
+    if (lastShowSongRef.current) {
+      const last = lastShowSongRef.current;
+      void startShowSong(last.ref, last.text, last.key);
+      return;
+    }
+    // Primeira música cujo card ocupa a parte de cima da tela.
+    const visible = [...setlistSongBlockRefs.current.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .find(([, el]) => el.getBoundingClientRect().bottom > window.innerHeight * 0.3);
+    if (visible) startShowSetlistSong(visible[0]);
   }
 
   function toggleShow() {
@@ -2742,6 +2789,33 @@ export default function Home({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showContext]);
 
+  // Botão do Show: no topo da página fica na altura da linha "Voltar"; ao
+  // rolar, gruda no canto superior (abaixo da área do relógio/notch).
+  useEffect(() => {
+    if (!showAvailable) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const row = document.querySelector<HTMLElement>('.back-row');
+      const safeTop = safeAreaTop();
+      const minTop = safeTop + 10;
+      if (!row) return setShowPillTop(minTop);
+      const r = row.getBoundingClientRect();
+      setShowPillTop(Math.max(minTop, r.top + (r.height - 40) / 2));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [showAvailable]);
+
   const codeScreenOpen = Boolean(chordpro) && viewMode === 'code';
   useEffect(() => {
     if (!codeScreenOpen) return;
@@ -3864,121 +3938,102 @@ export default function Home({
         </div>
       )}
 
-      {/* Modo Show: botão flutuante (desligado) / barra com o que está
-          tocando, pausa, volume e sair (ligado). */}
-      {((openSetlist && !creatingSetlist) || (chordpro && header && viewMode === 'view')) &&
-        (showOn ? (
-          <div className="show-bar" role="region" aria-label="Show">
-            {showVolumeOpen && (
-              <div className="show-volume">
-                <label>
-                  <span>Base</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={padState?.volume.base ?? 0.8}
-                    onChange={(e) => getPadEngine().setVolume('base', Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  <span>Complemento</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={padState?.volume.comp ?? 0.7}
-                    onChange={(e) => getPadEngine().setVolume('comp', Number(e.target.value))}
-                  />
-                </label>
-              </div>
-            )}
-            <button
-              type="button"
-              className="view-action view-action-accent active"
-              aria-label={padState?.base || padState?.comp ? 'Pausar o pad' : 'Tocar o pad'}
-              title={padState?.base || padState?.comp ? 'Pausar o pad' : 'Tocar o pad'}
-              onClick={() => {
-                if (padState?.base || padState?.comp) {
-                  stopShowSound();
-                } else if (chordpro && !openSetlist) {
-                  void startShowSong('single', chordpro, preferredKey);
-                } else if (lastShowSongRef.current) {
-                  const last = lastShowSongRef.current;
-                  void startShowSong(last.ref, last.text, last.key);
-                }
-              }}
-            >
-              {padState?.base || padState?.comp ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="6" y="5" width="4" height="14" rx="1" />
-                  <rect x="14" y="5" width="4" height="14" rx="1" />
-                </svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              )}
-            </button>
-            <span className="show-bar-text">
-              {padState?.loading ? (
-                'Carregando pad…'
-              ) : padState?.base || padState?.comp ? (
-                <>
-                  {padState.base && <b>{padState.base.label}</b>}
-                  {padState.comp && (
-                    <>
-                      {padState.base && ' + '}
-                      <b className="show-bar-comp">{padState.comp.label}</b>
-                    </>
-                  )}
-                </>
-              ) : padState?.error ? (
-                <span className="show-bar-error">{padState.error}</span>
-              ) : showSong ? (
-                'Música sem pad de base — ⋯ → Pads'
-              ) : openSetlist ? (
-                'Toque numa música'
-              ) : (
-                'Show ligado'
-              )}
-            </span>
-            <button
-              type="button"
-              className={showVolumeOpen ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-              aria-label="Volume"
-              title="Volume"
-              onClick={() => setShowVolumeOpen((v) => !v)}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
-                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                <path d="M19 5a10 10 0 0 1 0 14" />
+      {/* Modo Show: botão flutuante no canto superior direito (alinhado à
+          linha do "Voltar" no topo da página). Desligado: "▶ Show". Ligado:
+          play/pausa + o tom; a seta abre volume, detalhes e "Sair do Show". */}
+      {showAvailable && (
+        <div className="show-pill-wrap" style={{ top: showPillTop }}>
+          {!showOn ? (
+            <button type="button" className="show-pill show-pill-off" onClick={toggleShow}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
               </svg>
+              Show
             </button>
-            <button
-              type="button"
-              className="view-action view-action-accent"
-              aria-label="Sair do Show"
-              title="Sair do Show"
-              onClick={toggleShow}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="show-fab" onClick={toggleShow}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            Show
-          </button>
-        ))}
+          ) : (
+            <div className="show-pill">
+              <button
+                type="button"
+                className="show-pill-pp"
+                aria-label={showPlaying ? 'Pausar o pad' : 'Tocar o pad'}
+                title={showPlaying ? 'Pausar o pad' : 'Tocar o pad'}
+                onClick={handleShowPlayPause}
+              >
+                {showPlaying ? (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                ) : (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                )}
+              </button>
+              <span className="show-pill-key">
+                {padState?.loading
+                  ? '…'
+                  : padState?.error
+                    ? '!'
+                    : showSong && !padState?.base && !padState?.comp
+                      ? 'sem pad'
+                      : showKey || 'Show'}
+              </span>
+              <button
+                type="button"
+                className={showVolumeOpen ? 'show-pill-more open' : 'show-pill-more'}
+                aria-label="Volume e opções do Show"
+                title="Volume e opções do Show"
+                onClick={() => setShowVolumeOpen((v) => !v)}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {showOn && showVolumeOpen && (
+            <div className="show-panel">
+              <label>
+                <span>Base</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={padState?.volume.base ?? 0.8}
+                  onChange={(e) => getPadEngine().setVolume('base', Number(e.target.value))}
+                />
+              </label>
+              <label>
+                <span>Complemento</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={padState?.volume.comp ?? 0.7}
+                  onChange={(e) => getPadEngine().setVolume('comp', Number(e.target.value))}
+                />
+              </label>
+              <p className="show-panel-detail">
+                {padState?.error
+                  ? padState.error
+                  : padState?.base || padState?.comp
+                    ? [padState.base?.label, padState.comp?.label].filter(Boolean).join(' · ')
+                    : showSong
+                      ? 'Música sem pad de base — toque no ícone de pad da música pra escolher.'
+                      : openSetlist
+                        ? 'Toque numa música pra tocar o pad dela.'
+                        : 'Toque no play pra começar.'}
+              </p>
+              <button type="button" className="show-panel-exit" onClick={toggleShow}>
+                Sair do Show
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {padSheet && (
         <SongPadsSheet
