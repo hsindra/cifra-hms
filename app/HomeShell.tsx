@@ -1727,8 +1727,19 @@ export default function Home({
     if (setlistSongCollapsed[index + 1]) {
       flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [index + 1]: false })));
     }
-    scrollToSetlistSongStart(index + 1);
-    if (showOn && openSetlist && index + 1 < openSetlist.items.length) startShowSetlistSong(index + 1);
+    // Show com pad tocando: a próxima entra nos 3/4 de baixo e a música
+    // atual (com a borda de tocando) fica no 1/4 de cima. O pad não troca:
+    // só um toque na próxima posiciona ela no topo e toca o pad dela.
+    if (showOn && showSong) scrollToSetlistSongPeek(index + 1);
+    else scrollToSetlistSongStart(index + 1);
+  }
+
+  /** Rola até o começo da música `index` ficar a 1/4 da altura da tela. */
+  function scrollToSetlistSongPeek(index: number) {
+    const block = setlistSongBlockRefs.current.get(index);
+    if (!block) return;
+    const top = window.scrollY + block.getBoundingClientRect().top - window.innerHeight * 0.25;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
   /** Como scrollToSetlistSong, mas pra quando a música não cabe inteira na
