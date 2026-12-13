@@ -740,7 +740,7 @@ export default function Home({
 
   /** Bottom da barra do Show (onde o título da música deve ficar). */
   function showBarBottom(): number {
-    return (showPillTop ?? safeAreaTop() + 10) + 40 + 10;
+    return (showPillTop ?? safeAreaTop() + 2) + 40 + 10;
   }
 
   /** Música do setlist que ocupa mais espaço na tela (abaixo da barra). */
@@ -2832,7 +2832,8 @@ export default function Home({
       raf = 0;
       const row = document.querySelector<HTMLElement>('.back-row');
       const safeTop = safeAreaTop();
-      const minTop = safeTop + 10;
+      // Logo abaixo da área do relógio/notch.
+      const minTop = safeTop + 2;
       if (!row) return setShowPillTop(minTop);
       const r = row.getBoundingClientRect();
       setShowPillTop(Math.max(minTop, r.top + (r.height - 40) / 2));
@@ -4093,7 +4094,7 @@ export default function Home({
                 title="Volume e opções do Show"
                 onClick={() => setShowVolumeOpen((v) => !v)}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="13" height="8" viewBox="4.8 7.8 14.4 8.4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>

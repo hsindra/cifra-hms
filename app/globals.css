@@ -3464,3 +3464,60 @@ button.show-pill-hint {
   font-size: 0.95rem;
   line-height: 1.45;
 }
+
+/* Pílula compacta do Show: mais estreita e com o mesmo espaço dos dois lados
+   do tom (do ❚❚ até o tom = do tom até a seta). */
+.show-pill-wrap {
+  top: calc(2px + env(safe-area-inset-top, 0px));
+}
+
+.show-pill {
+  width: 100px;
+  gap: 6px;
+}
+
+.show-pill-key {
+  flex: none;
+  width: 1.7rem;
+  min-width: 0;
+  padding: 0;
+}
+
+.show-pill-more {
+  width: 22px;
+}
+
+/* Esticada (sem pad tocando), o texto ocupa o meio. */
+.show-pill.show-pill-expanded {
+  width: min(calc(100vw - 2.5rem), 520px);
+}
+
+/* Espaços iguais: a seta ocupa só o ícone e o tom centraliza no meio. */
+.show-pill {
+  gap: 0;
+  padding: 0 10px 0 4px;
+}
+
+.show-pill-key {
+  flex: 1 1 auto;
+  width: auto;
+  text-align: center;
+}
+
+.show-pill-more {
+  width: 15px;
+  flex: none;
+}
+
+.show-pill.show-pill-expanded {
+  gap: 8px;
+}
+
+.show-pill-more {
+  width: 13px;
+}
+
+/* Compacta: o texto da barra esticada não ocupa espaço nenhum. */
+.show-pill:not(.show-pill-expanded) .show-pill-hint {
+  display: none;
+}
