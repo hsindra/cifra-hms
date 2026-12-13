@@ -3781,3 +3781,19 @@ button.show-pill-hint {
 .setlist-note-block {
   scroll-margin-top: 70px;
 }
+
+/* Painel do Show: abre a janela do iOS de saída de áudio. */
+.show-panel .show-panel-output {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #8f6ae0;
+  background: rgba(166, 107, 255, 0.18);
+  color: #e9e0ff;
+  font-weight: 600;
+  font-size: 0.82rem;
+}

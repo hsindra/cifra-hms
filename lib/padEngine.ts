@@ -169,6 +169,8 @@ class PadEngine {
           const el = new Audio();
           el.preload = 'auto';
           el.setAttribute('playsinline', '');
+          // Permite a janela de saída de áudio do iOS (AirPlay/Bluetooth).
+          el.setAttribute('x-webkit-airplay', 'allow');
           const gain = this.ctx.createGain();
           gain.gain.value = 0;
           this.ctx.createMediaElementSource(el).connect(gain);
@@ -213,6 +215,32 @@ class PadEngine {
   /** O app voltou pra frente / alguém tocou: religa o mixer se preciso. */
   wake() {
     void this.ensureRunning();
+  }
+
+  /** O navegador tem a janela de escolha de saída de áudio (Safari/iOS)? */
+  canPickOutput(): boolean {
+    return (
+      typeof HTMLMediaElement !== 'undefined' &&
+      typeof (HTMLMediaElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: unknown })
+        .webkitShowPlaybackTargetPicker === 'function'
+    );
+  }
+
+  /** Abre a janela do iOS de saída de áudio (onde o som vai sair: alto-falante,
+   * fone/caixa Bluetooth, AirPlay). Precisa ser chamado num toque. */
+  pickOutput(): boolean {
+    this.unlock();
+    const decks = [...(this.decks.base ?? []), ...(this.decks.comp ?? [])];
+    const el = (decks.find((d) => d.busy && !d.el.paused) ?? decks[0])?.el as
+      | (HTMLAudioElement & { webkitShowPlaybackTargetPicker?: () => void })
+      | undefined;
+    if (!el?.webkitShowPlaybackTargetPicker) return false;
+    try {
+      el.webkitShowPlaybackTargetPicker();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   setVolume(ch: PadChannel, v: number) {
