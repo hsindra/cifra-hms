@@ -2270,6 +2270,35 @@ export default function Home({
                 className="menu-item-button"
                 onClick={() => {
                   setMenuOpen(false);
+                  if (!chordpro) return;
+                  // Mesma regra do menu do setlist: duas primeiras palavras
+                  // de cada parte em caixa alta. "Desfazer" (código) volta.
+                  const next = uppercaseSectionStarts(chordpro);
+                  if (next !== chordpro) updateChordpro(next);
+                }}
+              >
+                <svg
+                  className="menu-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 20 9 4l5 16" />
+                  <path d="M5.5 15h7" />
+                  <path d="M15 20V10h3.5a2.5 2.5 0 0 1 0 5H15h4a2.5 2.5 0 0 1 0 5h-4" />
+                </svg>
+                Caixa alta nas partes
+              </button>
+              <button
+                type="button"
+                className="menu-item-button"
+                onClick={() => {
+                  setMenuOpen(false);
                   if (chordpro) {
                     openPadSheet(header?.title || 'Música', chordpro, (next) => updateChordpro(next));
                   }
