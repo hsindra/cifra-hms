@@ -137,7 +137,6 @@ export default function SetlistNoteBlock({
       onPointerCancel={cancel}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className="setlist-note-kicker">Nota</span>
       <p className="setlist-note-text">{note.text || 'Nota vazia — segure pra editar'}</p>
     </div>
   );

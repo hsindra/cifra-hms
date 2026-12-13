@@ -121,7 +121,6 @@ export default function PublicSetlist({
                   } as React.CSSProperties
                 }
               >
-                <span className="setlist-note-kicker">Nota</span>
                 <p className="setlist-note-text">{item.note.text}</p>
               </div>
             </div>
