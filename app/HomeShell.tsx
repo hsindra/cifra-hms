@@ -4098,7 +4098,7 @@ export default function Home({
                   </>
                 ) : showTargetInfo ? (
                   <>
-                    <b>Tocar PAD {showTargetInfo.key}</b>
+                    <b>Tocar pad {showTargetInfo.key}</b>
                     <small>ou toque em outra música</small>
                   </>
                 ) : (
