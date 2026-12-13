@@ -34,6 +34,10 @@ export default function SongPadsSheet({
   const [bySection, setBySection] = useState<Record<string, string>>(() =>
     Object.fromEntries(sections.map((s) => [s, sectionPad(current, s) ?? '']))
   );
+  // Texto mais recente da música: cada escolha salva na hora, em cima do
+  // que já foi salvo antes (não do texto de quando a janela abriu).
+  const [latest, setLatest] = useState(text);
+  const [saved, setSaved] = useState(false);
 
   // Nome gravado na música que não existe mais na biblioteca: mantém na lista
   // pra não sumir sem querer.
@@ -43,16 +47,17 @@ export default function SongPadsSheet({
     ...(timbres ?? []).map((t) => t.name),
   ];
 
-  function save() {
-    onSave(
-      setSongPads(text, {
-        base: base || null,
-        sections: sections
-          .filter((s) => bySection[s])
-          .map((s) => ({ section: s, pad: bySection[s] })),
-      })
-    );
-    onClose();
+  /** Escolheu um pad (base ou trecho): já grava na música. */
+  function save(nextBase: string, nextBySection: Record<string, string>) {
+    const next = setSongPads(latest, {
+      base: nextBase || null,
+      sections: sections
+        .filter((s) => nextBySection[s])
+        .map((s) => ({ section: s, pad: nextBySection[s] })),
+    });
+    setLatest(next);
+    onSave(next);
+    setSaved(true);
   }
 
   return (
@@ -87,7 +92,13 @@ export default function SongPadsSheet({
               <span>
                 Base <small>toca a música toda</small>
               </span>
-              <select value={base} onChange={(e) => setBase(e.target.value)}>
+              <select
+                value={base}
+                onChange={(e) => {
+                  setBase(e.target.value);
+                  save(e.target.value, bySection);
+                }}
+              >
                 <option value="">— nenhum —</option>
                 {options(base).map((n) => (
                   <option key={n} value={n}>
@@ -106,7 +117,11 @@ export default function SongPadsSheet({
                 <span>{s}</span>
                 <select
                   value={bySection[s] ?? ''}
-                  onChange={(e) => setBySection((prev) => ({ ...prev, [s]: e.target.value }))}
+                  onChange={(e) => {
+                    const next = { ...bySection, [s]: e.target.value };
+                    setBySection(next);
+                    save(base, next);
+                  }}
                 >
                   <option value="">— só a base —</option>
                   {options(bySection[s] ?? '').map((n) => (
@@ -119,11 +134,9 @@ export default function SongPadsSheet({
             ))}
 
             <div className="sheet-actions">
-              <button type="button" className="secondary" onClick={onClose}>
-                Cancelar
-              </button>
-              <button type="button" onClick={save}>
-                Salvar
+              {saved && <span className="sheet-saved">Salvo ✓</span>}
+              <button type="button" onClick={onClose}>
+                Pronto
               </button>
             </div>
           </>
