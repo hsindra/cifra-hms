@@ -121,6 +121,7 @@ import {
   findTimbre,
   parseSongPads,
   pickPadFile,
+  keyPitch,
   sectionPad,
   transposeMark,
   type PadTimbre,
@@ -1871,8 +1872,23 @@ export default function Home({
     // Show com pad tocando: a próxima entra nos 3/4 de baixo e a música
     // atual (com a borda de tocando) fica no 1/4 de cima. O pad não troca:
     // só um toque na próxima posiciona ela no topo e toca o pad dela.
-    if (showOn && showSong) scrollToSetlistSongPeek(next);
-    else scrollToSetlistSongStart(next);
+    // Mesmo tom da que está tocando (mesmo pad): vai direto pra próxima,
+    // que passa a ser a música tocando — o pad continua sem reiniciar.
+    const nextItem = openSetlist.items[next];
+    const sameKey =
+      showOn &&
+      showSong !== null &&
+      showKey !== null &&
+      keyPitch(nextItem.preferredKey) !== null &&
+      keyPitch(nextItem.preferredKey) === keyPitch(showKey);
+    if (sameKey) {
+      scrollToSetlistSongStart(next);
+      startShowSetlistSong(next);
+    } else if (showOn && showSong) {
+      scrollToSetlistSongPeek(next);
+    } else {
+      scrollToSetlistSongStart(next);
+    }
   }
 
   /** Rola até o começo da música `index` ficar a 1/4 da altura da tela. */
