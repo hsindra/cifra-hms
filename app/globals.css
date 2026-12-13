@@ -3447,3 +3447,20 @@ button.show-pill-hint {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Ícone de comentário: azul com comentário, cinza (como desabilitado) sem. */
+.view-action.comment-button-empty {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+/* Campo do comentário da música (janela). */
+.sheet textarea.comment-textarea {
+  min-height: 160px;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}

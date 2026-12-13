@@ -753,3 +753,67 @@ export function setMusicLink(chordpro: string, url: string): string {
   lines.splice(insertAt, 0, directive);
   return lines.join('\n');
 }
+
+// ---- Comentário do início da música --------------------------------------
+// O bloco de texto antes da primeira linha com acorde ou {tag} (ex: "Tom: E
+// capo casa 4 / Capo com mi..."). Na apresentação ele vai pro ícone de
+// comentário (não aparece no meio da letra); no código continua no lugar,
+// como anotação <...>.
+
+const TAG_OR_CHORD = /\[[^\]]*\]|\{(?!\w+:)[^}]*\}/;
+
+/** Linhas [start, end) do comentário do início, ou null se não houver (ou
+ * se não houver música depois dele — aí o texto é a música). */
+function leadingCommentRange(lines: string[]): { start: number; end: number } | null {
+  let i = 0;
+  while (i < lines.length && (DIRECTIVE_LINE.test(lines[i]) || lines[i].trim() === '')) i++;
+  const start = i;
+  while (i < lines.length && !TAG_OR_CHORD.test(lines[i]) && !DIRECTIVE_LINE.test(lines[i])) i++;
+  if (i >= lines.length || i === start) return null;
+  let end = i;
+  while (end > start && lines[end - 1].trim() === '') end--;
+  return end > start ? { start, end } : null;
+}
+
+/** Texto do comentário do início (sem os < > da anotação), ou null. */
+export function getLeadingComment(chordpro: string): string | null {
+  const lines = chordpro.split('\n');
+  const range = leadingCommentRange(lines);
+  if (!range) return null;
+  const text = lines
+    .slice(range.start, range.end)
+    .join('\n')
+    .replace(/[<>]/g, '')
+    .trim();
+  return text || null;
+}
+
+/** A música sem o comentário do início (pra apresentação). */
+export function withoutLeadingComment(chordpro: string): string {
+  const lines = chordpro.split('\n');
+  const range = leadingCommentRange(lines);
+  if (!range) return chordpro;
+  let end = range.end;
+  while (end < lines.length && lines[end].trim() === '') end++;
+  return [...lines.slice(0, range.start), ...lines.slice(end)].join('\n');
+}
+
+/** Grava (ou apaga, com texto vazio) o comentário do início, como anotação
+ * <...> antes da primeira linha da música. */
+export function setLeadingComment(chordpro: string, comment: string): string {
+  const lines = chordpro.split('\n');
+  const range = leadingCommentRange(lines);
+  let at: number;
+  if (range) {
+    let end = range.end;
+    while (end < lines.length && lines[end].trim() === '') end++;
+    lines.splice(range.start, end - range.start);
+    at = range.start;
+  } else {
+    at = 0;
+    while (at < lines.length && (DIRECTIVE_LINE.test(lines[at]) || lines[at].trim() === '')) at++;
+  }
+  const text = comment.replace(/[<>]/g, '').trim();
+  if (text) lines.splice(at, 0, `<${text}>`, '');
+  return lines.join('\n');
+}

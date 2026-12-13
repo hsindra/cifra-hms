@@ -114,6 +114,7 @@ import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
 import SongPadsSheet from './SongPadsSheet';
+import SongCommentSheet from './SongCommentSheet';
 import { getPadEngine, type PadEngineState, type PadSlot } from '@/lib/padEngine';
 import {
   findTimbre,
@@ -325,6 +326,11 @@ export default function Home({
   const [padTimbres, setPadTimbres] = useState<PadTimbre[] | null>(null);
   const padTimbresRef = useRef<PadTimbre[] | null>(null);
   const [padSheet, setPadSheet] = useState<{
+    title: string;
+    text: string;
+    onSave: (next: string) => void;
+  } | null>(null);
+  const [commentSheet, setCommentSheet] = useState<{
     title: string;
     text: string;
     onSave: (next: string) => void;
@@ -3860,6 +3866,14 @@ export default function Home({
                           saveSetlistSongText(item.song!, next)
                         )
                       }
+                      commentButton={{
+                        onClick: () =>
+                          setCommentSheet({
+                            title: item.song!.title,
+                            text: item.song!.chordpro,
+                            onSave: (next) => saveSetlistSongText(item.song!, next),
+                          }),
+                      }}
                       padButton={{
                         configured: songHasPads(item.song.chordpro),
                         onClick: () =>
@@ -3979,6 +3993,14 @@ export default function Home({
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
               headerActions={renderSongActions()}
               show={showProps('single', chordpro, preferredKey)}
+              commentButton={{
+                onClick: () =>
+                  setCommentSheet({
+                    title: header.title || 'Música',
+                    text: chordpro,
+                    onSave: (next) => updateChordpro(next),
+                  }),
+              }}
               padButton={{
                 configured: songHasPads(chordpro),
                 onClick: () =>
@@ -4118,6 +4140,15 @@ export default function Home({
             </div>
           )}
         </div>
+      )}
+
+      {commentSheet && (
+        <SongCommentSheet
+          title={commentSheet.title}
+          text={commentSheet.text}
+          onClose={() => setCommentSheet(null)}
+          onSave={commentSheet.onSave}
+        />
       )}
 
       {padSheet && (

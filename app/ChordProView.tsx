@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
+  getLeadingComment,
   normalizeMusicLink,
+  withoutLeadingComment,
   parseChordProBody,
   replacePercentChords,
   stripComments,
@@ -332,6 +334,7 @@ export default function ChordProView({
   show,
   onConfigurePads,
   padButton,
+  commentButton,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -352,6 +355,10 @@ export default function ChordProView({
   /** Ícone de pad ao lado do link da música: roxo (cor do Show) quando a
    * música tem pad, cinza quando não tem — o toque abre a configuração. */
   padButton?: { configured: boolean; onClick: () => void };
+  /** Ícone de comentário ao lado do Cifra Club: o comentário do início da
+   * música (antes do primeiro acorde/tag) sai da letra e fica nele. Azul com
+   * comentário, cinza sem; o toque abre pra ler/editar. */
+  commentButton?: { onClick: () => void };
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -407,7 +414,9 @@ export default function ChordProView({
   songCollapse?: { collapsed: boolean; onToggle: () => void };
 }) {
   const header = parseChordProHeader(text);
-  const parsedLines = parseChordProBody(text);
+  // Com o ícone de comentário, o comentário do início sai da apresentação.
+  const leadingComment = commentButton ? getLeadingComment(text) : null;
+  const parsedLines = parseChordProBody(leadingComment ? withoutLeadingComment(text) : text);
   const percentOn = percentToggle ? percentToggle.checked : percentAsPrevious;
   const withPercent = percentOn ? replacePercentChords(parsedLines) : parsedLines;
   const hideComments = hideCommentsToggle ? hideCommentsToggle.checked : hideCommentsFixed;
@@ -710,6 +719,25 @@ export default function ChordProView({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/cifraclub.png" alt="" />
             </a>
+          )}
+          {commentButton && (
+            <button
+              type="button"
+              className={leadingComment ? 'view-action view-action-accent comment-button' : 'view-action comment-button comment-button-empty'}
+              onClick={commentButton.onClick}
+              aria-label={leadingComment ? 'Comentário da música' : 'Adicionar comentário'}
+              title={leadingComment ? 'Comentário da música' : 'Adicionar comentário'}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                {leadingComment && (
+                  <>
+                    <line x1="8" y1="9" x2="16" y2="9" />
+                    <line x1="8" y1="13" x2="13" y2="13" />
+                  </>
+                )}
+              </svg>
+            </button>
           )}
           {onEditText && (
             <button

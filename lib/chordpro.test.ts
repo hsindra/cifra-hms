@@ -518,3 +518,32 @@ test('music link directive: parse, set and normalize', async () => {
   assert.equal(normalizeMusicLink('não é link'), null);
   assert.equal(normalizeMusicLink(''), null);
 });
+
+import { getLeadingComment, setLeadingComment, withoutLeadingComment } from './chordpro.ts';
+
+const withComment = '{title: X}\n{key: E}\n\n<Tom: E capo 4\nCapo com mi>\n\n{Verso}\n[1]Dos montes\n<meio>\n[4]la';
+
+test('getLeadingComment lê o bloco antes da música, sem < >', () => {
+  assert.equal(getLeadingComment(withComment), 'Tom: E capo 4\nCapo com mi');
+  assert.equal(getLeadingComment('{title: X}\n{Verso}\n[1]la'), null);
+  // Texto sem nenhum acorde/tag depois: é a música, não comentário.
+  assert.equal(getLeadingComment('{title: X}\nsó letra\nmais letra'), null);
+  // Texto solto (sem < >) antes da música também conta.
+  assert.equal(getLeadingComment('{title: X}\nTom: E\n1 | 4\n\n[1]la'), 'Tom: E\n1 | 4');
+});
+
+test('withoutLeadingComment tira só o comentário do início', () => {
+  assert.equal(withoutLeadingComment(withComment), '{title: X}\n{key: E}\n\n{Verso}\n[1]Dos montes\n<meio>\n[4]la');
+});
+
+test('setLeadingComment troca, cria e apaga', () => {
+  assert.equal(
+    setLeadingComment(withComment, 'Novo'),
+    '{title: X}\n{key: E}\n\n<Novo>\n\n{Verso}\n[1]Dos montes\n<meio>\n[4]la'
+  );
+  assert.equal(setLeadingComment('{title: X}\n\n{Verso}\n[1]la', 'Oi'), '{title: X}\n\n<Oi>\n\n{Verso}\n[1]la');
+  assert.equal(
+    setLeadingComment(withComment, ''),
+    '{title: X}\n{key: E}\n\n{Verso}\n[1]Dos montes\n<meio>\n[4]la'
+  );
+});
