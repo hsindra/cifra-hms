@@ -3521,3 +3521,22 @@ button.show-pill-hint {
 .show-pill:not(.show-pill-expanded) .show-pill-hint {
   display: none;
 }
+
+/* Barra de ações da música (tom + Spotify, pad, Cifra Club, comentário,
+   editar, código, ⋯): espaços menores pra tudo caber numa linha no celular. */
+.view-actions {
+  gap: 6px;
+}
+
+.view-actions .view-actions-buttons {
+  gap: 4px;
+}
+
+.view-actions .tom-select {
+  gap: 0.3rem;
+  padding: 0 0.45rem 0 0.6rem;
+}
+
+.view-actions .tom-select select {
+  width: 2.2rem;
+}
