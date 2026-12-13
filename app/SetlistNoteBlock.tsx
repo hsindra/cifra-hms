@@ -42,6 +42,20 @@ export default function SetlistNoteBlock({
   }
 
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  const editRef = useRef<HTMLDivElement>(null);
+
+  // Editando: tocar fora da nota fecha a edição (o que foi escrito já está
+  // salvo).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!editing) return;
+    const outside = (e: Event) => {
+      if (!editRef.current?.contains(e.target as Node)) onCloseRef.current();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [editing]);
   useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
@@ -51,7 +65,7 @@ export default function SetlistNoteBlock({
 
   if (editing) {
     return (
-      <div className="setlist-note setlist-note-editing" style={style}>
+      <div className="setlist-note setlist-note-editing" style={style} ref={editRef}>
         <textarea
           ref={areaRef}
           className="setlist-note-input"
