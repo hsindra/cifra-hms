@@ -697,6 +697,7 @@ export default function Home({
   }
 
   const showPlaying = Boolean(padState?.base || padState?.comp);
+  const showExpanded = showOn && !showPlaying && !padState?.loading;
   const showAvailable = Boolean(
     (openSetlist && !creatingSetlist) || (chordpro && header && viewMode === 'view')
   );
@@ -736,6 +737,17 @@ export default function Home({
     getPadEngine().unlock();
     setShowOn(true);
     void loadPadTimbres();
+    // Setlist: a música da tela vem pra logo abaixo da barra do Show.
+    if (openSetlist) {
+      const visible = [...setlistSongBlockRefs.current.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .find(([, el]) => el.getBoundingClientRect().bottom > window.innerHeight * 0.3);
+      if (visible) {
+        const barBottom = safeAreaTop() + 10 + 40 + 10;
+        const top = window.scrollY + visible[1].getBoundingClientRect().top - barBottom;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+    }
     // Música aberta sozinha: já começa a base dela.
     if (chordpro && !openSetlist) void startShowSong('single', chordpro, preferredKey);
   }
@@ -3951,7 +3963,9 @@ export default function Home({
               Show
             </button>
           ) : (
-            <div className="show-pill">
+            // Show ligado sem pad tocando: a pílula se estica pra esquerda e
+            // vira uma barra flutuante com a instrução; com pad, encolhe.
+            <div className={showExpanded ? 'show-pill show-pill-expanded' : 'show-pill'}>
               <button
                 type="button"
                 className="show-pill-pp"
@@ -3970,14 +3984,17 @@ export default function Home({
                   </svg>
                 )}
               </button>
-              <span className="show-pill-key">
+              <span className="show-pill-key">{padState?.loading ? '…' : showKey || '♪'}</span>
+              <span className="show-pill-hint" aria-live="polite">
                 {padState?.loading
-                  ? '…'
+                  ? 'Carregando o pad…'
                   : padState?.error
-                    ? '!'
-                    : showSong && !padState?.base && !padState?.comp
-                      ? 'sem pad'
-                      : showKey || 'Show'}
+                    ? padState.error
+                    : showSong
+                      ? 'Esta música não tem pad — toque no ícone de pad dela'
+                      : lastShowSongRef.current
+                        ? 'Play para retomar, ou toque numa música'
+                        : 'Toque numa música para tocar o pad'}
               </span>
               <button
                 type="button"

@@ -3372,3 +3372,43 @@ select.pad-file-key {
   color: #e9e0ff;
   font-weight: 600;
 }
+
+/* Show ligado sem pad tocando: a pílula cresce pra esquerda até virar uma
+   barra flutuante (com margem, sem encostar nas bordas) com a instrução. */
+.show-pill {
+  width: 112px;
+  overflow: hidden;
+  transition: width 0.35s ease;
+}
+
+.show-pill.show-pill-expanded {
+  width: min(calc(100vw - 2.5rem), 520px);
+}
+
+.show-pill-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 0;
+  opacity: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s ease;
+}
+
+.show-pill-expanded .show-pill-hint {
+  max-width: none;
+  opacity: 1;
+  transition: opacity 0.25s ease 0.2s;
+}
+
+.show-pill-expanded .show-pill-key {
+  display: none;
+}
+
+.show-pill-key {
+  flex: 1 1 auto;
+}
