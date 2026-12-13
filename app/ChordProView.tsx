@@ -5,6 +5,7 @@ import {
   ANNOTATION_NEWLINE,
   getLeadingComment,
   normalizeMusicLink,
+  setLeadingComment,
   withoutLeadingComment,
   parseChordProBody,
   replacePercentChords,
@@ -358,7 +359,7 @@ export default function ChordProView({
   /** Ícone de comentário ao lado do Cifra Club: o comentário do início da
    * música (antes do primeiro acorde/tag) sai da letra e fica nele. Azul com
    * comentário, cinza sem; o toque abre pra ler/editar. */
-  commentButton?: { onClick: () => void };
+  commentButton?: { onSave: (next: string) => void };
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -416,6 +417,56 @@ export default function ChordProView({
   const header = parseChordProHeader(text);
   // Com o ícone de comentário, o comentário do início sai da apresentação.
   const leadingComment = commentButton ? getLeadingComment(text) : null;
+
+  // Painel do comentário (abre logo abaixo dos ícones, empurrando a letra):
+  // edita ali mesmo e salva sozinho ~0,7 s depois de parar de digitar, ou ao
+  // fechar.
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const commentTextRef = useRef(text);
+  commentTextRef.current = text;
+  const commentSaved = useRef('');
+  const commentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentAreaRef = useRef<HTMLTextAreaElement>(null);
+
+  function flushComment(value: string) {
+    if (commentTimer.current) clearTimeout(commentTimer.current);
+    commentTimer.current = null;
+    if (!commentButton || value.trim() === commentSaved.current.trim()) return;
+    commentSaved.current = value;
+    commentButton.onSave(setLeadingComment(commentTextRef.current, value));
+  }
+
+  function toggleComment() {
+    if (commentOpen) {
+      flushComment(commentDraft);
+      setCommentOpen(false);
+      return;
+    }
+    const current = getLeadingComment(text) ?? '';
+    commentSaved.current = current;
+    setCommentDraft(current);
+    setCommentOpen(true);
+  }
+
+  // Altura do campo acompanha o texto (sem barra de rolagem).
+  useEffect(() => {
+    const el = commentAreaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [commentDraft, commentOpen]);
+
+  // Saiu da tela com algo pendente: grava.
+  const commentDraftRef = useRef(commentDraft);
+  commentDraftRef.current = commentDraft;
+  useEffect(
+    () => () => {
+      if (commentTimer.current) flushComment(commentDraftRef.current);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
   const parsedLines = parseChordProBody(leadingComment ? withoutLeadingComment(text) : text);
   const percentOn = percentToggle ? percentToggle.checked : percentAsPrevious;
   const withPercent = percentOn ? replacePercentChords(parsedLines) : parsedLines;
@@ -723,8 +774,15 @@ export default function ChordProView({
           {commentButton && (
             <button
               type="button"
-              className={leadingComment ? 'view-action view-action-accent comment-button' : 'view-action comment-button comment-button-empty'}
-              onClick={commentButton.onClick}
+              className={
+                commentOpen
+                  ? 'view-action view-action-accent comment-button active'
+                  : leadingComment
+                    ? 'view-action view-action-accent comment-button'
+                    : 'view-action comment-button comment-button-empty'
+              }
+              onClick={toggleComment}
+              aria-expanded={commentOpen}
               aria-label={leadingComment ? 'Comentário da música' : 'Adicionar comentário'}
               title={leadingComment ? 'Comentário da música' : 'Adicionar comentário'}
             >
@@ -849,6 +907,35 @@ export default function ChordProView({
             )}
         </div>
       </div>
+      {commentButton && commentOpen && (
+        <div className="comment-panel">
+          <textarea
+            ref={commentAreaRef}
+            className="comment-panel-text"
+            value={commentDraft}
+            placeholder="Escreva um comentário (tom, capotraste, levada…)"
+            rows={2}
+            onChange={(e) => {
+              const value = e.target.value;
+              setCommentDraft(value);
+              if (commentTimer.current) clearTimeout(commentTimer.current);
+              commentTimer.current = setTimeout(() => flushComment(value), 700);
+            }}
+          />
+          <button
+            type="button"
+            className="comment-panel-close"
+            aria-label="Fechar comentário"
+            title="Fechar comentário"
+            onClick={toggleComment}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      )}
       {linkFormOpen && !header.musicLink && (
         <form className="music-link-form" onSubmit={submitMusicLink}>
           <input
