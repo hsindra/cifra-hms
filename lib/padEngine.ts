@@ -107,6 +107,38 @@ class PadEngine {
   private set(patch: Partial<PadEngineState>) {
     this.state = { ...this.state, ...patch };
     for (const fn of this.listeners) fn(this.state);
+    this.updateMediaSession();
+  }
+
+  /** Nome que aparece na Central de Controle / tela bloqueada. */
+  private mediaTitle = 'Pad';
+
+  setMediaTitle(title: string) {
+    this.mediaTitle = title;
+    this.updateMediaSession();
+  }
+
+  /** Central de Controle / tela bloqueada: mostra o que está tocando, e o
+   * pausar de lá para o Show de verdade (senão o app acharia que continua). */
+  private updateMediaSession() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const playing = Boolean(this.state.base || this.state.comp);
+    try {
+      if (playing && typeof MediaMetadata !== 'undefined') {
+        ms.metadata = new MediaMetadata({
+          title: this.mediaTitle,
+          artist: [this.state.base?.label, this.state.comp?.label].filter(Boolean).join(' + '),
+          album: 'CifraX · Show',
+        });
+      }
+      ms.playbackState = playing ? 'playing' : 'paused';
+      const stop = () => this.stopAll();
+      ms.setActionHandler('pause', stop);
+      ms.setActionHandler('stop', stop);
+    } catch {
+      /* navegador sem suporte a alguma ação */
+    }
   }
 
   /** Cria/retoma o áudio e libera os players — precisa ser chamado dentro de
@@ -146,7 +178,7 @@ class PadEngine {
         this.decks[ch] = decks;
       }
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    this.ensureRunning();
     // Libera os players parados (toca o silêncio e pausa), ainda no toque —
     // uma vez basta: depois o iOS deixa cada player tocar sozinho.
     if (!this.playersUnlocked) {
@@ -166,6 +198,21 @@ class PadEngine {
       }
     }
     return this.ctx;
+  }
+
+  /** Religa o mixer de áudio. No iPhone, com tudo pausado o Safari deixa o
+   * AudioContext em "interrupted" (não só "suspended"): o <audio> volta a
+   * tocar, mas sem som saindo. Por isso: qualquer estado que não seja
+   * "running" pede resume. */
+  private ensureRunning(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx || (ctx.state as string) === 'running') return Promise.resolve();
+    return ctx.resume().catch(() => undefined);
+  }
+
+  /** O app voltou pra frente / alguém tocou: religa o mixer se preciso. */
+  wake() {
+    void this.ensureRunning();
   }
 
   setVolume(ch: PadChannel, v: number) {
@@ -211,6 +258,8 @@ class PadEngine {
       return;
     }
     // Enquanto carregava, chegou outro pedido pro canal: esse fica pra trás.
+    if (seq !== this.requestSeq[ch]) return;
+    await this.ensureRunning();
     if (seq !== this.requestSeq[ch]) return;
     this.voices[ch]?.stop(FADE_OUT);
     this.voices[ch] = this.startVoice(ch, blob, 2 ** (slot.semitones / 12));
@@ -336,7 +385,10 @@ export function getPadEngine(): PadEngine {
     engine = new PadEngine();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') engine?.reacquireWakeLock();
+        if (document.visibilityState === 'visible') {
+          engine?.wake();
+          engine?.reacquireWakeLock();
+        }
       });
     }
   }

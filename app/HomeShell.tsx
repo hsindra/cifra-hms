@@ -663,6 +663,7 @@ export default function Home({
     lastShowSongRef.current = { ref, text, key };
     setShowSong(ref);
     setShowKey(key);
+    engine.setMediaTitle(`${parseChordProHeader(text).title || 'Pad'} · Tom ${key}`);
     setShowLive(null);
     if (!padTimbresRef.current) await loadPadTimbres();
     const pads = parseSongPads(text);
