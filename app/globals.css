@@ -3587,3 +3587,17 @@ button.show-pill-hint {
   align-items: center;
   justify-content: center;
 }
+
+/* Toque longo na letra (abre a edição): sem seleção de texto nem menu do
+   iOS, e o trecho acende quando o toque já vale. */
+.view-body-pressable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.press-armed {
+  border-radius: 4px;
+  background: rgba(79, 157, 255, 0.28);
+  box-shadow: 0 0 0 3px rgba(79, 157, 255, 0.28);
+}

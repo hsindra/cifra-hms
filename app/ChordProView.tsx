@@ -83,6 +83,55 @@ function hiddenLines(lines: BodyLine[], collapsed: Set<number>): boolean[] {
   return hidden;
 }
 
+const LONG_PRESS_EDIT_MS = 450;
+
+/** Onde o cursor deve ficar ao abrir a edição: o trecho de letra (como no
+ * código, entre acordes), qual ocorrência dele na música e a posição. */
+export interface EditCaret {
+  seg: string;
+  occurrence: number;
+  offset: number;
+}
+
+/** Trecho/posição da letra embaixo do dedo (x, y) dentro do pedaço `el`. */
+function caretAt(card: HTMLElement, el: HTMLElement, x: number, y: number): EditCaret {
+  const seg = el.dataset.seg ?? '';
+  const base = Number(el.dataset.segAt ?? 0);
+  let local = 0;
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  let node: Node | null = null;
+  let off = 0;
+  if (doc.caretRangeFromPoint) {
+    const r = doc.caretRangeFromPoint(x, y);
+    if (r) {
+      node = r.startContainer;
+      off = r.startOffset;
+    }
+  } else if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) {
+      node = pos.offsetNode;
+      off = pos.offset;
+    }
+  }
+  if (node && el.contains(node)) {
+    const range = document.createRange();
+    range.setStart(el, 0);
+    range.setEnd(node, off);
+    local = range.toString().length;
+  }
+  // Ocorrência do trecho (mesmo texto) na música, contando o início de cada
+  // trecho (data-seg-at = 0) até o pedaço tocado.
+  let occurrence = -1;
+  for (const piece of card.querySelectorAll<HTMLElement>('[data-seg]')) {
+    if (piece.dataset.seg === seg && piece.dataset.segAt === '0') occurrence++;
+    if (piece === el) break;
+  }
+  return { seg, occurrence: Math.max(0, occurrence), offset: base + local };
+}
+
 /** Modo Show: o trecho com complemento tocando (da tag até antes da próxima
  * tag, sem as linhas em branco do fim) vai dentro de uma moldura animada. */
 function groupSections(
@@ -131,6 +180,9 @@ interface WordPiece {
   lyric: string;
   /** First piece of its chunk — the one the chord sits on. */
   first: boolean;
+  /** Where `lyric` starts inside the chunk's own lyric (toque longo → editar
+   * com o cursor no lugar). */
+  inChunk: number;
   /** Where `lyric` starts in the line's lyric text (tags count as 1 char) —
    * see capsMask. */
   offset: number;
@@ -154,7 +206,7 @@ function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
   chunks.forEach((chunk, index) => {
     if (chunk.kind === 'tag') {
       close();
-      units.push([{ chunk, index, lyric: '', first: true, offset }]);
+      units.push([{ chunk, index, lyric: '', first: true, offset, inChunk: 0 }]);
       offset += 1;
       return;
     }
@@ -175,9 +227,11 @@ function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
         pieces.splice(0, 2, pieces[0] + pieces[1]);
       }
     }
+    let inChunk = 0;
     pieces.forEach((lyric, k) => {
-      current.push({ chunk, index, lyric, first: k === 0, offset });
+      current.push({ chunk, index, lyric, first: k === 0, offset, inChunk });
       offset += lyric.length;
+      inChunk += lyric.length;
       if (/\s$/.test(lyric)) close();
     });
   });
@@ -336,6 +390,7 @@ export default function ChordProView({
   onConfigurePads,
   padButton,
   commentButton,
+  onLongPressEdit,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -360,6 +415,10 @@ export default function ChordProView({
    * música (antes do primeiro acorde/tag) sai da letra e fica nele. Azul com
    * comentário, cinza sem; o toque abre pra ler/editar. */
   commentButton?: { onSave: (next: string) => void };
+  /** Toque longo numa palavra da letra: abre a edição da letra com o cursor
+   * naquele ponto (chamado ao soltar o dedo, pra o iOS deixar abrir o
+   * teclado). */
+  onLongPressEdit?: (caret: EditCaret) => void;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -456,6 +515,57 @@ export default function ChordProView({
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
   }, [commentDraft, commentOpen]);
+
+  // Toque longo numa palavra → editar com o cursor ali.
+  const pressRef = useRef<{
+    el: HTMLElement;
+    x: number;
+    y: number;
+    caret: EditCaret;
+    armed: boolean;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const swallowClick = useRef(false);
+
+  function cancelPress() {
+    const p = pressRef.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    p.el.classList.remove('press-armed');
+    pressRef.current = null;
+  }
+
+  function onBodyPointerDown(e: React.PointerEvent) {
+    if (!onLongPressEdit || e.button > 0) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-seg]');
+    const card = e.currentTarget as HTMLElement;
+    if (!el || !card.contains(el)) return;
+    const caret = caretAt(card, el, e.clientX, e.clientY);
+    cancelPress();
+    const timer = setTimeout(() => {
+      if (!pressRef.current) return;
+      pressRef.current.armed = true;
+      el.classList.add('press-armed');
+    }, LONG_PRESS_EDIT_MS);
+    pressRef.current = { el, x: e.clientX, y: e.clientY, caret, armed: false, timer };
+  }
+
+  function onBodyPointerMove(e: React.PointerEvent) {
+    const p = pressRef.current;
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) cancelPress();
+  }
+
+  function onBodyPointerUp() {
+    const p = pressRef.current;
+    if (!p) return;
+    const fire = p.armed;
+    const caret = p.caret;
+    cancelPress();
+    if (fire && onLongPressEdit) {
+      swallowClick.current = true;
+      onLongPressEdit(caret);
+    }
+  }
 
   // Saiu da tela com algo pendente: grava.
   const commentDraftRef = useRef(commentDraft);
@@ -959,13 +1069,27 @@ export default function ChordProView({
           {`Tom original é em tom menor (${header.originalMinorKey}) e está apresentada em (${header.key}) maior relativo.`}
         </p>
       )}
-      <div className="view-body">
+      <div
+        className={onLongPressEdit ? 'view-body view-body-pressable' : 'view-body'}
+        onPointerDown={onBodyPointerDown}
+        onPointerMove={onBodyPointerMove}
+        onPointerUp={onBodyPointerUp}
+        onPointerCancel={cancelPress}
+        onContextMenu={onLongPressEdit ? (e) => e.preventDefault() : undefined}
+        onClickCapture={(e) => {
+          if (swallowClick.current) {
+            swallowClick.current = false;
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }}
+      >
         {groupSections(lines, show ? show.liveLine : null, lines.map((line, i) => {
           if (hidden[i]) return null;
           if (line.type === 'blank') return <div key={i} className="view-blank" />;
           if (line.type === 'text') {
             return (
-              <p key={i} className="view-line">
+              <p key={i} className="view-line" data-seg={line.text} data-seg-at={0}>
                 {renderAnnotated(line.text, false)}
               </p>
             );
@@ -1014,7 +1138,7 @@ export default function ChordProView({
             <div key={i} className="view-line chords-line">
               {toWordUnits(line.chunks).map((unit, u) => (
                 <span className="chunk-word" key={u}>
-                  {unit.map(({ chunk, index: j, lyric, first, offset }, k) =>
+                  {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) =>
                     chunk.kind === 'tag' ? (
                       <span className="chunk" key={k}>
                         <span className="chunk-chord">{NBSP}</span>
@@ -1032,7 +1156,11 @@ export default function ChordProView({
                         >
                           {first && chunk.chord !== null ? displayChord(chunk.chord) : NBSP}
                         </span>
-                        <span className="chunk-lyric">
+                        <span
+                          className="chunk-lyric"
+                          data-seg={chunk.lyric}
+                          data-seg-at={inChunk}
+                        >
                           {lyric
                             ? renderAnnotated(
                                 lyric,

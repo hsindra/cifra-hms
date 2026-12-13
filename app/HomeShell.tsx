@@ -111,7 +111,7 @@ const FLOW_ICON = (
 import { songMatchScore, MATCH_THRESHOLD } from '@/lib/fuzzyMatch';
 import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
-import ChordProView, { MusicLinkIcon } from './ChordProView';
+import ChordProView, { MusicLinkIcon, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
 import SongPadsSheet from './SongPadsSheet';
 import { getPadEngine, type PadEngineState, type PadSlot } from '@/lib/padEngine';
@@ -329,6 +329,11 @@ export default function Home({
     text: string;
     onSave: (next: string) => void;
   } | null>(null);
+  /** Toque longo na letra: onde pôr o cursor ao abrir a edição (música
+   * aberta / música do setlist). */
+  const [editCaret, setEditCaret] = useState<EditCaret | null>(null);
+  const [setlistEditCaret, setSetlistEditCaret] = useState<EditCaret | null>(null);
+  const suppressSetlistClick = useRef(false);
   const [showOn, setShowOn] = useState(false);
   /** Música cuja base está tocando: 'single' (música aberta) ou 's:<índice>'. */
   const [showSong, setShowSong] = useState<string | null>(null);
@@ -1762,6 +1767,11 @@ export default function Home({
   }
 
   function handleSetlistSongClick(e: React.MouseEvent, index: number) {
+    // O toque longo que abriu a edição não conta como toque na música.
+    if (suppressSetlistClick.current) {
+      suppressSetlistClick.current = false;
+      return;
+    }
     // Show: libera o áudio ainda dentro do toque (regra do iOS).
     if (showOn) getPadEngine().unlock();
     // Cliques em controles (tom, tags, links...) não contam como toque na tela.
@@ -2808,6 +2818,14 @@ export default function Home({
   // "grudada" no topo some atrás da barra de status. Em vez disso, o card do
   // código vira fixo, do tamanho exato da área visível (visualViewport) —
   // atalhos no topo, texto rolando por dentro, teclado embaixo.
+  // O cursor do toque longo vale só pra edição que ele abriu.
+  useEffect(() => {
+    if (viewMode !== 'edit') setEditCaret(null);
+  }, [viewMode]);
+  useEffect(() => {
+    if (setlistSongEditing === null) setSetlistEditCaret(null);
+  }, [setlistSongEditing]);
+
   // Saiu do setlist/música em que o Show estava: para o som.
   const showContext = openSetlist ? `set:${openSetlist.id}` : chordpro ? `song:${viewerMeta.id ?? ''}` : null;
   useEffect(() => {
@@ -3813,6 +3831,7 @@ export default function Home({
                       viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
                       onChange={(next) => saveSetlistSongText(item.song!, next)}
                       onDone={() => setSetlistSongEditing(null)}
+                      initialCaret={setlistEditCaret}
                     />
                   ) : item.song ? (
                     <ChordProView
@@ -3856,6 +3875,14 @@ export default function Home({
                         onToggle: () => toggleSetlistSongCollapsed(i),
                       }}
                       show={showProps(`s:${i}`, item.song.chordpro, item.preferredKey)}
+                      onLongPressEdit={(caret) => {
+                        suppressSetlistClick.current = true;
+                        setTimeout(() => (suppressSetlistClick.current = false), 600);
+                        flushSync(() => {
+                          setSetlistEditCaret(caret);
+                          setSetlistSongEditing(i);
+                        });
+                      }}
                       onConfigurePads={() =>
                         openPadSheet(item.song!.title, item.song!.chordpro, (next) =>
                           saveSetlistSongText(item.song!, next)
@@ -3957,6 +3984,7 @@ export default function Home({
             onChange={(next) => updateChordpro(next)}
             onDone={() => setViewMode('view')}
             headerActions={renderSongActions()}
+            initialCaret={editCaret}
           />
         ) : (
           <div
@@ -3983,6 +4011,12 @@ export default function Home({
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
               headerActions={renderSongActions()}
               show={showProps('single', chordpro, preferredKey)}
+              onLongPressEdit={(caret) =>
+                flushSync(() => {
+                  setEditCaret(caret);
+                  setViewMode('edit');
+                })
+              }
               commentButton={{
                 onSave: (next) => updateChordpro(next),
               }}

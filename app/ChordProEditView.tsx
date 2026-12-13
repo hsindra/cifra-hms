@@ -1,6 +1,8 @@
 'use client';
 
+import { useLayoutEffect, useRef } from 'react';
 import { parseChordProHeader } from '@/lib/chordpro';
+import type { EditCaret } from './ChordProView';
 import { nashvilleToChord } from '@/lib/transpose';
 
 const DIRECTIVE_LINE = /^\s*\{\w+:.*\}\s*$/;
@@ -47,6 +49,7 @@ export default function ChordProEditView({
   onChange,
   onDone,
   headerActions,
+  initialCaret,
 }: {
   text: string;
   /** 'graus' ou um tom concreto — só muda como os acordes aparecem. */
@@ -56,8 +59,37 @@ export default function ChordProEditView({
   onDone?: () => void;
   /** Botões da tela da música, no canto direito do título. */
   headerActions?: import('react').ReactNode;
+  /** Ao abrir: cursor neste ponto da letra (toque longo na apresentação). */
+  initialCaret?: EditCaret | null;
 }) {
   const header = parseChordProHeader(text);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Toque longo na apresentação: foca o trecho tocado com o cursor no ponto
+  // (no mesmo toque, por isso useLayoutEffect — o iOS abre o teclado).
+  useLayoutEffect(() => {
+    if (!initialCaret || !rootRef.current) return;
+    const editables = [...rootRef.current.querySelectorAll<HTMLElement>('.chunk-editable')];
+    const same = editables.filter((el) => (el.textContent ?? '') === initialCaret.seg);
+    const target =
+      same[initialCaret.occurrence] ??
+      same[0] ??
+      editables.find((el) => initialCaret.seg.trim() && (el.textContent ?? '').includes(initialCaret.seg.trim()));
+    if (!target) return;
+    target.focus();
+    const textNode = target.firstChild;
+    const selection = window.getSelection();
+    if (textNode && selection) {
+      const range = document.createRange();
+      range.setStart(textNode, Math.min(initialCaret.offset, textNode.textContent?.length ?? 0));
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    target.scrollIntoView({ block: 'center' });
+    // Só ao abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const lines = text.split('\n');
 
   function displayChord(chord: string): string {
@@ -80,7 +112,7 @@ export default function ChordProEditView({
   }
 
   return (
-    <div className="chordpro-view chordpro-edit-view">
+    <div className="chordpro-view chordpro-edit-view" ref={rootRef}>
       {headerActions ? (
         <div className="view-title-row">
           <div className="view-title-text">
