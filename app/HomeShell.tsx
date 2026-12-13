@@ -3969,6 +3969,8 @@ export default function Home({
               <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
                 {openSetlist.items.map((item, i) =>
                   item.note ? (
+                    // Na capa, a nota só aparece enquanto organiza/adiciona.
+                    !addingToSetlist ? null : (
                     <li key={`note-${item.note.id}`} className="setlist-toc-note-row">
                       <span className="setlist-toc-note-icon" aria-hidden="true">✎</span>
                       <button
@@ -3980,6 +3982,7 @@ export default function Home({
                         {item.note.text.split('\n')[0] || 'Nota'}
                       </button>
                     </li>
+                    )
                   ) : (
                   <li key={`${item.songId}-${i}`}>
                     <span className="setlist-toc-num">{songNumbers(openSetlist.items)[i]}</span>

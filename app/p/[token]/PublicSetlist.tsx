@@ -65,21 +65,7 @@ export default function PublicSetlist({
         {items.length > 0 && (
           <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
             {items.map((item, i) =>
-              item.note ? (
-                <li key={i} className="setlist-toc-note-row">
-                  <span className="setlist-toc-note-icon" aria-hidden="true">✎</span>
-                  <button
-                    type="button"
-                    className="setlist-toc-title-btn setlist-toc-note"
-                        style={{ '--note-text': (NOTE_COLORS[item.note.color] ?? NOTE_COLORS.yellow).text } as React.CSSProperties}
-                    onClick={() =>
-                      blockRefs.current.get(i)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }
-                  >
-                    {item.note.text.split('\n')[0] || 'Nota'}
-                  </button>
-                </li>
-              ) : (
+              item.note ? null : (
               <li key={i}>
                 <span className="setlist-toc-num">{numbers[i]}</span>
                 <button
