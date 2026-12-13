@@ -3708,10 +3708,10 @@ export default function Home({
                   <button
                     type="button"
                     className="menu-item-button"
-                    onClick={() => addNoteAt(openSetlist.items.length)}
+                    onClick={() => addNoteAt(0)}
                   >
                     <span className="menu-icon" aria-hidden="true">✎</span>
-                    Adicionar nota (no fim)
+                    Adicionar nota
                   </button>
                 </div>
               )}

@@ -56,7 +56,7 @@ export default function SetlistNoteBlock({
           ref={areaRef}
           className="setlist-note-input"
           value={note.text}
-          placeholder="Escreva a nota (ex: Oração, ministração, ofertório…)"
+          placeholder="Escreva a nota"
           rows={2}
           autoFocus
           onChange={(e) => onChange({ ...note, text: e.target.value })}
