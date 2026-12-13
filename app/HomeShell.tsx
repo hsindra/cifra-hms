@@ -4328,6 +4328,20 @@ export default function Home({
                   <b>Toque numa música pra tocar o pad</b>
                 )}
               </button>
+              {showExpanded && getPadEngine().canPickOutput() && (
+                <button
+                  type="button"
+                  className="show-pill-output"
+                  aria-label="Saída de áudio (Bluetooth / AirPlay)"
+                  title="Saída de áudio (Bluetooth / AirPlay)"
+                  onClick={() => getPadEngine().pickOutput()}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1" />
+                    <polygon points="12 15 17 21 7 21 12 15" />
+                  </svg>
+                </button>
+              )}
               <button
                 type="button"
                 className={showVolumeOpen ? 'show-pill-more open' : 'show-pill-more'}
@@ -4365,19 +4379,6 @@ export default function Home({
                   onChange={(e) => getPadEngine().setVolume('comp', Number(e.target.value))}
                 />
               </label>
-              {getPadEngine().canPickOutput() && (
-                <button
-                  type="button"
-                  className="show-panel-output"
-                  onClick={() => getPadEngine().pickOutput()}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1" />
-                    <polygon points="12 15 17 21 7 21 12 15" />
-                  </svg>
-                  Saída de áudio (Bluetooth / AirPlay)
-                </button>
-              )}
               <p className="show-panel-detail">
                 {padState?.error
                   ? padState.error

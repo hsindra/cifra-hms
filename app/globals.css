@@ -3797,3 +3797,18 @@ button.show-pill-hint {
   font-weight: 600;
   font-size: 0.82rem;
 }
+
+/* Barra do Show esticada: botão de saída de áudio (janela do iOS). */
+.show-pill-output {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
