@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { Redis } from '@upstash/redis';
 import type { ChordColor } from './chordColors';
 import type { PadTimbre } from './pads';
+import type { SetlistNote } from './setlistNote';
 
 const INDEX_KEY = 'songs:index';
 
@@ -108,11 +109,14 @@ function setlistKey(id: string): string {
 }
 
 export interface SetlistItem {
+  /** Vazio quando o item é uma nota (ver `note`). */
   songId: string;
   /** Tom em que essa música toca nesse setlist específico — independente
    * do `preferredKey` da música em "Minhas músicas". Pré-preenchido a
    * partir dele ao adicionar (ver app/page.tsx), editável depois. */
   preferredKey: string;
+  /** Item que é uma nota entre as músicas (sem música). */
+  note?: SetlistNote;
 }
 
 export interface Setlist {

@@ -4,9 +4,12 @@ import { useEffect, useRef } from 'react';
 import ChordProView from '../../ChordProView';
 import { CHORD_COLORS } from '@/lib/chordColors';
 import type { Settings } from '@/lib/store';
+import { NOTE_COLORS, NOTE_SIZES, type SetlistNote } from '@/lib/setlistNote';
 
 export interface PublicSetlistItem {
   preferredKey: string;
+  /** Nota entre as músicas (aí `song` é null). */
+  note?: SetlistNote;
   song: { title: string; artist: string; chordpro: string; sourceUrl?: string } | null;
   grau: boolean;
   hideComments: boolean;
@@ -28,6 +31,9 @@ export default function PublicSetlist({
   settings: Settings;
 }) {
   const blockRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const songCount = items.filter((it) => !it.note).length;
+  let songNumber = 0;
+  const numbers = items.map((it) => (it.note ? null : ++songNumber));
 
   // Mesmas preferências visuais do app (cor das cifras, brilho da letra,
   // tamanho do topo) — ver HomeShell.
@@ -52,15 +58,30 @@ export default function PublicSetlist({
             <span className="setlist-hero-kicker">Setlist</span>
             <h1 className="setlist-view-name">{name}</h1>
             <span className="setlist-hero-count">
-              {items.length === 1 ? '1 música' : `${items.length} músicas`}
+              {songCount === 1 ? '1 música' : `${songCount} músicas`}
             </span>
           </div>
         </div>
         {items.length > 0 && (
           <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
-            {items.map((item, i) => (
+            {items.map((item, i) =>
+              item.note ? (
+                <li key={i} className="setlist-toc-note-row">
+                  <span className="setlist-toc-note-icon" aria-hidden="true">✎</span>
+                  <button
+                    type="button"
+                    className="setlist-toc-title-btn setlist-toc-note"
+                        style={{ '--note-text': (NOTE_COLORS[item.note.color] ?? NOTE_COLORS.yellow).text } as React.CSSProperties}
+                    onClick={() =>
+                      blockRefs.current.get(i)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                  >
+                    {item.note.text.split('\n')[0] || 'Nota'}
+                  </button>
+                </li>
+              ) : (
               <li key={i}>
-                <span className="setlist-toc-num">{i + 1}</span>
+                <span className="setlist-toc-num">{numbers[i]}</span>
                 <button
                   type="button"
                   className="setlist-toc-title-btn"
@@ -76,10 +97,35 @@ export default function PublicSetlist({
                   <strong>{item.preferredKey}</strong>
                 </span>
               </li>
-            ))}
+              )
+            )}
           </ul>
         )}
-        {items.map((item, i) => (
+        {items.map((item, i) =>
+          item.note ? (
+            <div
+              key={i}
+              className="setlist-note-block"
+              ref={(el) => {
+                if (el) blockRefs.current.set(i, el);
+                else blockRefs.current.delete(i);
+              }}
+            >
+              <div
+                className="setlist-note"
+                style={
+                  {
+                    '--note-text': (NOTE_COLORS[item.note.color] ?? NOTE_COLORS.yellow).text,
+                    '--note-accent': (NOTE_COLORS[item.note.color] ?? NOTE_COLORS.yellow).accent,
+                    '--note-size': `${NOTE_SIZES[item.note.size] ?? 1.25}rem`,
+                  } as React.CSSProperties
+                }
+              >
+                <span className="setlist-note-kicker">Nota</span>
+                <p className="setlist-note-text">{item.note.text}</p>
+              </div>
+            </div>
+          ) : (
           <div
             key={i}
             className="setlist-song-block"
@@ -106,7 +152,8 @@ export default function PublicSetlist({
               </div>
             )}
           </div>
-        ))}
+          )
+        )}
       </div>
       <footer className="disclaimer">
         Uso pessoal/educacional. Letras e cifras pertencem aos respectivos autores e ao Cifra

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { parseNote } from '@/lib/setlistNote';
 import {
   deleteSetlist,
   getSetlist,
@@ -13,8 +14,11 @@ function parseItems(body: unknown): SetlistItem[] {
   if (!Array.isArray(raw)) return [];
   const items: SetlistItem[] = [];
   for (const entry of raw) {
-    const i = entry as { songId?: unknown; preferredKey?: unknown };
-    if (typeof i?.songId === 'string' && typeof i?.preferredKey === 'string') {
+    const i = entry as { songId?: unknown; preferredKey?: unknown; note?: unknown };
+    const note = parseNote(i?.note);
+    if (note) {
+      items.push({ songId: '', preferredKey: '', note });
+    } else if (typeof i?.songId === 'string' && i.songId && typeof i?.preferredKey === 'string') {
       items.push({ songId: i.songId, preferredKey: i.preferredKey });
     }
   }
@@ -27,7 +31,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!setlist) {
       return NextResponse.json({ error: 'Setlist não encontrado.' }, { status: 404 });
     }
-    const songs = await Promise.all(setlist.items.map((item) => getSong(item.songId)));
+    const songs = await Promise.all(
+      setlist.items.map((item) => (item.note ? Promise.resolve(null) : getSong(item.songId)))
+    );
     const resolved: ResolvedSetlist = {
       id: setlist.id,
       name: setlist.name,
@@ -36,6 +42,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         songId: item.songId,
         preferredKey: item.preferredKey,
         song: songs[i],
+        ...(item.note ? { note: item.note } : {}),
       })),
     };
     return NextResponse.json({ setlist: resolved });

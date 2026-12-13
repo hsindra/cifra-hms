@@ -391,6 +391,7 @@ export default function ChordProView({
   padButton,
   commentButton,
   onLongPressEdit,
+  onAddNoteAfter,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -419,6 +420,8 @@ export default function ChordProView({
    * naquele ponto (chamado ao soltar o dedo, pra o iOS deixar abrir o
    * teclado). */
   onLongPressEdit?: (caret: EditCaret) => void;
+  /** Item "Adicionar nota depois desta música" no menu ⋯ (setlist). */
+  onAddNoteAfter?: () => void;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -942,7 +945,7 @@ export default function ChordProView({
               </svg>
             </button>
           )}
-            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads) && (
+            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads || onAddNoteAfter) && (
               <span className="song-options" ref={optionsRef}>
                 <button
                   type="button"
@@ -985,6 +988,18 @@ export default function ChordProView({
                           <span className="switch-track" />
                         </span>
                       </label>
+                    )}
+                    {onAddNoteAfter && (
+                      <button
+                        type="button"
+                        className="menu-item-button"
+                        onClick={() => {
+                          setOptionsOpen(false);
+                          onAddNoteAfter();
+                        }}
+                      >
+                        Adicionar nota depois desta música
+                      </button>
                     )}
                     {onConfigurePads && (
                       <button

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { parseNote } from '@/lib/setlistNote';
 import { listSetlists, saveSetlist, type SetlistItem } from '@/lib/store';
 
 function parseItems(body: unknown): SetlistItem[] {
@@ -6,8 +7,11 @@ function parseItems(body: unknown): SetlistItem[] {
   if (!Array.isArray(raw)) return [];
   const items: SetlistItem[] = [];
   for (const entry of raw) {
-    const i = entry as { songId?: unknown; preferredKey?: unknown };
-    if (typeof i?.songId === 'string' && typeof i?.preferredKey === 'string') {
+    const i = entry as { songId?: unknown; preferredKey?: unknown; note?: unknown };
+    const note = parseNote(i?.note);
+    if (note) {
+      items.push({ songId: '', preferredKey: '', note });
+    } else if (typeof i?.songId === 'string' && i.songId && typeof i?.preferredKey === 'string') {
       items.push({ songId: i.songId, preferredKey: i.preferredKey });
     }
   }

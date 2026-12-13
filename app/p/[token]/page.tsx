@@ -18,9 +18,10 @@ export async function generateMetadata({
   const share = await getSetlistShare(params.token).catch(() => null);
   const setlist = share ? await getSetlist(share.setlistId).catch(() => null) : null;
   if (!setlist) return { title: 'Setlist — CifraX', robots };
-  const songs = await Promise.all(setlist.items.map((item) => getSong(item.songId).catch(() => null)));
+  const songItems = setlist.items.filter((item) => !item.note);
+  const songs = await Promise.all(songItems.map((item) => getSong(item.songId).catch(() => null)));
   const titles = songs.map((song) => song?.title).filter(Boolean) as string[];
-  const count = setlist.items.length === 1 ? '1 música' : `${setlist.items.length} músicas`;
+  const count = songItems.length === 1 ? '1 música' : `${songItems.length} músicas`;
   const description = titles.length ? `${count}: ${titles.join(' · ')}` : count;
   return {
     title: setlist.name,
@@ -42,12 +43,15 @@ export default async function PublicSetlistPage({ params }: { params: { token: s
     );
   }
   const [songs, settings] = await Promise.all([
-    Promise.all(setlist.items.map((item) => getSong(item.songId).catch(() => null))),
+    Promise.all(
+      setlist.items.map((item) => (item.note ? null : getSong(item.songId).catch(() => null)))
+    ),
     getSettings(),
   ]);
   const { view } = share;
   const items: PublicSetlistItem[] = setlist.items.map((item, i) => ({
     preferredKey: item.preferredKey,
+    note: item.note,
     song: songs[i]
       ? {
           title: songs[i]!.title,

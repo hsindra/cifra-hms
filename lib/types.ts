@@ -1,3 +1,4 @@
+import type { SetlistNote } from './setlistNote';
 import type { SavedSong } from './store';
 
 export interface SongSearchRequest {
@@ -38,6 +39,8 @@ export interface ResolvedSetlistItem {
   songId: string;
   preferredKey: string;
   song: SavedSong | null;
+  /** Item que é uma nota entre as músicas (aí `song` é null). */
+  note?: SetlistNote;
 }
 
 export interface ResolvedSetlist {

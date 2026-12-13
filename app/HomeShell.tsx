@@ -113,6 +113,8 @@ import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
+import SetlistNoteBlock from './SetlistNoteBlock';
+import { NOTE_COLORS, type SetlistNote } from '@/lib/setlistNote';
 import SongPadsSheet from './SongPadsSheet';
 import { getPadEngine, type PadEngineState, type PadSlot } from '@/lib/padEngine';
 import {
@@ -192,9 +194,12 @@ function SortableTocRow({
   originalKey,
   onKeyChange,
   onRemove,
+  note,
 }: {
   id: string;
   number: number;
+  /** Item que é uma nota: mostra o texto, sem número nem tom. */
+  note?: SetlistNote;
   title: string;
   artist?: string;
   preferredKey: string;
@@ -227,12 +232,24 @@ function SortableTocRow({
           <circle cx="15" cy="18" r="1.5" />
         </svg>
       </button>
-      <span className="setlist-toc-num">{number}</span>
-      <span className="setlist-toc-title-btn">
-        {title}
-        {artist && <small className="setlist-toc-artist">{artist}</small>}
-      </span>
-      {renderTomSelect(preferredKey, originalKey, onKeyChange)}
+      {note ? (
+        <>
+          <span className="setlist-toc-note-icon" aria-hidden="true">✎</span>
+          <span className="setlist-toc-title-btn setlist-toc-note"
+                        style={noteTextStyle(note)}>
+            {note.text.split('\n')[0] || 'Nota'}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="setlist-toc-num">{number}</span>
+          <span className="setlist-toc-title-btn">
+            {title}
+            {artist && <small className="setlist-toc-artist">{artist}</small>}
+          </span>
+          {renderTomSelect(preferredKey, originalKey, onKeyChange)}
+        </>
+      )}
       <button type="button" className="reorder-remove" aria-label="Remover" onClick={onRemove}>
         ×
       </button>
@@ -286,6 +303,23 @@ function safeAreaTop(): number {
   return cachedSafeTop;
 }
 
+/** Cor do texto da nota (lista do topo / reordenar). */
+function noteTextStyle(note: SetlistNote): React.CSSProperties {
+  return { '--note-text': (NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow).text } as React.CSSProperties;
+}
+
+/** "N músicas" contando só as músicas (notas não contam). */
+function songCountLabel(items: { note?: unknown }[]): string {
+  const n = items.filter((it) => !it.note).length;
+  return n === 1 ? '1 música' : `${n} músicas`;
+}
+
+/** Número de cada música na ordem do setlist (notas ficam sem número). */
+function songNumbers(items: { note?: unknown }[]): (number | null)[] {
+  let n = 0;
+  return items.map((it) => (it.note ? null : ++n));
+}
+
 /** Janela do duplo toque nas músicas do setlist. */
 const DOUBLE_TAP_MS = 350;
 
@@ -329,6 +363,11 @@ export default function Home({
     text: string;
     onSave: (next: string) => void;
   } | null>(null);
+  /** Nota do setlist em edição (id) e menu do "+" (música / nota). */
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  const notePersistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Toque longo na letra: onde pôr o cursor ao abrir a edição (música
    * aberta / música do setlist). */
   const [editCaret, setEditCaret] = useState<EditCaret | null>(null);
@@ -749,6 +788,7 @@ export default function Home({
     let best: number | null = null;
     let bestArea = 0;
     for (const [i, el] of setlistSongBlockRefs.current.entries()) {
+      if (openSetlist?.items[i]?.note) continue;
       const r = el.getBoundingClientRect();
       const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top);
       if (visible > bestArea) {
@@ -1536,7 +1576,7 @@ export default function Home({
       setSetlistSongCollapsed((prev) => ({ ...prev, [index]: true }));
       return;
     }
-    const allCollapsed = !!openSetlist?.items.every((_, i) => setlistSongCollapsed[i]);
+    const allCollapsed = !!openSetlist?.items.every((it, i) => it.note || setlistSongCollapsed[i]);
     // flushSync: a música já aberta quando a rolagem medir a posição.
     flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [index]: false })));
     if (allCollapsed) scrollToSetlistSong(index);
@@ -1551,9 +1591,18 @@ export default function Home({
     let pages: HTMLElement[][] = [];
     let title = '';
     if (showingSetlist) {
-      const blocks = Array.from(document.querySelectorAll<HTMLElement>('.setlist-song-block'));
       const heading = document.querySelector<HTMLElement>('.setlist-print-title');
-      pages = blocks.map((block, i) => (i === 0 && heading ? [heading, block] : [block]));
+      // Uma página por música; a nota vai junto (em cima) da música seguinte
+      // — ou da anterior, se for a última coisa do setlist.
+      let pending: HTMLElement[] = heading ? [heading] : [];
+      for (const el of document.querySelectorAll<HTMLElement>('.setlist-song-block, .setlist-note-block')) {
+        if (el.classList.contains('setlist-note-block')) pending.push(el);
+        else {
+          pages.push([...pending, el]);
+          pending = [];
+        }
+      }
+      if (pending.length && pages.length) pages[pages.length - 1].push(...pending);
       title = openSetlist.name;
     } else if (chordpro) {
       const song = document.querySelector<HTMLElement>('.print-area.print-only');
@@ -1578,8 +1627,10 @@ export default function Home({
     if (!openSetlist) return;
     const text = [
       openSetlist.name,
-      ...openSetlist.items.map(
-        (item) => `- ${item.song?.title || 'Música removida'} - ${item.preferredKey}`
+      ...openSetlist.items.map((item) =>
+        item.note
+          ? `  (${item.note.text.split('\n')[0] || 'nota'})`
+          : `- ${item.song?.title || 'Música removida'} - ${item.preferredKey}`
       ),
     ].join('\n');
     try {
@@ -1810,14 +1861,18 @@ export default function Home({
     window.getSelection()?.removeAllRanges();
     // Próxima música recolhida: expande antes de rolar (flushSync pra ela já
     // estar renderizada aberta quando a rolagem medir o conteúdo).
-    if (setlistSongCollapsed[index + 1]) {
-      flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [index + 1]: false })));
+    // Próxima *música* (pula as notas).
+    let next = index + 1;
+    while (openSetlist && next < openSetlist.items.length && openSetlist.items[next].note) next++;
+    if (!openSetlist || next >= openSetlist.items.length) return;
+    if (setlistSongCollapsed[next]) {
+      flushSync(() => setSetlistSongCollapsed((prev) => ({ ...prev, [next]: false })));
     }
     // Show com pad tocando: a próxima entra nos 3/4 de baixo e a música
     // atual (com a borda de tocando) fica no 1/4 de cima. O pad não troca:
     // só um toque na próxima posiciona ela no topo e toca o pad dela.
-    if (showOn && showSong) scrollToSetlistSongPeek(index + 1);
-    else scrollToSetlistSongStart(index + 1);
+    if (showOn && showSong) scrollToSetlistSongPeek(next);
+    else scrollToSetlistSongStart(next);
   }
 
   /** Rola até o começo da música `index` ficar a 1/4 da altura da tela. */
@@ -1886,7 +1941,7 @@ export default function Home({
   async function persistSetlistItems(
     id: string,
     name: string,
-    items: { songId: string; preferredKey: string }[]
+    items: { songId: string; preferredKey: string; note?: SetlistNote }[]
   ) {
     try {
       await fetch(`/api/setlists/${id}`, {
@@ -1894,13 +1949,96 @@ export default function Home({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
-          items: items.map((i) => ({ songId: i.songId, preferredKey: i.preferredKey })),
+          items: items.map((i) =>
+            i.note ? { note: i.note } : { songId: i.songId, preferredKey: i.preferredKey }
+          ),
         }),
       });
     } catch {
       // ignorado — melhor esforço
     }
   }
+
+  // ---- Notas entre as músicas ---------------------------------------------
+  /** Cria uma nota vazia na posição `at` e já abre a edição dela. */
+  function addNoteAt(at: number) {
+    if (!openSetlist) return;
+    const note: SetlistNote = {
+      id: crypto.randomUUID(),
+      text: '',
+      color: 'yellow',
+      size: 'm',
+    };
+    const items = [...openSetlist.items];
+    items.splice(Math.max(0, Math.min(at, items.length)), 0, {
+      songId: '',
+      preferredKey: '',
+      song: null,
+      note,
+    });
+    // Os estados por índice (recolhida, grau, ...) deslocam com a inserção.
+    const shift = <T,>(m: Record<number, T>) =>
+      Object.fromEntries(Object.entries(m).map(([k, v]) => [Number(k) >= at ? Number(k) + 1 : Number(k), v]));
+    setSetlistSongCollapsed((m) => shift(m));
+    setSetlistSongGrau((m) => shift(m));
+    setSetlistSongPercent((m) => shift(m));
+    setSetlistSongHideComments((m) => shift(m));
+    flushSync(() => {
+      setOpenSetlist({ ...openSetlist, items });
+      setEditingNoteId(note.id);
+      setAddMenuOpen(false);
+    });
+    persistSetlistItems(openSetlist.id, openSetlist.name, items);
+    const el = setlistSongBlockRefs.current.get(at);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /** Mudou o texto/cor/tamanho: aparece na hora e grava logo depois. */
+  function updateNote(note: SetlistNote) {
+    if (!openSetlist) return;
+    const items = openSetlist.items.map((it) => (it.note?.id === note.id ? { ...it, note } : it));
+    const updated = { ...openSetlist, items };
+    setOpenSetlist(updated);
+    if (notePersistTimer.current) clearTimeout(notePersistTimer.current);
+    notePersistTimer.current = setTimeout(
+      () => persistSetlistItems(updated.id, updated.name, items),
+      700
+    );
+  }
+
+  function removeNote(id: string) {
+    if (!openSetlist) return;
+    const index = openSetlist.items.findIndex((it) => it.note?.id === id);
+    if (index < 0) return;
+    if (notePersistTimer.current) clearTimeout(notePersistTimer.current);
+    setEditingNoteId(null);
+    removeSetlistItem(index);
+  }
+
+  /** Fechou a edição: nota vazia some; senão grava na hora. */
+  function closeNote(id: string) {
+    const item = openSetlist?.items.find((it) => it.note?.id === id);
+    if (item?.note && !item.note.text.trim()) {
+      removeNote(id);
+      return;
+    }
+    setEditingNoteId(null);
+    if (notePersistTimer.current && openSetlist) {
+      clearTimeout(notePersistTimer.current);
+      notePersistTimer.current = null;
+      persistSetlistItems(openSetlist.id, openSetlist.name, openSetlist.items);
+    }
+  }
+
+  // Menu do "+": fecha ao tocar fora.
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const close = (e: Event) => {
+      if (!addMenuRef.current?.contains(e.target as Node)) setAddMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [addMenuOpen]);
 
   function addSongToOpenSetlist(s: SavedSong) {
     if (!openSetlist) return;
@@ -3286,19 +3424,18 @@ export default function Home({
                       <span className="setlist-card-open">
                         <span className="result-title">
                           {c.name}{' '}
-                          <span className="badge">
-                            {c.items.length} {c.items.length === 1 ? 'música' : 'músicas'}
-                          </span>
+                          <span className="badge">{songCountLabel(c.items)}</span>
                         </span>
                       </span>
                     </div>
                     {expanded && (
                       <ul className="setlist-expanded-list setlist-card-list">
                         {c.items.map((item, i) => {
+                          if (item.note) return null;
                           const song = savedSongs?.find((s) => s.id === item.songId);
                           return (
                             <li key={i}>
-                              <span className="setlist-toc-num">{i + 1}</span>
+                              <span className="setlist-toc-num">{songNumbers(c.items)[i]}</span>
                               <span className="setlist-card-song">{song?.title || 'Música removida'}</span>
                               {renderTomSelect(item.preferredKey, song?.key, (k) =>
                                 updateSetlistListItemKey(c.id, i, k)
@@ -3433,14 +3570,12 @@ export default function Home({
                 </h2>
               )}
               <span className="setlist-hero-count">
-                {openSetlist.items.length === 1
-                  ? '1 música'
-                  : `${openSetlist.items.length} músicas`}
+                {songCountLabel(openSetlist.items)}
               </span>
             </div>
             {openSetlist.items.length > 0 &&
               (() => {
-                const allCollapsed = openSetlist.items.every((_, i) => setlistSongCollapsed[i]);
+                const allCollapsed = openSetlist.items.every((it, i) => it.note || setlistSongCollapsed[i]);
                 const label = allCollapsed ? 'Expandir todas' : 'Recolher todas';
                 return (
                   <button
@@ -3521,34 +3656,66 @@ export default function Home({
                 />
               </svg>
             </button>
-            <button
-              type="button"
-              className={addingToSetlist ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-              aria-label="Adicionar música"
-              aria-pressed={addingToSetlist}
-              title="Adicionar música"
-              onClick={() => {
-                setAddingToSetlist((v) => !v);
-                setReorderingSetlist(false);
-                setSetlistSongQuery('');
-                setSetlistSearchResults(null);
-                setSetlistPickerError(null);
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div className="menu-wrap setlist-add-wrap" ref={addMenuRef}>
+              <button
+                type="button"
+                className={addingToSetlist ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+                aria-label="Adicionar música ou nota"
+                aria-pressed={addingToSetlist}
+                title="Adicionar música ou nota"
+                aria-haspopup="true"
+                aria-expanded={addMenuOpen}
+                onClick={() => {
+                  // Busca aberta: o + fecha ela; senão abre o menu música/nota.
+                  if (addingToSetlist) {
+                    setAddingToSetlist(false);
+                    return;
+                  }
+                  setAddMenuOpen((v) => !v);
+                }}
               >
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              {addMenuOpen && (
+                <div className="menu-dropdown setlist-add-menu">
+                  <button
+                    type="button"
+                    className="menu-item-button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setAddingToSetlist(true);
+                      setReorderingSetlist(false);
+                      setSetlistSongQuery('');
+                      setSetlistSearchResults(null);
+                      setSetlistPickerError(null);
+                    }}
+                  >
+                    <span className="menu-icon" aria-hidden="true">♪</span>
+                    Adicionar música
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-item-button"
+                    onClick={() => addNoteAt(openSetlist.items.length)}
+                  >
+                    <span className="menu-icon" aria-hidden="true">✎</span>
+                    Adicionar nota (no fim)
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="view-action view-action-accent"
@@ -3769,7 +3936,8 @@ export default function Home({
                       <SortableTocRow
                         key={`${item.songId}::${i}`}
                         id={`${item.songId}::${i}`}
-                        number={i + 1}
+                        number={songNumbers(openSetlist.items)[i] ?? 0}
+                        note={item.note}
                         title={item.song?.title || 'Música removida'}
                         artist={item.song?.artist}
                         preferredKey={item.preferredKey}
@@ -3783,9 +3951,22 @@ export default function Home({
               </DndContext>
             ) : (
               <ul className="setlist-expanded-list setlist-toc setlist-hero-list">
-                {openSetlist.items.map((item, i) => (
+                {openSetlist.items.map((item, i) =>
+                  item.note ? (
+                    <li key={`note-${item.note.id}`} className="setlist-toc-note-row">
+                      <span className="setlist-toc-note-icon" aria-hidden="true">✎</span>
+                      <button
+                        type="button"
+                        className="setlist-toc-title-btn setlist-toc-note"
+                        style={noteTextStyle(item.note)}
+                        onClick={() => scrollToSetlistSong(i)}
+                      >
+                        {item.note.text.split('\n')[0] || 'Nota'}
+                      </button>
+                    </li>
+                  ) : (
                   <li key={`${item.songId}-${i}`}>
-                    <span className="setlist-toc-num">{i + 1}</span>
+                    <span className="setlist-toc-num">{songNumbers(openSetlist.items)[i]}</span>
                     <button
                       type="button"
                       className="setlist-toc-title-btn"
@@ -3800,7 +3981,8 @@ export default function Home({
                       updateSetlistItemKey(i, k)
                     )}
                   </li>
-                ))}
+                  )
+                )}
               </ul>
             ))}
 
@@ -3810,7 +3992,26 @@ export default function Home({
             {openSetlist.items.length === 0 ? (
               <p className="meta">Nenhuma música neste setlist ainda — toque em Adicionar.</p>
             ) : (
-              openSetlist.items.map((item, i) => (
+              openSetlist.items.map((item, i) =>
+                item.note ? (
+                  <div
+                    key={`note-${item.note.id}`}
+                    className="setlist-note-block"
+                    ref={(el) => {
+                      if (el) setlistSongBlockRefs.current.set(i, el);
+                      else setlistSongBlockRefs.current.delete(i);
+                    }}
+                  >
+                    <SetlistNoteBlock
+                      note={item.note}
+                      editing={editingNoteId === item.note.id}
+                      onStartEdit={() => flushSync(() => setEditingNoteId(item.note!.id))}
+                      onChange={updateNote}
+                      onClose={() => closeNote(item.note!.id)}
+                      onDelete={() => removeNote(item.note!.id)}
+                    />
+                  </div>
+                ) : (
                 <div
                   key={`${item.songId}-${i}`}
                   className={
@@ -3876,6 +4077,7 @@ export default function Home({
                         onToggle: () => toggleSetlistSongCollapsed(i),
                       }}
                       show={showProps(`s:${i}`, item.song.chordpro, item.preferredKey)}
+                      onAddNoteAfter={() => addNoteAt(i + 1)}
                       onLongPressEdit={(caret) => {
                         suppressSetlistClick.current = true;
                         setTimeout(() => (suppressSetlistClick.current = false), 600);
@@ -3906,7 +4108,8 @@ export default function Home({
                     </div>
                   )}
                 </div>
-              ))
+                )
+              )
             )}
           </div>
         </div>

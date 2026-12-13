@@ -3601,3 +3601,183 @@ button.show-pill-hint {
   background: rgba(79, 157, 255, 0.28);
   box-shadow: 0 0 0 3px rgba(79, 157, 255, 0.28);
 }
+
+/* ---- Nota entre as músicas do setlist ---------------------------------- */
+.setlist-note {
+  position: relative;
+  margin: 0 -1.25rem 1.5rem;
+  padding: 0.8rem 1.1rem 0.9rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--note-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--note-accent) 9%, transparent);
+  color: var(--note-text);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.setlist-note::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--note-accent);
+}
+
+.setlist-note-kicker {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  margin-bottom: 0.2rem;
+}
+
+.setlist-note-text {
+  margin: 0;
+  font-size: var(--note-size);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.setlist-note.press-armed-note {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--note-accent) 45%, transparent);
+}
+
+.setlist-note-editing {
+  background: var(--bg);
+  border-color: var(--border);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.setlist-note textarea.setlist-note-input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--note-text);
+  font-family: inherit;
+  font-size: var(--note-size);
+  font-weight: 600;
+  line-height: 1.35;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.setlist-note-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
+.note-color {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+
+.note-color.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.note-sizes {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.note-sizes button {
+  padding: 3px 9px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.note-sizes button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+.note-tool {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-tool-danger {
+  color: #ff8080;
+}
+
+@media (prefers-color-scheme: light) {
+  .setlist-note {
+    color: color-mix(in srgb, var(--note-accent) 70%, #000);
+  }
+
+  .setlist-note textarea.setlist-note-input {
+    color: color-mix(in srgb, var(--note-accent) 70%, #000);
+  }
+}
+
+/* Nota na lista de músicas do topo do setlist (sem número). */
+.setlist-toc-note {
+  color: var(--note-text, #ffd866);
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.setlist-toc-note-icon {
+  width: var(--hdr-num);
+  text-align: center;
+  flex: none;
+  opacity: 0.85;
+}
+
+/* "+" do setlist: menu Música / Nota. */
+.menu-wrap.setlist-add-wrap {
+  margin-left: 0;
+}
+
+.setlist-add-menu {
+  min-width: 230px;
+}
+
+.setlist-add-menu .menu-icon {
+  width: 14px;
+  text-align: center;
+}
+
+.setlist-note-block {
+  scroll-margin-top: 70px;
+}
