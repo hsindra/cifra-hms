@@ -332,6 +332,8 @@ export default function Home({
   const [showOn, setShowOn] = useState(false);
   /** Música cuja base está tocando: 'single' (música aberta) ou 's:<índice>'. */
   const [showSong, setShowSong] = useState<string | null>(null);
+  const showSongRef = useRef<string | null>(null);
+  showSongRef.current = showSong;
   /** Trecho com complemento tocando: linha da tag dentro da música. */
   const [showLive, setShowLive] = useState<{ song: string; line: number } | null>(null);
   const [padState, setPadState] = useState<PadEngineState | null>(null);
@@ -339,6 +341,8 @@ export default function Home({
   /** Tom da música cuja base está tocando (mostrado no botão do Show). */
   const [showKey, setShowKey] = useState<string | null>(null);
   const [showPillTop, setShowPillTop] = useState<number | undefined>(undefined);
+  /** Música logo abaixo da barra do Show (a que o play da barra toca). */
+  const [showTarget, setShowTarget] = useState<number | null>(null);
   const lastShowSongRef = useRef<{ ref: string; text: string; key: string } | null>(null);
   /** Nome do setlist de origem, mostrado no "Voltar para …". */
   const [returnToSetlistName, setReturnToSetlistName] = useState<string | null>(null);
@@ -698,6 +702,14 @@ export default function Home({
 
   const showPlaying = Boolean(padState?.base || padState?.comp);
   const showExpanded = showOn && !showPlaying && !padState?.loading;
+  // Música que o play da barra vai tocar: a de baixo da barra (setlist) ou
+  // a música aberta.
+  const showTargetItem = openSetlist && showTarget !== null ? openSetlist.items[showTarget] : null;
+  const showTargetInfo = showTargetItem?.song
+    ? { key: showTargetItem.preferredKey, hasPad: Boolean(parseSongPads(showTargetItem.song.chordpro).base) }
+    : chordpro && !openSetlist
+      ? { key: preferredKey, hasPad: Boolean(parseSongPads(chordpro).base) }
+      : null;
   const showAvailable = Boolean(
     (openSetlist && !creatingSetlist) || (chordpro && header && viewMode === 'view')
   );
@@ -715,16 +727,30 @@ export default function Home({
       void startShowSong('single', chordpro, preferredKey);
       return;
     }
-    if (lastShowSongRef.current) {
-      const last = lastShowSongRef.current;
-      void startShowSong(last.ref, last.text, last.key);
-      return;
+    // Setlist: toca a música que está logo abaixo da barra.
+    const target = showTarget ?? mostVisibleSetlistSong();
+    if (target !== null) startShowSetlistSong(target);
+  }
+
+  /** Bottom da barra do Show (onde o título da música deve ficar). */
+  function showBarBottom(): number {
+    return (showPillTop ?? safeAreaTop() + 10) + 40 + 10;
+  }
+
+  /** Música do setlist que ocupa mais espaço na tela (abaixo da barra). */
+  function mostVisibleSetlistSong(): number | null {
+    const top = showBarBottom();
+    let best: number | null = null;
+    let bestArea = 0;
+    for (const [i, el] of setlistSongBlockRefs.current.entries()) {
+      const r = el.getBoundingClientRect();
+      const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top);
+      if (visible > bestArea) {
+        bestArea = visible;
+        best = i;
+      }
     }
-    // Primeira música cujo card ocupa a parte de cima da tela.
-    const visible = [...setlistSongBlockRefs.current.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .find(([, el]) => el.getBoundingClientRect().bottom > window.innerHeight * 0.3);
-    if (visible) startShowSetlistSong(visible[0]);
+    return best;
   }
 
   function toggleShow() {
@@ -737,17 +763,7 @@ export default function Home({
     getPadEngine().unlock();
     setShowOn(true);
     void loadPadTimbres();
-    // Setlist: a música da tela vem pra logo abaixo da barra do Show.
-    if (openSetlist) {
-      const visible = [...setlistSongBlockRefs.current.entries()]
-        .sort((a, b) => a[0] - b[0])
-        .find(([, el]) => el.getBoundingClientRect().bottom > window.innerHeight * 0.3);
-      if (visible) {
-        const barBottom = safeAreaTop() + 10 + 40 + 10;
-        const top = window.scrollY + visible[1].getBoundingClientRect().top - barBottom;
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      }
-    }
+
     // Música aberta sozinha: já começa a base dela.
     if (chordpro && !openSetlist) void startShowSong('single', chordpro, preferredKey);
   }
@@ -2828,6 +2844,45 @@ export default function Home({
     };
   }, [showAvailable]);
 
+  // Barra do Show esticada (ligou o Show ou pausou): a música mais visível
+  // vem com o título logo abaixo da barra — é ela que o play da barra toca.
+  useEffect(() => {
+    if (!showExpanded || !openSetlist) return;
+    // Acabou de tocar numa música sem pad: a barra fala dela; senão (ligou o
+    // Show ou pausou), da mais visível.
+    const tapped = showSong?.startsWith('s:') ? Number(showSong.slice(2)) : null;
+    const target = tapped ?? mostVisibleSetlistSong();
+    setShowTarget(target);
+    if (target === null) return;
+    const el = setlistSongBlockRefs.current.get(target);
+    if (!el) return;
+    const top = window.scrollY + el.getBoundingClientRect().top - showBarBottom();
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showExpanded, openSetlist?.id]);
+
+  // Rolou a tela com a barra esticada: o play passa a valer pra música que
+  // ficou mais visível.
+  useEffect(() => {
+    if (!showExpanded || !openSetlist) return;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        // Durante a rolagem automática até a música tocada, não troca.
+        if (showSongRef.current?.startsWith('s:')) return;
+        setShowTarget(mostVisibleSetlistSong());
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showExpanded, openSetlist?.id]);
+
   const codeScreenOpen = Boolean(chordpro) && viewMode === 'code';
   useEffect(() => {
     if (!codeScreenOpen) return;
@@ -3985,17 +4040,30 @@ export default function Home({
                 )}
               </button>
               <span className="show-pill-key">{padState?.loading ? '…' : showKey || '♪'}</span>
-              <span className="show-pill-hint" aria-live="polite">
-                {padState?.loading
-                  ? 'Carregando o pad…'
-                  : padState?.error
-                    ? padState.error
-                    : showSong
-                      ? 'Esta música não tem pad — toque no ícone de pad dela'
-                      : lastShowSongRef.current
-                        ? 'Play para retomar, ou toque numa música'
-                        : 'Toque numa música para tocar o pad'}
-              </span>
+              <button
+                type="button"
+                className="show-pill-hint"
+                aria-live="polite"
+                onClick={handleShowPlayPause}
+              >
+                {padState?.loading ? (
+                  <b>Carregando o pad…</b>
+                ) : padState?.error ? (
+                  <b>{padState.error}</b>
+                ) : showTargetInfo && !showTargetInfo.hasPad ? (
+                  <>
+                    <b>Esta música não tem pad</b>
+                    <small>toque no ícone de pad dela pra escolher</small>
+                  </>
+                ) : showTargetInfo ? (
+                  <>
+                    <b>Tocar o pad em {showTargetInfo.key}</b>
+                    <small>ou toque em outra música</small>
+                  </>
+                ) : (
+                  <b>Toque numa música pra tocar o pad</b>
+                )}
+              </button>
               <button
                 type="button"
                 className={showVolumeOpen ? 'show-pill-more open' : 'show-pill-more'}

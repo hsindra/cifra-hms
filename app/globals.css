@@ -3412,3 +3412,38 @@ select.pad-file-key {
 .show-pill-key {
   flex: 1 1 auto;
 }
+
+/* Texto da barra esticada: é um botão (tocar = play no pad da música de
+   baixo), com a ação em destaque e a alternativa embaixo. */
+button.show-pill-hint {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  height: 100%;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-weight: 600;
+}
+
+.show-pill-hint b {
+  font-size: 0.86rem;
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.show-pill-hint small {
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.85;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
