@@ -455,7 +455,6 @@ export default function Home({
   const [setlistSearching, setSetlistSearching] = useState(false);
   const [setlistPickerError, setSetlistPickerError] = useState<string | null>(null);
   const [setlistAddingResult, setSetlistAddingResult] = useState<SongLookupResponse | null>(null);
-  const [setlistAddedKeys, setSetlistAddedKeys] = useState<Set<string>>(new Set());
   const [savingSetlist, setSavingSetlist] = useState(false);
   const [setlistFormError, setSetlistFormError] = useState<string | null>(null);
 
@@ -553,7 +552,6 @@ export default function Home({
     setSetlistSongQuery('');
     setSetlistSearchResults(null);
     setSetlistPickerError(null);
-    setSetlistAddedKeys(new Set());
   }
 
   // Best-effort, mesma política do tom preferencial: marca o acesso agora
@@ -1475,7 +1473,6 @@ export default function Home({
     setSetlistSearchResults(null);
     setSetlistPickerError(null);
     setSetlistFormError(null);
-    setSetlistAddedKeys(new Set());
   }
 
   function addDraftItem(s: SavedSong) {
@@ -2205,7 +2202,6 @@ export default function Home({
         loadSavedSongs();
       }
       onAdd(song);
-      setSetlistAddedKeys((prev) => new Set(prev).add(result.sourceUrl));
     } catch {
       setSetlistPickerError('Falha de rede ao salvar a música.');
     } finally {
@@ -2213,10 +2209,24 @@ export default function Home({
     }
   }
 
+  /** Músicas que já estão no setlist em que a busca vai adicionar. */
+  function setlistTargetSongs(): SavedSong[] {
+    if (creatingSetlist) return draftItems.map((it) => it.song);
+    return (openSetlist?.items ?? []).flatMap((it) => (it.song ? [it.song] : []));
+  }
+
+  /** O resultado da busca já está no setlist? Pela música salva (id) ou,
+   * quando houver, pelo link do Cifra Club — nunca por link vazio (músicas
+   * sem link apareciam todas como já adicionadas). */
+  function isResultInSetlist(r: { id?: string; sourceUrl?: string }): boolean {
+    return setlistTargetSongs().some(
+      (song) => (r.id && song.id === r.id) || (r.sourceUrl && song.sourceUrl === r.sourceUrl)
+    );
+  }
+
   function renderSetlistSongPicker(onAdd: (s: SavedSong) => void) {
     function selectTypeaheadMatch(s: SavedSong) {
       onAdd(s);
-      if (s.sourceUrl) setSetlistAddedKeys((prev) => new Set(prev).add(s.sourceUrl!));
       setSetlistSongQuery('');
     }
 
@@ -2302,7 +2312,7 @@ export default function Home({
           ) : (
             <ul className="pick-list">
               {setlistSearchResults.map((r, i) => {
-                const added = setlistAddedKeys.has(r.sourceUrl);
+                const added = isResultInSetlist(r);
                 const busy = setlistAddingResult === r;
                 const label = added
                   ? `${r.title} adicionada`
