@@ -396,6 +396,7 @@ export default function ChordProView({
   onLongPressEdit,
   onAddNoteAfter,
   onHmsKeyChange,
+  extraMenu,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -428,6 +429,8 @@ export default function ChordProView({
   onAddNoteAfter?: () => void;
   /** Combo "Tom HMS" no menu ⋯: o tom de referência da música pro grupo. */
   onHmsKeyChange?: (key: string | null) => void;
+  /** Mais itens no menu ⋯ (música aberta: o que ficava na engrenagem). */
+  extraMenu?: React.ReactNode;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -968,7 +971,7 @@ export default function ChordProView({
               </svg>
             </button>
           )}
-            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads || onAddNoteAfter || onHmsKeyChange) && (
+            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads || onAddNoteAfter || onHmsKeyChange || extraMenu) && (
               <span className="song-options" ref={optionsRef}>
                 <button
                   type="button"
@@ -985,7 +988,34 @@ export default function ChordProView({
                   </svg>
                 </button>
                 {optionsOpen && (
-                  <span className="menu-dropdown song-options-menu">
+                  <span
+                    className="menu-dropdown song-options-menu"
+                    onClick={(e) => {
+                      // Ação escolhida: fecha o menu (o "Salvar cópia" fica
+                      // aberto, porque mostra o campo do nome ali dentro).
+                      const item = (e.target as HTMLElement).closest('.menu-item-button');
+                      if (item && !item.hasAttribute('data-keep-open')) setOptionsOpen(false);
+                    }}
+                  >
+                    {onHmsKeyChange && (
+                      <label className="menu-toggle hms-key-row">
+                        Tom HMS
+                        <span className="tom-select tom-select-hms tom-select-sm">
+                          <select
+                            value={hmsKey ?? ''}
+                            onChange={(e) => onHmsKeyChange(e.target.value || null)}
+                            aria-label="Tom HMS"
+                          >
+                            <option value="">—</option>
+                            {(keySelect?.options ?? HMS_KEY_FALLBACK).map((k) => (
+                              <option key={k} value={k}>
+                                {k}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      </label>
+                    )}
                     {grauToggle && (
                       <label className="menu-toggle">
                         Grau
@@ -1012,25 +1042,7 @@ export default function ChordProView({
                         </span>
                       </label>
                     )}
-                    {onHmsKeyChange && (
-                      <label className="menu-toggle hms-key-row">
-                        Tom HMS
-                        <span className="tom-select tom-select-hms tom-select-sm">
-                          <select
-                            value={hmsKey ?? ''}
-                            onChange={(e) => onHmsKeyChange(e.target.value || null)}
-                            aria-label="Tom HMS"
-                          >
-                            <option value="">—</option>
-                            {(keySelect?.options ?? HMS_KEY_FALLBACK).map((k) => (
-                              <option key={k} value={k}>
-                                {k}
-                              </option>
-                            ))}
-                          </select>
-                        </span>
-                      </label>
-                    )}
+                    {extraMenu}
                     {onAddNoteAfter && (
                       <button
                         type="button"

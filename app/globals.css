@@ -3827,3 +3827,14 @@ button.show-pill-hint {
 .hms-key-row .tom-select select {
   width: 2.6rem;
 }
+
+/* Menu ⋯ da música: texto à esquerda (com ou sem ícone), chave/combo à
+   direita. */
+.song-options-menu .menu-toggle {
+  justify-content: flex-start;
+}
+
+.song-options-menu .menu-toggle .switch,
+.song-options-menu .hms-key-row .tom-select {
+  margin-left: auto;
+}

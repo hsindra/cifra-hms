@@ -2376,22 +2376,16 @@ export default function Home({
 
   // A "primeira tela" é a busca em branco, sem nada ainda buscado/aberto —
   // o menu de navegação fica escondido só nela.
-  /** Botões da música (visualização, editar letra, código e
-   * configurações) — ficam dentro do card da música, no canto direito do
-   * título, na mesma posição dos botões da capa do setlist. */
-  function renderSongActions() {
+  /** Itens do menu ⋯ da música aberta (o que ficava na engrenagem): grau,
+   * compasso, ajustes do código, pads, baixar, salvar cópia e apagar. */
+  function renderSongMenuItems() {
     return (
-      <div className="song-actions">
-        <button
-          type="button"
-          className={viewMode === 'view' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-          onClick={() => setViewMode('view')}
-          aria-label="Visualização"
-          title="Visualização"
-        >
+      <>
+        <label className="menu-toggle">
           <svg
-            width="16"
-            height="16"
+            className="menu-icon"
+            width="14"
+            height="14"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -2399,44 +2393,175 @@ export default function Home({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
+            <line x1="4" y1="9" x2="20" y2="9" />
+            <line x1="4" y1="15" x2="20" y2="15" />
+            <line x1="10" y1="3" x2="8" y2="21" />
+            <line x1="16" y1="3" x2="14" y2="21" />
           </svg>
+          Grau
+          <span className="switch">
+            <input
+              type="checkbox"
+              checked={showGrau}
+              onChange={(e) => setShowGrau(e.target.checked)}
+            />
+            <span className="switch-track" />
+          </span>
+        </label>
+        <label className="menu-toggle">
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+          Compasso
+          <span className="switch">
+            <input
+              type="checkbox"
+              checked={showBeatMark}
+              onChange={(e) => setShowBeatMark(e.target.checked)}
+            />
+            <span className="switch-track" />
+          </span>
+        </label>
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() => {
+            handleMoveChordsToSyllableStart();
+            setMenuOpen(false);
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5" />
+            <polyline points="11 6 5 12 11 18" />
+          </svg>
+          Acordes no início da sílaba
         </button>
         <button
           type="button"
-          className={viewMode === 'edit' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-          onClick={() => setViewMode('edit')}
-          aria-label="Editar letra"
-          title="Editar letra"
+          className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            if (!chordpro) return;
+            // Mesma regra do menu do setlist: duas primeiras palavras
+            // de cada parte em caixa alta. "Desfazer" (código) volta.
+            const next = uppercaseSectionStarts(chordpro);
+            if (next !== chordpro) updateChordpro(next);
+          }}
         >
-          {PENCIL_ICON}
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 20 9 4l5 16" />
+            <path d="M5.5 15h7" />
+            <path d="M15 20V10h3.5a2.5 2.5 0 0 1 0 5H15h4a2.5 2.5 0 0 1 0 5h-4" />
+          </svg>
+          Caixa alta nas partes
         </button>
         <button
           type="button"
-          className={viewMode === 'code' ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
-          onClick={openCodeEditor}
-          aria-label="Código ChordPro"
-          title="Código ChordPro"
+          className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            if (chordpro) {
+              openPadSheet(header?.title || 'Música', chordpro, (next) => updateChordpro(next));
+            }
+          }}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294l4-13zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0zm6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0z" />
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 12h3l3-8 4 16 3-8h5" />
           </svg>
+          Pads da música (Show)…
         </button>
-        <div className="menu-wrap song-actions-menu" ref={menuRef}>
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() => {
+            handleDownload();
+            setMenuOpen(false);
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3v12" />
+            <polyline points="7 10 12 15 17 10" />
+            <path d="M5 21h14" />
+          </svg>
+          Baixar .cho
+        </button>
+        {showSaveCopy ? (
+          <div className="save-copy-form">
+            <input
+              type="text"
+              value={copyTitle}
+              onChange={(e) => setCopyTitle(e.target.value)}
+              autoFocus
+            />
+            <button type="button" onClick={handleSaveCopy} disabled={copySaving}>
+              {copySaving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
-            className="view-action view-action-accent"
-            aria-label="Configurações"
-            title="Configurações"
-            aria-haspopup="true"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
+            className="menu-item-button"
+            data-keep-open=""
+            onClick={() => {
+              setCopyTitle(`${header?.title || 'Sem título'}_copy`);
+              setShowSaveCopy(true);
+            }}
           >
             <svg
-              width="16"
-              height="16"
+              className="menu-icon"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -2444,239 +2569,42 @@ export default function Home({
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
             </svg>
+            Salvar cópia
           </button>
-
-          {menuOpen && (
-            <div className="menu-dropdown">
-              <label className="menu-toggle">
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="4" y1="9" x2="20" y2="9" />
-                  <line x1="4" y1="15" x2="20" y2="15" />
-                  <line x1="10" y1="3" x2="8" y2="21" />
-                  <line x1="16" y1="3" x2="14" y2="21" />
-                </svg>
-                Grau
-                <span className="switch">
-                  <input
-                    type="checkbox"
-                    checked={showGrau}
-                    onChange={(e) => setShowGrau(e.target.checked)}
-                  />
-                  <span className="switch-track" />
-                </span>
-              </label>
-              <label className="menu-toggle">
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <polyline points="12 7 12 12 15 14" />
-                </svg>
-                Compasso
-                <span className="switch">
-                  <input
-                    type="checkbox"
-                    checked={showBeatMark}
-                    onChange={(e) => setShowBeatMark(e.target.checked)}
-                  />
-                  <span className="switch-track" />
-                </span>
-              </label>
-              <button
-                type="button"
-                className="menu-item-button"
-                onClick={() => {
-                  handleMoveChordsToSyllableStart();
-                  setMenuOpen(false);
-                }}
-              >
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M19 12H5" />
-                  <polyline points="11 6 5 12 11 18" />
-                </svg>
-                Acordes no início da sílaba
-              </button>
-              <button
-                type="button"
-                className="menu-item-button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (!chordpro) return;
-                  // Mesma regra do menu do setlist: duas primeiras palavras
-                  // de cada parte em caixa alta. "Desfazer" (código) volta.
-                  const next = uppercaseSectionStarts(chordpro);
-                  if (next !== chordpro) updateChordpro(next);
-                }}
-              >
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 20 9 4l5 16" />
-                  <path d="M5.5 15h7" />
-                  <path d="M15 20V10h3.5a2.5 2.5 0 0 1 0 5H15h4a2.5 2.5 0 0 1 0 5h-4" />
-                </svg>
-                Caixa alta nas partes
-              </button>
-              <button
-                type="button"
-                className="menu-item-button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (chordpro) {
-                    openPadSheet(header?.title || 'Música', chordpro, (next) => updateChordpro(next));
-                  }
-                }}
-              >
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M3 12h3l3-8 4 16 3-8h5" />
-                </svg>
-                Pads da música (Show)…
-              </button>
-              <button
-                type="button"
-                className="menu-item-button"
-                onClick={() => {
-                  handleDownload();
-                  setMenuOpen(false);
-                }}
-              >
-                <svg
-                  className="menu-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 3v12" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <path d="M5 21h14" />
-                </svg>
-                Baixar .cho
-              </button>
-              {showSaveCopy ? (
-                <div className="save-copy-form">
-                  <input
-                    type="text"
-                    value={copyTitle}
-                    onChange={(e) => setCopyTitle(e.target.value)}
-                    autoFocus
-                  />
-                  <button type="button" onClick={handleSaveCopy} disabled={copySaving}>
-                    {copySaving ? 'Salvando…' : 'Salvar'}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="menu-item-button"
-                  onClick={() => {
-                    setCopyTitle(`${header?.title || 'Sem título'}_copy`);
-                    setShowSaveCopy(true);
-                  }}
-                >
-                  <svg
-                    className="menu-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="9" y="9" width="11" height="11" rx="2" />
-                    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-                  </svg>
-                  Salvar cópia
-                </button>
-              )}
-              {viewerMeta.id && (
-                <button
-                  type="button"
-                  className="menu-item-button danger"
-                  onClick={() => {
-                    handleDeleteSaved(viewerMeta.id!);
-                    setMenuOpen(false);
-                  }}
-                >
-                  <svg
-                    className="menu-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  </svg>
-                  Apagar
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+        )}
+        {viewerMeta.id && (
+          <button
+            type="button"
+            className="menu-item-button danger"
+            onClick={() => {
+              handleDeleteSaved(viewerMeta.id!);
+              setMenuOpen(false);
+            }}
+          >
+            <svg
+              className="menu-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+            Apagar
+          </button>
+        )}
+      </>
     );
   }
 
@@ -4220,7 +4148,6 @@ export default function Home({
             viewKey={showGrau ? 'graus' : preferredKey}
             onChange={(next) => updateChordpro(next)}
             onDone={() => setViewMode('view')}
-            headerActions={renderSongActions()}
             initialCaret={editCaret}
           />
         ) : (
@@ -4246,7 +4173,9 @@ export default function Home({
                 onChange: handlePreferredKeyChange,
               }}
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
-              headerActions={renderSongActions()}
+              onEditText={() => setViewMode('edit')}
+              onEditCode={openCodeEditor}
+              extraMenu={renderSongMenuItems()}
               show={showProps('single', chordpro, preferredKey)}
               onHmsKeyChange={(k) => updateChordpro(setHmsKey(chordpro, k))}
               onLongPressEdit={(caret) =>
