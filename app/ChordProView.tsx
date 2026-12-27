@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
+  getHmsKey,
   getLeadingComment,
   normalizeMusicLink,
   setLeadingComment,
@@ -84,6 +85,8 @@ function hiddenLines(lines: BodyLine[], collapsed: Set<number>): boolean[] {
 }
 
 const LONG_PRESS_EDIT_MS = 450;
+
+const HMS_KEY_FALLBACK = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /** Onde o cursor deve ficar ao abrir a edição: o trecho de letra (como no
  * código, entre acordes), qual ocorrência dele na música e a posição. */
@@ -392,6 +395,7 @@ export default function ChordProView({
   commentButton,
   onLongPressEdit,
   onAddNoteAfter,
+  onHmsKeyChange,
 }: {
   text: string;
   viewKey: ViewKey;
@@ -422,6 +426,8 @@ export default function ChordProView({
   onLongPressEdit?: (caret: EditCaret) => void;
   /** Item "Adicionar nota depois desta música" no menu ⋯ (setlist). */
   onAddNoteAfter?: () => void;
+  /** Combo "Tom HMS" no menu ⋯: o tom de referência da música pro grupo. */
+  onHmsKeyChange?: (key: string | null) => void;
   sourceUrl?: string;
   showBeatMark?: boolean;
   /** false na visualização de setlist, pra manter cada card enxuto — a
@@ -726,13 +732,20 @@ export default function ChordProView({
 
   // Combo do tom e ícone do link da música: aparecem na barra de ações da
   // música aberta e também na recolhida (ver songCollapse).
+  // Tom HMS da música: marca a opção no combo e, quando é o tom escolhido,
+  // o combo fica no azul escuro (o mesmo do Refrão).
+  const hmsKey = getHmsKey(text);
+  const sameKey = (a: string | null | undefined, b: string | null | undefined) =>
+    Boolean(a && b && a.replace(/\s.*$/, '') === b.replace(/\s.*$/, ''));
+  const tomIsHms = sameKey(hmsKey, preferredKey);
   const tomControl = keySelect ? (
-    <label className="tom-select">
+    <label className={tomIsHms ? 'tom-select tom-select-hms' : 'tom-select'}>
       <span className="tom-select-label">Tom</span>
       <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
         {keySelect.options.map((k) => {
           const isOriginal = k === keySelect.originalKey;
           const isPreferred = k === preferredKey;
+          const isHms = sameKey(k, hmsKey);
           return (
             <option
               key={k}
@@ -743,14 +756,24 @@ export default function ChordProView({
               }}
             >
               {k}
-              {isOriginal && !isPreferred ? ' (original)' : ''}
+              {/* Rótulos só na lista aberta: no combo fechado não cabem (o
+                  tom HMS escolhido já aparece pelo azul escuro). */}
+              {isPreferred
+                ? ''
+                : isOriginal && isHms
+                  ? ' (original, HMS)'
+                  : isOriginal
+                    ? ' (original)'
+                    : isHms
+                      ? ' (HMS)'
+                      : ''}
             </option>
           );
         })}
       </select>
     </label>
   ) : (
-    <span className="tom-select">
+    <span className={tomIsHms ? 'tom-select tom-select-hms' : 'tom-select'}>
       <span className="tom-select-label">Tom</span>
       <strong>{preferredKey}</strong>
     </span>
@@ -945,7 +968,7 @@ export default function ChordProView({
               </svg>
             </button>
           )}
-            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads || onAddNoteAfter) && (
+            {(grauToggle || percentToggle || hideCommentsToggle || onConfigurePads || onAddNoteAfter || onHmsKeyChange) && (
               <span className="song-options" ref={optionsRef}>
                 <button
                   type="button"
@@ -986,6 +1009,25 @@ export default function ChordProView({
                             onChange={(e) => hideCommentsToggle.onChange(e.target.checked)}
                           />
                           <span className="switch-track" />
+                        </span>
+                      </label>
+                    )}
+                    {onHmsKeyChange && (
+                      <label className="menu-toggle hms-key-row">
+                        Tom HMS
+                        <span className="tom-select tom-select-hms tom-select-sm">
+                          <select
+                            value={hmsKey ?? ''}
+                            onChange={(e) => onHmsKeyChange(e.target.value || null)}
+                            aria-label="Tom HMS"
+                          >
+                            <option value="">—</option>
+                            {(keySelect?.options ?? HMS_KEY_FALLBACK).map((k) => (
+                              <option key={k} value={k}>
+                                {k}
+                              </option>
+                            ))}
+                          </select>
                         </span>
                       </label>
                     )}

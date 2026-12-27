@@ -547,3 +547,15 @@ test('setLeadingComment troca, cria e apaga', () => {
     '{title: X}\n{key: E}\n\n{Verso}\n[1]Dos montes\n<meio>\n[4]la'
   );
 });
+
+import { getHmsKey, setHmsKey } from './chordpro.ts';
+
+test('tom HMS: lê, grava, troca e apaga', () => {
+  const t = '{title: X}\n{key: E}\n\n{Verso}\n[1]la';
+  assert.equal(getHmsKey(t), null);
+  const a = setHmsKey(t, 'G');
+  assert.equal(a, '{title: X}\n{key: E}\n{tom_hms: G}\n\n{Verso}\n[1]la');
+  assert.equal(getHmsKey(a), 'G');
+  assert.equal(getHmsKey(setHmsKey(a, 'A')), 'A');
+  assert.equal(setHmsKey(a, null), t);
+});

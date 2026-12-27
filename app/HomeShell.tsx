@@ -26,6 +26,7 @@ import {
   parseChordProHeader,
   setMusicLink,
   uppercaseSectionStarts,
+  setHmsKey,
 } from '@/lib/chordpro';
 
 const UNDO_MAX_STEPS = 100;
@@ -4107,6 +4108,9 @@ export default function Home({
                       }}
                       show={showProps(`s:${i}`, item.song.chordpro, item.preferredKey)}
                       onAddNoteAfter={() => addNoteAt(i + 1)}
+                      onHmsKeyChange={(k) =>
+                        saveSetlistSongText(item.song!, setHmsKey(item.song!.chordpro, k))
+                      }
                       onLongPressEdit={(caret) => {
                         suppressSetlistClick.current = true;
                         setTimeout(() => (suppressSetlistClick.current = false), 600);
@@ -4244,6 +4248,7 @@ export default function Home({
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
               headerActions={renderSongActions()}
               show={showProps('single', chordpro, preferredKey)}
+              onHmsKeyChange={(k) => updateChordpro(setHmsKey(chordpro, k))}
               onLongPressEdit={(caret) =>
                 flushSync(() => {
                   setEditCaret(caret);

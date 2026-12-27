@@ -817,3 +817,28 @@ export function setLeadingComment(chordpro: string, comment: string): string {
   if (text) lines.splice(at, 0, `<${text}>`, '');
   return lines.join('\n');
 }
+
+// ---- Tom HMS -----------------------------------------------------------
+// Tom de referência da música pro grupo ("HMS"), escolhido no ⋯ da música.
+// Fica no próprio ChordPro como {tom_hms: G}.
+
+const HMS_LINE = /^\s*\{tom_hms:\s*(.*?)\s*\}\s*$/i;
+
+export function getHmsKey(chordpro: string): string | null {
+  for (const line of chordpro.split('\n')) {
+    const m = line.match(HMS_LINE);
+    if (m && m[1]) return m[1];
+  }
+  return null;
+}
+
+/** Grava (ou apaga, com null) o tom HMS, junto das diretivas do topo. */
+export function setHmsKey(chordpro: string, key: string | null): string {
+  const lines = chordpro.split('\n').filter((l) => !HMS_LINE.test(l));
+  if (key) {
+    let at = 0;
+    while (at < lines.length && DIRECTIVE_LINE.test(lines[at])) at++;
+    lines.splice(at, 0, `{tom_hms: ${key}}`);
+  }
+  return lines.join('\n');
+}

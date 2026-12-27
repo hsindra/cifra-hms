@@ -3812,3 +3812,18 @@ button.show-pill-hint {
   align-items: center;
   justify-content: center;
 }
+
+/* Tom HMS: combo do tom no azul escuro do Refrão quando o tom escolhido é o
+   tom HMS da música; o combo "Tom HMS" do menu ⋯ usa a mesma cor. */
+.tom-select.tom-select-hms {
+  background: #1e4f9c;
+  box-shadow: inset 0 0 0 1px #2f6fd0;
+}
+
+.hms-key-row {
+  gap: 0.75rem;
+}
+
+.hms-key-row .tom-select select {
+  width: 2.6rem;
+}
