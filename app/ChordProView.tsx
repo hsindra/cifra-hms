@@ -975,7 +975,7 @@ export default function ChordProView({
               <span className="song-options" ref={optionsRef}>
                 <button
                   type="button"
-                  className="view-action"
+                  className="view-action view-action-accent"
                   aria-label="Mais opções"
                   title="Mais opções"
                   aria-expanded={optionsOpen}
