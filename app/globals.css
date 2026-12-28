@@ -3916,3 +3916,9 @@ button.show-pill-hint {
   background: rgba(79, 157, 255, 0.18);
   box-shadow: 0 0 0 2px rgba(79, 157, 255, 0.18);
 }
+
+/* Larguras calculadas em fitAlignedLine (o flex-basis inline é só o
+   ponto de partida antes do cálculo). */
+.aligned-measure {
+  flex-shrink: 0;
+}

@@ -12,6 +12,7 @@ import {
 import {
   capsMask,
   collapseSpaces,
+  fitAlignedLine,
   groupMeasures,
   renderAnnotated,
   tagClassName,
@@ -146,10 +147,7 @@ export default function ChordProEditView({
     const root = rootRef.current;
     if (!root) return;
     const fit = () => {
-      for (const el of root.querySelectorAll<HTMLElement>('.aligned-line')) {
-        el.classList.remove('aligned-wrap');
-        if (el.scrollWidth > el.clientWidth + 1) el.classList.add('aligned-wrap');
-      }
+      for (const el of root.querySelectorAll<HTMLElement>('.aligned-line')) fitAlignedLine(el);
     };
     fit();
     window.addEventListener('resize', fit);
@@ -399,6 +397,7 @@ export default function ChordProEditView({
                   <div
                     key={k}
                     className="aligned-measure"
+                    data-pos={pos[k]}
                     style={{ flexBasis: `${((pos[k + 1] ?? 1) - pos[k]) * 100}%` }}
                   >
                     {g.units.map((unit) => renderUnit(unit, u++))}

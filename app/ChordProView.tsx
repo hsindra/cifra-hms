@@ -141,6 +141,36 @@ export function collapseSpaces(
   return { text: out, mask: m };
 }
 
+/** Posiciona os compassos de uma linha alinhada: cada um começa na sua
+ * coluna (data-pos) ou, se o anterior for comprido demais, logo depois dele
+ * — sem empurrar os seguintes, que voltam pra própria coluna. A sobra vira
+ * largura do compasso anterior (o pedaço de palavra antes do acorde, "le" de
+ * "le[6m7]vanto", fica encostado na divisa). Se a linha não couber, quebra. */
+export function fitAlignedLine(line: HTMLElement) {
+  const measures = [...line.querySelectorAll<HTMLElement>(':scope > .aligned-measure')];
+  line.classList.remove('aligned-wrap');
+  for (const m of measures) {
+    m.style.flexBasis = 'auto';
+    m.style.width = '';
+  }
+  const total = line.clientWidth;
+  const natural = measures.map((m) => m.getBoundingClientRect().width);
+  let cursor = 0;
+  const widths = natural.slice();
+  measures.forEach((m, k) => {
+    const start = Math.max(cursor, Number(m.dataset.pos ?? 0) * total);
+    if (k > 0) widths[k - 1] += start - cursor;
+    cursor = start + natural[k];
+  });
+  if (cursor > total + 1) {
+    line.classList.add('aligned-wrap');
+    return;
+  }
+  measures.forEach((m, k) => {
+    m.style.width = `${widths[k]}px`;
+  });
+}
+
 const LONG_PRESS_EDIT_MS = 450;
 
 const HMS_KEY_FALLBACK = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -671,10 +701,7 @@ export default function ChordProView({
     const root = viewRootRef.current;
     if (!root || alignedOrds.size === 0) return;
     const fit = () => {
-      for (const el of root.querySelectorAll<HTMLElement>('.aligned-line')) {
-        el.classList.remove('aligned-wrap');
-        if (el.scrollWidth > el.clientWidth + 1) el.classList.add('aligned-wrap');
-      }
+      for (const el of root.querySelectorAll<HTMLElement>('.aligned-line')) fitAlignedLine(el);
     };
     fit();
     window.addEventListener('resize', fit);
@@ -1356,6 +1383,7 @@ export default function ChordProView({
                   <div
                     key={k}
                     className="aligned-measure"
+                    data-pos={pos[k]}
                     style={{ flexBasis: `${((pos[k + 1] ?? 1) - pos[k]) * 100}%` }}
                   >
                     {g.units.map((unit) => renderUnit(unit, u++))}
