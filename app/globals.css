@@ -3894,3 +3894,13 @@ button.show-pill-hint {
   border-color: var(--accent);
   color: #fff;
 }
+
+/* Pedaço da palavra antes do acorde do próximo compasso ("gos" de
+   "gos[1]to"): vai pro fim da coluna, encostado na divisa. */
+.aligned-measure .aligned-tail {
+  margin-left: auto;
+}
+
+.aligned-wrap .aligned-measure .aligned-tail {
+  margin-left: 0;
+}

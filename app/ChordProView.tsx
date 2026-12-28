@@ -1235,8 +1235,8 @@ export default function ChordProView({
             line.chunks.map((c) => (c.kind === 'tag' ? ' ' : c.lyric)).join('')
           );
           const units = toWordUnits(line.chunks);
-          const renderUnit = (unit: WordPiece[], u: number) => (
-            <span className="chunk-word" key={u}>
+          const renderUnit = (unit: WordPiece[], u: number, extraClass = '') => (
+            <span className={`chunk-word${extraClass}`} key={u}>
               {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) =>
                 chunk.kind === 'tag' ? (
                   <span className="chunk" key={k}>
@@ -1283,23 +1283,27 @@ export default function ChordProView({
             alignedOrds.has(sectionOrd[i]) &&
             line.chunks.some((c) => c.kind === 'chord' && c.chord !== null)
           ) {
-            const groups: WordPiece[][][] = [];
-            let current: WordPiece[][] = [];
+            // Cada compasso começa na CIFRA: acorde no meio da palavra
+            // ("gos[1]to") deixa o pedaço de antes ("gos") no fim do compasso
+            // anterior, encostado na divisa — a palavra continua inteira.
+            type Measure = { units: WordPiece[][]; tail?: WordPiece[] };
+            const groups: Measure[] = [];
+            let current: Measure = { units: [] };
             let hasChord = false;
             for (const unit of units) {
-              // A palavra que tem acorde (no começo ou no meio, "es[4]tou")
-              // abre o compasso.
-              const startsMeasure = unit.some(
+              const at = unit.findIndex(
                 (pc) => pc.first && pc.chunk.kind === 'chord' && pc.chunk.chord !== null
               );
-              if (startsMeasure && hasChord) {
-                groups.push(current);
-                current = [];
+              if (at === -1 || !hasChord) {
+                if (at !== -1) hasChord = true;
+                current.units.push(unit);
+                continue;
               }
-              if (startsMeasure) hasChord = true;
-              current.push(unit);
+              if (at > 0) current.tail = unit.slice(0, at);
+              groups.push(current);
+              current = { units: [at > 0 ? unit.slice(at) : unit] };
             }
-            if (current.length) groups.push(current);
+            if (current.units.length) groups.push(current);
             const pos = alignedPositions(groups.length);
             let u = 0;
             return (
@@ -1310,7 +1314,8 @@ export default function ChordProView({
                     className="aligned-measure"
                     style={{ flexBasis: `${((pos[k + 1] ?? 1) - pos[k]) * 100}%` }}
                   >
-                    {g.map((unit) => renderUnit(unit, u++))}
+                    {g.units.map((unit) => renderUnit(unit, u++))}
+                    {g.tail && renderUnit(g.tail, u++, ' aligned-tail')}
                   </div>
                 ))}
               </div>
