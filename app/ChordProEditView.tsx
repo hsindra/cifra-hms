@@ -330,7 +330,9 @@ export default function ChordProEditView({
                 }
                 const seg = segOf.get(chunk) ?? -1;
                 const mask = lineCaps.slice(offset, offset + lyric.length);
-                const shown = alignedLine ? collapseSpaces(lyric, mask) : { text: lyric, mask };
+                const shown = alignedLine
+                  ? collapseSpaces(lyric, mask, first && chunk.chord !== null)
+                  : { text: lyric, mask };
                 return (
                   <span className="chunk" key={k}>
                     <span

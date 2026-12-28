@@ -115,11 +115,26 @@ export function groupMeasures(units: WordPiece[][]): Measure[] {
 /** Trecho alinhado: vários espaços seguidos aparecem como um só (o texto
  * não muda — desligar o alinhamento volta a mostrar como estava). Leva junto
  * a máscara de caixa alta, letra a letra. */
-export function collapseSpaces(text: string, mask: boolean[]): { text: string; mask: boolean[] } {
+export function collapseSpaces(
+  text: string,
+  mask: boolean[],
+  /** Começo do compasso (logo depois do acorde): os espaços iniciais são a
+   * marca do compasso ("_ _" + o espaço até a palavra) — mantém até 3. */
+  measureStart = false
+): { text: string; mask: boolean[] } {
   let out = '';
   const m: boolean[] = [];
-  for (let k = 0; k < text.length; k++) {
-    if (text[k] === ' ' && out.endsWith(' ')) continue;
+  let k = 0;
+  if (measureStart) {
+    while (k < text.length && text[k] === ' ' && k < 3) {
+      out += ' ';
+      m.push(mask[k] ?? false);
+      k++;
+    }
+    while (k < text.length && text[k] === ' ') k++;
+  }
+  for (; k < text.length; k++) {
+    if (text[k] === ' ' && out.endsWith(' ') && (!measureStart || out.trim() !== '')) continue;
     out += text[k];
     m.push(mask[k] ?? false);
   }
@@ -1306,7 +1321,9 @@ export default function ChordProView({
                       {lyric
                         ? (() => {
                             const mask = lineCaps.slice(offset, offset + lyric.length);
-                            const shown = alignedLine ? collapseSpaces(lyric, mask) : { text: lyric, mask };
+                            const shown = alignedLine
+                              ? collapseSpaces(lyric, mask, first && chunk.chord !== null)
+                              : { text: lyric, mask };
                             return renderAnnotated(
                               shown.text,
                               first &&
