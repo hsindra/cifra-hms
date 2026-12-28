@@ -56,7 +56,7 @@ export type ViewKey = 'graus' | string;
  * das demais), caso voltem a ter destaque. A checagem de
  * "pré-refrão" precisa vir antes da de "refrão" pura, já que o rótulo
  * contém a palavra "refrão" dentro dele. */
-function tagClassName(label: string): string {
+export function tagClassName(label: string): string {
   if (/pr[eé]\s*-?\s*refr[aã]o/i.test(label)) return 'chunk-tag chunk-tag-prechorus';
   if (/refr[aã]o/i.test(label)) return 'chunk-tag chunk-tag-chorus';
   if (/ponte/i.test(label)) return 'chunk-tag chunk-tag-bridge';
@@ -65,7 +65,7 @@ function tagClassName(label: string): string {
 
 type BodyLine = ReturnType<typeof parseChordProBody>[number];
 
-function hasTagChunk(line: BodyLine): boolean {
+export function hasTagChunk(line: BodyLine): boolean {
   return line.type === 'chords' && line.chunks.some((c) => c.kind === 'tag');
 }
 
@@ -84,6 +84,32 @@ function hiddenLines(lines: BodyLine[], collapsed: Set<number>): boolean[] {
     for (let k = start + 1; k <= last; k++) hidden[k] = true;
   }
   return hidden;
+}
+
+/** Trecho alinhado: separa as palavras da linha em compassos. Cada compasso
+ * começa na cifra — acorde no meio da palavra ("gos[1]to") deixa o pedaço
+ * de antes ("gos") como `tail` do compasso anterior (vai pro fim da coluna,
+ * encostado na divisa); a palavra continua inteira. */
+export type Measure = { units: WordPiece[][]; tail?: WordPiece[] };
+export function groupMeasures(units: WordPiece[][]): Measure[] {
+  const groups: Measure[] = [];
+  let current: Measure = { units: [] };
+  let hasChord = false;
+  for (const unit of units) {
+    const at = unit.findIndex(
+      (pc) => pc.first && pc.chunk.kind === 'chord' && pc.chunk.chord !== null
+    );
+    if (at === -1 || !hasChord) {
+      if (at !== -1) hasChord = true;
+      current.units.push(unit);
+      continue;
+    }
+    if (at > 0) current.tail = unit.slice(0, at);
+    groups.push(current);
+    current = { units: [at > 0 ? unit.slice(at) : unit] };
+  }
+  if (current.units.length) groups.push(current);
+  return groups;
 }
 
 const LONG_PRESS_EDIT_MS = 450;
@@ -178,7 +204,7 @@ function splitAnnotations(str: string): AnnotationSegment[] {
  * letters of the leading plain segment as the chord's beat mark — skipped
  * when the text starts with an annotation, since there's no syllable there
  * to mark. */
-interface WordPiece {
+export interface WordPiece {
   chunk: ChordProChunk;
   index: number;
   /** The slice of the chunk's lyric in this piece. */
@@ -200,7 +226,7 @@ interface WordPiece {
 /** Quantas letras da letra cabem na largura de uma letra do acorde. */
 const CHORD_CHAR_WIDTH = 1.4;
 
-function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
+export function toWordUnits(chunks: ChordProChunk[]): WordPiece[][] {
   const units: WordPiece[][] = [];
   let current: WordPiece[] = [];
   let offset = 0;
@@ -257,7 +283,7 @@ function isAllCaps(word: string): boolean {
  * palavra maiúscula ("A TUA", "É O"), pra um "A" ou "É" de começo de frase
  * não ficar amarelo à toa. Calculado na linha inteira (ver chords-line), já que a tela desenha
  * cada palavra separada. */
-function capsMask(text: string): boolean[] {
+export function capsMask(text: string): boolean[] {
   const mask: boolean[] = new Array(text.length).fill(false);
   const words = [...text.matchAll(LYRIC_TOKEN)].filter((m) => !m[1]);
   const caps = (m: RegExpMatchArray | undefined) => !!m && isAllCaps(m[0]);
@@ -325,7 +351,7 @@ function renderLyricText(
   );
 }
 
-function renderAnnotated(
+export function renderAnnotated(
   str: string,
   highlightFirstTwo: boolean,
   mask: boolean[] = capsMask(str)
@@ -1286,24 +1312,7 @@ export default function ChordProView({
             // Cada compasso começa na CIFRA: acorde no meio da palavra
             // ("gos[1]to") deixa o pedaço de antes ("gos") no fim do compasso
             // anterior, encostado na divisa — a palavra continua inteira.
-            type Measure = { units: WordPiece[][]; tail?: WordPiece[] };
-            const groups: Measure[] = [];
-            let current: Measure = { units: [] };
-            let hasChord = false;
-            for (const unit of units) {
-              const at = unit.findIndex(
-                (pc) => pc.first && pc.chunk.kind === 'chord' && pc.chunk.chord !== null
-              );
-              if (at === -1 || !hasChord) {
-                if (at !== -1) hasChord = true;
-                current.units.push(unit);
-                continue;
-              }
-              if (at > 0) current.tail = unit.slice(0, at);
-              groups.push(current);
-              current = { units: [at > 0 ? unit.slice(at) : unit] };
-            }
-            if (current.units.length) groups.push(current);
+            const groups = groupMeasures(units);
             const pos = alignedPositions(groups.length);
             let u = 0;
             return (

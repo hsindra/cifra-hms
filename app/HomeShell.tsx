@@ -4031,6 +4031,10 @@ export default function Home({
                       onChange={(next) => saveSetlistSongText(item.song!, next)}
                       onDone={() => setSetlistSongEditing(null)}
                       initialCaret={setlistEditCaret}
+                      showBeatMark={showBeatMark}
+                      lyricFontSize={lyricFontSize}
+                      chordFontSize={chordFontSize}
+                      tagFontSize={tagFontSize}
                     />
                   ) : item.song ? (
                     <ChordProView
@@ -4188,6 +4192,10 @@ export default function Home({
             onChange={(next) => updateChordpro(next)}
             onDone={() => setViewMode('view')}
             initialCaret={editCaret}
+            showBeatMark={showBeatMark}
+            lyricFontSize={lyricFontSize}
+            chordFontSize={chordFontSize}
+            tagFontSize={tagFontSize}
           />
         ) : (
           <div

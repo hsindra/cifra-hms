@@ -3904,3 +3904,15 @@ button.show-pill-hint {
 .aligned-wrap .aligned-measure .aligned-tail {
   margin-left: 0;
 }
+
+/* Edição com o desenho igual ao da apresentação: sem tracejado na letra;
+   só o pedaço em edição ganha um fundo leve. */
+.chordpro-edit-view .chunk-editable {
+  border-bottom: none;
+  border-radius: 3px;
+}
+
+.chordpro-edit-view .chunk-editable:focus {
+  background: rgba(79, 157, 255, 0.18);
+  box-shadow: 0 0 0 2px rgba(79, 157, 255, 0.18);
+}

@@ -764,7 +764,7 @@ const TAG_OR_CHORD = /\[[^\]]*\]|\{(?!\w+:)[^}]*\}/;
 
 /** Linhas [start, end) do comentário do início, ou null se não houver (ou
  * se não houver música depois dele — aí o texto é a música). */
-function leadingCommentRange(lines: string[]): { start: number; end: number } | null {
+export function leadingCommentRange(lines: string[]): { start: number; end: number } | null {
   let i = 0;
   while (i < lines.length && (DIRECTIVE_LINE.test(lines[i]) || lines[i].trim() === '')) i++;
   const start = i;
