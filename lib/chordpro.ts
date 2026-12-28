@@ -842,3 +842,11 @@ export function setHmsKey(chordpro: string, key: string | null): string {
   }
   return lines.join('\n');
 }
+
+/** O tom `key` é o tom HMS da música? (compara só o tom, ex: "G" = "G (original)") */
+export function isHmsKey(chordpro: string | null | undefined, key: string | null | undefined): boolean {
+  if (!chordpro || !key) return false;
+  const hms = getHmsKey(chordpro);
+  const bare = (k: string) => k.replace(/\s.*$/, '');
+  return Boolean(hms && bare(hms) === bare(key));
+}

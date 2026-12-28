@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import ChordProView from '../../ChordProView';
 import { CHORD_COLORS } from '@/lib/chordColors';
+import { isHmsKey } from '@/lib/chordpro';
 import type { Settings } from '@/lib/store';
 import { NOTE_COLORS, NOTE_SIZES, type SetlistNote } from '@/lib/setlistNote';
 
@@ -78,7 +79,13 @@ export default function PublicSetlist({
                   {item.song?.title || 'Música removida'}
                   {item.song?.artist && <small className="setlist-toc-artist">{item.song.artist}</small>}
                 </button>
-                <span className="tom-select tom-select-sm">
+                <span
+                  className={
+                    isHmsKey(item.song?.chordpro, item.preferredKey)
+                      ? 'tom-select tom-select-sm tom-select-hms'
+                      : 'tom-select tom-select-sm'
+                  }
+                >
                   <span className="tom-select-label">Tom</span>
                   <strong>{item.preferredKey}</strong>
                 </span>

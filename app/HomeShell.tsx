@@ -27,6 +27,8 @@ import {
   setMusicLink,
   uppercaseSectionStarts,
   setHmsKey,
+  getHmsKey,
+  isHmsKey,
 } from '@/lib/chordpro';
 
 const UNDO_MAX_STEPS = 100;
@@ -156,15 +158,23 @@ function normalizeKey(key: string | undefined): string {
 function renderTomSelect(
   value: string,
   originalKey: string | undefined,
-  onChange: (k: string) => void
+  onChange: (k: string) => void,
+  /** Tom HMS da música: marca a opção e, se for o escolhido, azul escuro. */
+  hmsKey?: string | null
 ) {
+  const bare = (k: string) => k.replace(/\s.*$/, '');
+  const isHmsSelected = Boolean(hmsKey && bare(hmsKey) === bare(value));
   return (
-    <label className="tom-select tom-select-sm" onClick={(e) => e.stopPropagation()}>
+    <label
+      className={isHmsSelected ? 'tom-select tom-select-sm tom-select-hms' : 'tom-select tom-select-sm'}
+      onClick={(e) => e.stopPropagation()}
+    >
       <span className="tom-select-label">Tom</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {KEY_OPTIONS.map((k) => {
           const isOriginal = k === originalKey;
           const isPreferred = k === value;
+          const isHms = Boolean(hmsKey && bare(hmsKey) === k);
           return (
             <option
               key={k}
@@ -175,7 +185,15 @@ function renderTomSelect(
               }}
             >
               {k}
-              {isOriginal && !isPreferred ? ' (original)' : ''}
+              {isPreferred
+                ? ''
+                : isOriginal && isHms
+                  ? ' (original, HMS)'
+                  : isOriginal
+                    ? ' (original)'
+                    : isHms
+                      ? ' (HMS)'
+                      : ''}
             </option>
           );
         })}
@@ -197,11 +215,13 @@ function SortableTocRow({
   onKeyChange,
   onRemove,
   note,
+  hmsKey,
 }: {
   id: string;
   number: number;
   /** Item que é uma nota: mostra o texto, sem número nem tom. */
   note?: SetlistNote;
+  hmsKey?: string | null;
   title: string;
   artist?: string;
   preferredKey: string;
@@ -249,7 +269,7 @@ function SortableTocRow({
             {title}
             {artist && <small className="setlist-toc-artist">{artist}</small>}
           </span>
-          {renderTomSelect(preferredKey, originalKey, onKeyChange)}
+          {renderTomSelect(preferredKey, originalKey, onKeyChange, hmsKey)}
         </>
       )}
       <button type="button" className="reorder-remove" aria-label="Remover" onClick={onRemove}>
@@ -3300,7 +3320,13 @@ export default function Home({
                           <MusicLinkIcon />
                         </span>
                       )}
-                      <span className="tom-select tom-select-sm">
+                      <span
+                        className={
+                          isHmsKey(s.chordpro, s.preferredKey || s.key)
+                            ? 'tom-select tom-select-sm tom-select-hms'
+                            : 'tom-select tom-select-sm'
+                        }
+                      >
                         <span className="tom-select-label">Tom</span>
                         <strong>{s.preferredKey || s.key}</strong>
                       </span>
@@ -3392,8 +3418,11 @@ export default function Home({
                             <li key={i}>
                               <span className="setlist-toc-num">{songNumbers(c.items)[i]}</span>
                               <span className="setlist-card-song">{song?.title || 'Música removida'}</span>
-                              {renderTomSelect(item.preferredKey, song?.key, (k) =>
-                                updateSetlistListItemKey(c.id, i, k)
+                              {renderTomSelect(
+                                item.preferredKey,
+                                song?.key,
+                                (k) => updateSetlistListItemKey(c.id, i, k),
+                                song ? getHmsKey(song.chordpro) : null
                               )}
                             </li>
                           );
@@ -3455,7 +3484,13 @@ export default function Home({
                     <span className="result-title">
                       {i + 1}. {d.song.title}
                     </span>
-                    <span className="badge badge-tom">{d.preferredKey}</span>
+                    <span
+                      className={
+                        isHmsKey(d.song.chordpro, d.preferredKey) ? 'badge badge-tom badge-tom-hms' : 'badge badge-tom'
+                      }
+                    >
+                      {d.preferredKey}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -3893,6 +3928,7 @@ export default function Home({
                         id={`${item.songId}::${i}`}
                         number={songNumbers(openSetlist.items)[i] ?? 0}
                         note={item.note}
+                        hmsKey={item.song ? getHmsKey(item.song.chordpro) : null}
                         title={item.song?.title || 'Música removida'}
                         artist={item.song?.artist}
                         preferredKey={item.preferredKey}
@@ -3935,8 +3971,11 @@ export default function Home({
                         <small className="setlist-toc-artist">{item.song.artist}</small>
                       )}
                     </button>
-                    {renderTomSelect(item.preferredKey, item.song?.key ?? undefined, (k) =>
-                      updateSetlistItemKey(i, k)
+                    {renderTomSelect(
+                      item.preferredKey,
+                      item.song?.key ?? undefined,
+                      (k) => updateSetlistItemKey(i, k),
+                      item.song ? getHmsKey(item.song.chordpro) : null
                     )}
                   </li>
                   )

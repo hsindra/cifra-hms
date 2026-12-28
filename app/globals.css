@@ -3838,3 +3838,10 @@ button.show-pill-hint {
 .song-options-menu .hms-key-row .tom-select {
   margin-left: auto;
 }
+
+/* Tom HMS no selo de tom da criação de setlist. */
+.badge.badge-tom-hms {
+  background: #1e4f9c;
+  border-color: #2f6fd0;
+  color: #fff;
+}
