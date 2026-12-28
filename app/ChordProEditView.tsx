@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { parseChordProHeader } from '@/lib/chordpro';
+import { isSectionAligned, parseChordProHeader, setSectionAligned } from '@/lib/chordpro';
 import type { EditCaret } from './ChordProView';
 import { nashvilleToChord } from '@/lib/transpose';
 
@@ -145,7 +145,35 @@ export default function ChordProEditView({
                 piece.kind === 'tag' ? (
                   <span className="chunk" key={j}>
                     <span className="chunk-chord">{NBSP}</span>
-                    <span className="chunk-lyric chunk-tag">{piece.label}</span>
+                    <span className="chunk-lyric chunk-tag-row">
+                      <span className="chunk-tag">{piece.label}</span>
+                      {/* Só na primeira tag da linha: alinhar os compassos
+                          do trecho em colunas (liga/desliga). */}
+                      {linePieces(segments).findIndex((p) => p.kind === 'tag') === j && (
+                        <button
+                          type="button"
+                          className={
+                            isSectionAligned(text, i) ? 'align-toggle on' : 'align-toggle'
+                          }
+                          aria-pressed={isSectionAligned(text, i)}
+                          title={
+                            isSectionAligned(text, i)
+                              ? 'Trecho alinhado — toque pra voltar ao normal'
+                              : 'Alinhar os compassos do trecho em colunas'
+                          }
+                          onClick={() => onChange(setSectionAligned(text, i, !isSectionAligned(text, i)))}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="3" y1="6" x2="3" y2="18" />
+                            <line x1="12" y1="6" x2="12" y2="18" />
+                            <line x1="21" y1="6" x2="21" y2="18" />
+                            <polyline points="6 10 9 12 6 14" />
+                            <polyline points="15 10 18 12 15 14" />
+                          </svg>
+                          {isSectionAligned(text, i) ? 'alinhado' : 'alinhar'}
+                        </button>
+                      )}
+                    </span>
                   </span>
                 ) : (
                   <span className="chunk" key={j}>

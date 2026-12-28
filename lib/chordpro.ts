@@ -850,3 +850,61 @@ export function isHmsKey(chordpro: string | null | undefined, key: string | null
   const bare = (k: string) => k.replace(/\s.*$/, '');
   return Boolean(hms && bare(hms) === bare(key));
 }
+
+// ---- Trecho alinhado ("⇥ alinhar" no modo de edição) --------------------
+// Um trecho com {alinhar: sim} logo abaixo da tag é mostrado com cada
+// compasso (acorde) numa coluna da tela — ver alignedPositions e o
+// ChordProView. No texto fica só a diretiva.
+
+const ALIGN_LINE = /^\s*\{alinhar:[^}]*\}\s*$/i;
+
+function isSectionTagLine(line: string): boolean {
+  return !DIRECTIVE_LINE.test(line) && TAG_TOKEN.test(line);
+}
+
+/** Ordem (0, 1, 2…) das linhas de tag cujo trecho está alinhado. */
+export function alignedSectionOrdinals(text: string): Set<number> {
+  const lines = text.split('\n');
+  const out = new Set<number>();
+  let ord = -1;
+  lines.forEach((line, i) => {
+    if (!isSectionTagLine(line)) return;
+    ord++;
+    if (ALIGN_LINE.test(lines[i + 1] ?? '')) out.add(ord);
+  });
+  return out;
+}
+
+/** O trecho da tag na linha `tagLine` (índice no texto) está alinhado? */
+export function isSectionAligned(text: string, tagLine: number): boolean {
+  return ALIGN_LINE.test(text.split('\n')[tagLine + 1] ?? '');
+}
+
+/** Liga/desliga o alinhamento do trecho da tag na linha `tagLine`. Ao
+ * ligar, tira os espaços extras entre as palavras do trecho (o alinhamento
+ * passa a ser automático). */
+export function setSectionAligned(text: string, tagLine: number, on: boolean): string {
+  const lines = text.split('\n');
+  if (!isSectionTagLine(lines[tagLine] ?? '')) return text;
+  const has = ALIGN_LINE.test(lines[tagLine + 1] ?? '');
+  if (!on) {
+    if (has) lines.splice(tagLine + 1, 1);
+    return lines.join('\n');
+  }
+  if (!has) lines.splice(tagLine + 1, 0, '{alinhar: sim}');
+  for (let i = tagLine + 2; i < lines.length && !isSectionTagLine(lines[i]); i++) {
+    if (DIRECTIVE_LINE.test(lines[i])) continue;
+    lines[i] = lines[i].replace(/^ +/, '').replace(/(\S) {2,}(?=\S)/g, '$1 ');
+  }
+  return lines.join('\n');
+}
+
+/** Onde começa cada compasso da linha, em fração da largura: 1 → início;
+ * 2 → início e meio; 3 → início, ½ e ¾; 4 → quartos; mais → iguais. */
+export function alignedPositions(count: number): number[] {
+  if (count <= 1) return [0];
+  if (count === 2) return [0, 0.5];
+  if (count === 3) return [0, 0.5, 0.75];
+  if (count === 4) return [0, 0.25, 0.5, 0.75];
+  return Array.from({ length: count }, (_, k) => k / count);
+}

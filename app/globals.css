@@ -3845,3 +3845,52 @@ button.show-pill-hint {
   border-color: #2f6fd0;
   color: #fff;
 }
+
+/* Trecho alinhado: cada compasso numa coluna (início, ½, ¾…). Os compassos
+   têm a largura da coluna, mas nunca menos que a própria letra — os outros
+   se apertam; se nem assim couber, a linha quebra (aligned-wrap). */
+.view-line.chords-line.aligned-line {
+  flex-wrap: nowrap;
+}
+
+.view-line.chords-line.aligned-line.aligned-wrap {
+  flex-wrap: wrap;
+}
+
+.aligned-measure {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-grow: 0;
+  flex-shrink: 1;
+}
+
+.aligned-wrap .aligned-measure {
+  flex-basis: auto !important;
+}
+
+/* Modo de edição: botão "⇥ alinhar" ao lado da tag do trecho. */
+.chunk-tag-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.align-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 157, 255, 0.45);
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.align-toggle.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}

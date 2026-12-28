@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
+  alignedPositions,
+  alignedSectionOrdinals,
   getHmsKey,
   getLeadingComment,
   normalizeMusicLink,
@@ -589,11 +591,40 @@ export default function ChordProView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  const parsedLines = parseChordProBody(leadingComment ? withoutLeadingComment(text) : text);
+  const bodyText = leadingComment ? withoutLeadingComment(text) : text;
+  const parsedLines = parseChordProBody(bodyText);
+  // Trechos alinhados ({alinhar: sim} abaixo da tag), pela ordem das tags.
+  const alignedOrds = alignedSectionOrdinals(bodyText);
   const percentOn = percentToggle ? percentToggle.checked : percentAsPrevious;
   const withPercent = percentOn ? replacePercentChords(parsedLines) : parsedLines;
   const hideComments = hideCommentsToggle ? hideCommentsToggle.checked : hideCommentsFixed;
   const lines = hideComments ? stripComments(withPercent) : withPercent;
+  // Ordem do trecho (tag) de cada linha, pra saber quais estão alinhados.
+  const sectionOrd: number[] = [];
+  {
+    let ord = -1;
+    lines.forEach((l, i) => {
+      if (hasTagChunk(l)) ord++;
+      sectionOrd[i] = ord;
+    });
+  }
+
+  // Linha alinhada que não cabe na tela nem apertando os compassos: deixa
+  // quebrar (a prioridade é a letra caber).
+  const viewRootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = viewRootRef.current;
+    if (!root || alignedOrds.size === 0) return;
+    const fit = () => {
+      for (const el of root.querySelectorAll<HTMLElement>('.aligned-line')) {
+        el.classList.remove('aligned-wrap');
+        if (el.scrollWidth > el.clientWidth + 1) el.classList.add('aligned-wrap');
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  });
   // Campo pra colar o link da música (play sem link).
   const [linkFormOpen, setLinkFormOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState('');
@@ -863,7 +894,7 @@ export default function ChordProView({
   );
 
   return (
-    <div className="chordpro-view" style={fontVars}>
+    <div className="chordpro-view" style={fontVars} ref={viewRootRef}>
       {headerActions ? (
         <div className="view-title-row">
           <div className="view-title-text">{titleBlock}</div>
@@ -1203,50 +1234,91 @@ export default function ChordProView({
           const lineCaps = capsMask(
             line.chunks.map((c) => (c.kind === 'tag' ? ' ' : c.lyric)).join('')
           );
+          const units = toWordUnits(line.chunks);
+          const renderUnit = (unit: WordPiece[], u: number) => (
+            <span className="chunk-word" key={u}>
+              {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) =>
+                chunk.kind === 'tag' ? (
+                  <span className="chunk" key={k}>
+                    <span className="chunk-chord">{NBSP}</span>
+                    {renderTag(chunk.label, i, j === firstTag, 'chunk-lyric ')}
+                  </span>
+                ) : (
+                  <span className="chunk" key={k}>
+                    <span
+                      className={
+                        first && chunk.chord !== null && chunk.chord.includes('|')
+                          ? 'chunk-chord chunk-chord-plain'
+                          : 'chunk-chord'
+                      }
+                      data-chord={first && chunk.chord !== null ? '' : undefined}
+                    >
+                      {first && chunk.chord !== null ? displayChord(chunk.chord) : NBSP}
+                    </span>
+                    <span
+                      className="chunk-lyric"
+                      data-seg={chunk.lyric}
+                      data-seg-at={inChunk}
+                    >
+                      {lyric
+                        ? renderAnnotated(
+                            lyric,
+                            first &&
+                              chunk.chord !== null &&
+                              showBeatMark &&
+                              !chunk.chord.endsWith('.') &&
+                              !chunk.chord.includes('|'),
+                            lineCaps.slice(offset, offset + lyric.length)
+                          )
+                        : NBSP}
+                    </span>
+                  </span>
+                )
+              )}
+            </span>
+          );
+          // Trecho alinhado: cada compasso (palavras a partir de um acorde)
+          // começa numa coluna da tela — ver alignedPositions.
+          if (
+            alignedOrds.has(sectionOrd[i]) &&
+            line.chunks.some((c) => c.kind === 'chord' && c.chord !== null)
+          ) {
+            const groups: WordPiece[][][] = [];
+            let current: WordPiece[][] = [];
+            let hasChord = false;
+            for (const unit of units) {
+              // A palavra que tem acorde (no começo ou no meio, "es[4]tou")
+              // abre o compasso.
+              const startsMeasure = unit.some(
+                (pc) => pc.first && pc.chunk.kind === 'chord' && pc.chunk.chord !== null
+              );
+              if (startsMeasure && hasChord) {
+                groups.push(current);
+                current = [];
+              }
+              if (startsMeasure) hasChord = true;
+              current.push(unit);
+            }
+            if (current.length) groups.push(current);
+            const pos = alignedPositions(groups.length);
+            let u = 0;
+            return (
+              <div key={i} className="view-line chords-line aligned-line">
+                {groups.map((g, k) => (
+                  <div
+                    key={k}
+                    className="aligned-measure"
+                    style={{ flexBasis: `${((pos[k + 1] ?? 1) - pos[k]) * 100}%` }}
+                  >
+                    {g.map((unit) => renderUnit(unit, u++))}
+                  </div>
+                ))}
+              </div>
+            );
+          }
           return (
             <div key={i} className="view-line chords-line">
-              {toWordUnits(line.chunks).map((unit, u) => (
-                <span className="chunk-word" key={u}>
-                  {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) =>
-                    chunk.kind === 'tag' ? (
-                      <span className="chunk" key={k}>
-                        <span className="chunk-chord">{NBSP}</span>
-                        {renderTag(chunk.label, i, j === firstTag, 'chunk-lyric ')}
-                      </span>
-                    ) : (
-                      <span className="chunk" key={k}>
-                        <span
-                          className={
-                            first && chunk.chord !== null && chunk.chord.includes('|')
-                              ? 'chunk-chord chunk-chord-plain'
-                              : 'chunk-chord'
-                          }
-                          data-chord={first && chunk.chord !== null ? '' : undefined}
-                        >
-                          {first && chunk.chord !== null ? displayChord(chunk.chord) : NBSP}
-                        </span>
-                        <span
-                          className="chunk-lyric"
-                          data-seg={chunk.lyric}
-                          data-seg-at={inChunk}
-                        >
-                          {lyric
-                            ? renderAnnotated(
-                                lyric,
-                                first &&
-                                  chunk.chord !== null &&
-                                  showBeatMark &&
-                                  !chunk.chord.endsWith('.') &&
-                                  !chunk.chord.includes('|'),
-                                lineCaps.slice(offset, offset + lyric.length)
-                              )
-                            : NBSP}
-                        </span>
-                      </span>
-                    )
-                  )}
-                </span>
-              ))}
+              {units.map((unit, u) => renderUnit(unit, u))}
             </div>
           );
         }))}

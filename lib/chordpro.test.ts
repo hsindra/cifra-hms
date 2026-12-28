@@ -559,3 +559,28 @@ test('tom HMS: lê, grava, troca e apaga', () => {
   assert.equal(getHmsKey(setHmsKey(a, 'A')), 'A');
   assert.equal(setHmsKey(a, null), t);
 });
+
+import { alignedSectionOrdinals, alignedPositions, isSectionAligned, setSectionAligned } from './chordpro.ts';
+
+test('trecho alinhado: liga (tirando espaços extras), detecta e desliga', () => {
+  const t = '{title: X}\n{Intro}[ 1 | 4 ]\n{Refrão}\n[47M]   ÉS FIEL    em todo [1]tempo\n  [4]Em  todo\n{Verso}\n[1]Tua   doce';
+  const on = setSectionAligned(t, 2, true);
+  assert.equal(
+    on,
+    '{title: X}\n{Intro}[ 1 | 4 ]\n{Refrão}\n{alinhar: sim}\n[47M] ÉS FIEL em todo [1]tempo\n[4]Em todo\n{Verso}\n[1]Tua   doce'
+  );
+  assert.equal(isSectionAligned(on, 2), true);
+  assert.deepEqual([...alignedSectionOrdinals(on)], [1]);
+  const off = setSectionAligned(on, 2, false);
+  assert.equal(isSectionAligned(off, 2), false);
+  assert.deepEqual([...alignedSectionOrdinals(off)], []);
+  // Linha que não é tag: não mexe.
+  assert.equal(setSectionAligned(t, 3, true), t);
+});
+
+test('posições dos compassos', () => {
+  assert.deepEqual(alignedPositions(2), [0, 0.5]);
+  assert.deepEqual(alignedPositions(3), [0, 0.5, 0.75]);
+  assert.deepEqual(alignedPositions(4), [0, 0.25, 0.5, 0.75]);
+  assert.deepEqual(alignedPositions(5), [0, 0.2, 0.4, 0.6, 0.8]);
+});
