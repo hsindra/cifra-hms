@@ -905,3 +905,63 @@ export function alignedPositions(count: number): number[] {
   if (count === 4) return [0, 0.25, 0.5, 0.75];
   return Array.from({ length: count }, (_, k) => k / count);
 }
+
+/** Linhas do trecho da tag em `tagLine`: [início, fim) — até a próxima tag. */
+export function sectionBodyRange(text: string, tagLine: number): { start: number; end: number } {
+  const lines = text.split('\n');
+  let end = tagLine + 1;
+  while (end < lines.length && !isSectionTagLine(lines[end])) end++;
+  return { start: tagLine + 1, end };
+}
+
+/** Junta espaços repetidos entre as palavras de uma linha (antes de
+ * alinhar). Logo depois de um acorde mantém até 3 — marca do compasso sem
+ * letra ("_ _") + o espaço até a palavra. */
+export function collapseLineSpaces(line: string): string {
+  if (DIRECTIVE_LINE.test(line)) return line;
+  return line.replace(/(\S)( {2,})(?=\S)/g, (_m, c: string, sp: string) =>
+    c + (c === ']' ? sp.slice(0, 3) : ' ')
+  );
+}
+
+/** Onde começa cada palavra que tem acorde, na ordem (índices na linha).
+ * Cada uma (a partir da 2ª) abre um compasso; os espaços do alinhamento
+ * entram logo antes dela — palavra inteira, acorde no meio ou não. */
+export function chordWordStarts(line: string): number[] {
+  const starts: number[] = [];
+  let k = 0;
+  while (k < line.length) {
+    if (line[k] === ' ') {
+      k++;
+      continue;
+    }
+    const start = k;
+    let hasChord = false;
+    while (k < line.length && line[k] !== ' ') {
+      if (line[k] === '[') {
+        const e = line.indexOf(']', k);
+        if (e < 0) {
+          k = line.length;
+          break;
+        }
+        if (e > k + 1) hasChord = true;
+        k = e + 1;
+      } else if (line[k] === '{') {
+        const e = line.indexOf('}', k);
+        k = e < 0 ? line.length : e + 1;
+      } else k++;
+    }
+    if (hasChord) starts.push(start);
+  }
+  return starts;
+}
+
+/** Põe `counts[j]` espaços antes da (j+2)ª palavra com acorde. */
+export function insertMeasureSpaces(line: string, counts: number[]): string {
+  const starts = chordWordStarts(line).slice(1);
+  let out = line;
+  for (let j = Math.min(starts.length, counts.length) - 1; j >= 0; j--) {
+    if (counts[j] > 0) out = out.slice(0, starts[j]) + ' '.repeat(counts[j]) + out.slice(starts[j]);
+  }
+  return out;
+}

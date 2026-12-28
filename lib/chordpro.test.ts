@@ -585,3 +585,13 @@ test('posições dos compassos', () => {
   assert.deepEqual(alignedPositions(4), [0, 0.25, 0.5, 0.75]);
   assert.deepEqual(alignedPositions(5), [0, 0.2, 0.4, 0.6, 0.8]);
 });
+
+test('alinhar com espaços: junta espaços, acha compassos e insere espaços', async () => {
+  const { collapseLineSpaces, chordWordStarts, insertMeasureSpaces, sectionBodyRange } = await import('./chordpro.ts');
+  assert.equal(collapseLineSpaces('[47M]     ÉS   FIEL  em [1]tempo'), '[47M]   ÉS FIEL em [1]tempo');
+  const l = 'HA[47M/1]BITO EM tendas porque gos[1]to';
+  assert.deepEqual(chordWordStarts(l).map((i) => l.slice(i, i + 3)), ['HA[', 'gos']);
+  assert.equal(insertMeasureSpaces(l, [4]), 'HA[47M/1]BITO EM tendas porque     gos[1]to');
+  assert.equal(insertMeasureSpaces('[1]a [4]b [5]c', [2, 1]), '[1]a   [4]b  [5]c');
+  assert.deepEqual(sectionBodyRange('{A}\nx\ny\n{B}\nz', 0), { start: 1, end: 3 });
+});

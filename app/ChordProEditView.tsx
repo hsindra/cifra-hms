@@ -1,8 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   alignedPositions,
+  collapseLineSpaces,
+  insertMeasureSpaces,
+  sectionBodyRange,
   isSectionAligned,
   leadingCommentRange,
   parseChordProHeader,
@@ -91,6 +94,106 @@ export default function ChordProEditView({
   const header = parseChordProHeader(text);
   const rootRef = useRef<HTMLDivElement>(null);
   const lines = text.split('\n');
+  // Alinhar com espaços: texto do trecho antes de alinhar (pra desfazer),
+  // pela linha da tag, enquanto esta edição estiver aberta.
+  // Guardado na sessão do navegador (pela música), pra dar pra conferir na
+  // apresentação e voltar pra desfazer.
+  const undoKey = `cifrax-align-undo:${header.title}`;
+  const [backups, setBackupsState] = useState<Record<number, string[]>>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(undoKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  });
+  const setBackups = (fn: (b: Record<number, string[]>) => Record<number, string[]>) =>
+    setBackupsState((b) => {
+      const next = fn(b);
+      try {
+        sessionStorage.setItem(undoKey, JSON.stringify(next));
+      } catch {
+        /* sem sessionStorage: só nesta edição */
+      }
+      return next;
+    });
+  // Passo 2 do alinhar: depois de juntar os espaços, medir e inserir.
+  const [pendingAlign, setPendingAlign] = useState<{ tagLine: number; expected: string } | null>(null);
+
+  function alignSection(tagLine: number) {
+    const { start, end } = sectionBodyRange(text, tagLine);
+    const original = lines.slice(start, end);
+    const next = [...lines];
+    for (let k = start; k < end; k++) next[k] = collapseLineSpaces(next[k]);
+    const collapsed = next.join('\n');
+    setBackups((b) => ({ ...b, [tagLine]: original }));
+    setPendingAlign({ tagLine, expected: collapsed });
+    if (collapsed !== text) onChange(collapsed);
+  }
+
+  // Mede cada linha do trecho (numa cópia invisível) e calcula quantos
+  // espaços pôr antes de cada compasso pro acorde cair na coluna — início,
+  // ½, ¾ ou quartos; se o compasso anterior for comprido, logo depois dele.
+  useLayoutEffect(() => {
+    if (!pendingAlign || text !== pendingAlign.expected) return;
+    const root = rootRef.current;
+    setPendingAlign(null);
+    if (!root) return;
+    const { start, end } = sectionBodyRange(text, pendingAlign.tagLine);
+    const next = [...lines];
+    for (let li = start; li < end; li++) {
+      const el = root.querySelector<HTMLElement>(`.chords-line[data-line="${li}"]`);
+      if (!el) continue;
+      const clone = el.cloneNode(true) as HTMLElement;
+      clone.style.cssText += `;position:absolute;visibility:hidden;left:0;top:0;flex-wrap:nowrap;width:${el.clientWidth}px`;
+      el.parentElement!.appendChild(clone);
+      try {
+        const units = [...clone.querySelectorAll<HTMLElement>(':scope > .chunk-word')];
+        const chordOf = (u: HTMLElement) =>
+          [...u.querySelectorAll<HTMLElement>('.chunk-chord')].find((c) => (c.textContent ?? '').trim() !== '');
+        const starts = units.map((u, idx) => (chordOf(u) ? idx : -1)).filter((idx) => idx >= 0);
+        if (starts.length < 2) continue;
+        const W = clone.clientWidth;
+        const left = clone.getBoundingClientRect().left;
+        const pos = alignedPositions(starts.length);
+        const counts: number[] = [];
+        for (let k = 1; k < starts.length; k++) {
+          const prev = units[starts[k] - 1];
+          const lyrics = prev?.querySelectorAll<HTMLElement>('.chunk-lyric');
+          const target = lyrics?.[lyrics.length - 1];
+          const chord = chordOf(units[starts[k]])!;
+          let n = 0;
+          if (target) {
+            const goal = pos[k] * W;
+            const x = () => chord.getBoundingClientRect().left - left;
+            let before = x();
+            while (x() < goal - 1 && n < 300) {
+              before = x();
+              target.appendChild(document.createTextNode(' '));
+              n++;
+            }
+            // Fica com o mais perto da coluna.
+            if (n > 0 && x() - goal > goal - before) {
+              target.lastChild?.remove();
+              n--;
+            }
+            // Não pode passar da largura da tela.
+            while (n > 0 && clone.scrollWidth > W + 1) {
+              target.lastChild?.remove();
+              n--;
+            }
+          }
+          counts.push(n);
+        }
+        next[li] = insertMeasureSpaces(next[li], counts);
+      } finally {
+        clone.remove();
+      }
+    }
+    const spaced = next.join('\n');
+    if (spaced !== text) onChange(spaced);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, pendingAlign]);
+
   // O comentário do início fica no ícone 💬, como na apresentação.
   const commentRange = leadingCommentRange(lines);
 
@@ -188,14 +291,36 @@ export default function ChordProEditView({
   }
 
   function alignButton(lineIndex: number) {
-    const on = isSectionAligned(text, lineIndex);
+    // Trecho alinhado do jeito antigo (só na tela, {alinhar: sim}).
+    const legacy = isSectionAligned(text, lineIndex);
+    const undo = backups[lineIndex];
+    const on = legacy || !!undo;
     return (
       <button
         type="button"
         className={on ? 'align-toggle on' : 'align-toggle'}
         aria-pressed={on}
-        title={on ? 'Trecho alinhado — toque pra voltar ao normal' : 'Alinhar os compassos do trecho em colunas'}
-        onClick={() => onChange(setSectionAligned(text, lineIndex, !on))}
+        title={
+          undo
+            ? 'Desfazer o alinhamento — volta o trecho como estava'
+            : legacy
+              ? 'Trecho alinhado — toque pra voltar ao normal'
+              : 'Alinhar os compassos do trecho em colunas (com espaços, pra ajustar depois)'
+        }
+        onClick={() => {
+          if (undo) {
+            // Volta exatamente o texto de antes de alinhar.
+            const { start, end } = sectionBodyRange(text, lineIndex);
+            const next = [...lines];
+            next.splice(start, end - start, ...undo);
+            setBackups(({ [lineIndex]: _drop, ...rest }) => rest);
+            onChange(next.join('\n'));
+          } else if (legacy) {
+            onChange(setSectionAligned(text, lineIndex, false));
+          } else {
+            alignSection(lineIndex);
+          }
+        }}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="3" y1="6" x2="3" y2="18" />
@@ -204,7 +329,7 @@ export default function ChordProEditView({
           <polyline points="6 10 9 12 6 14" />
           <polyline points="15 10 18 12 15 14" />
         </svg>
-        {on ? 'alinhado' : 'alinhar'}
+        {undo ? 'desfazer' : legacy ? 'alinhado' : 'alinhar'}
       </button>
     );
   }
@@ -392,7 +517,7 @@ export default function ChordProEditView({
             const pos = alignedPositions(groups.length);
             let u = 0;
             return (
-              <div key={i} className="view-line chords-line aligned-line">
+              <div key={i} className="view-line chords-line aligned-line" data-line={i}>
                 {groups.map((g, k) => (
                   <div
                     key={k}
@@ -408,7 +533,7 @@ export default function ChordProEditView({
             );
           }
           return (
-            <div key={i} className="view-line chords-line">
+            <div key={i} className="view-line chords-line" data-line={i}>
               {units.map((unit, u) => renderUnit(unit, u))}
             </div>
           );
