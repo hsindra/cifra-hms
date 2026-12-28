@@ -880,9 +880,8 @@ export function isSectionAligned(text: string, tagLine: number): boolean {
   return ALIGN_LINE.test(text.split('\n')[tagLine + 1] ?? '');
 }
 
-/** Liga/desliga o alinhamento do trecho da tag na linha `tagLine`. Ao
- * ligar, tira os espaços extras entre as palavras do trecho (o alinhamento
- * passa a ser automático). */
+/** Liga/desliga o alinhamento do trecho da tag na linha `tagLine` — só
+ * põe/tira a diretiva {alinhar: sim}; o texto do trecho fica intacto. */
 export function setSectionAligned(text: string, tagLine: number, on: boolean): string {
   const lines = text.split('\n');
   if (!isSectionTagLine(lines[tagLine] ?? '')) return text;
@@ -891,11 +890,9 @@ export function setSectionAligned(text: string, tagLine: number, on: boolean): s
     if (has) lines.splice(tagLine + 1, 1);
     return lines.join('\n');
   }
+  // Só a diretiva: o texto do trecho não muda (os espaços extras são
+  // ignorados na tela enquanto alinhado), então desligar volta igual.
   if (!has) lines.splice(tagLine + 1, 0, '{alinhar: sim}');
-  for (let i = tagLine + 2; i < lines.length && !isSectionTagLine(lines[i]); i++) {
-    if (DIRECTIVE_LINE.test(lines[i])) continue;
-    lines[i] = lines[i].replace(/^ +/, '').replace(/(\S) {2,}(?=\S)/g, '$1 ');
-  }
   return lines.join('\n');
 }
 

@@ -562,16 +562,17 @@ test('tom HMS: lê, grava, troca e apaga', () => {
 
 import { alignedSectionOrdinals, alignedPositions, isSectionAligned, setSectionAligned } from './chordpro.ts';
 
-test('trecho alinhado: liga (tirando espaços extras), detecta e desliga', () => {
+test('trecho alinhado: liga (sem mexer no texto), detecta e desliga voltando igual', () => {
   const t = '{title: X}\n{Intro}[ 1 | 4 ]\n{Refrão}\n[47M]   ÉS FIEL    em todo [1]tempo\n  [4]Em  todo\n{Verso}\n[1]Tua   doce';
   const on = setSectionAligned(t, 2, true);
   assert.equal(
     on,
-    '{title: X}\n{Intro}[ 1 | 4 ]\n{Refrão}\n{alinhar: sim}\n[47M] ÉS FIEL em todo [1]tempo\n[4]Em todo\n{Verso}\n[1]Tua   doce'
+    '{title: X}\n{Intro}[ 1 | 4 ]\n{Refrão}\n{alinhar: sim}\n[47M]   ÉS FIEL    em todo [1]tempo\n  [4]Em  todo\n{Verso}\n[1]Tua   doce'
   );
   assert.equal(isSectionAligned(on, 2), true);
   assert.deepEqual([...alignedSectionOrdinals(on)], [1]);
   const off = setSectionAligned(on, 2, false);
+  assert.equal(off, t);
   assert.equal(isSectionAligned(off, 2), false);
   assert.deepEqual([...alignedSectionOrdinals(off)], []);
   // Linha que não é tag: não mexe.

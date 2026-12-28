@@ -11,6 +11,7 @@ import {
 } from '@/lib/chordpro';
 import {
   capsMask,
+  collapseSpaces,
   groupMeasures,
   renderAnnotated,
   tagClassName,
@@ -173,10 +174,13 @@ export default function ChordProEditView({
     seg: number,
     inChunk: number,
     old: string,
-    value: string
+    value: string,
+    shown: string = old
   ) {
     const clean = value.replace(/\u00a0/g, ' ').replace(/\n/g, ' ');
-    if (clean === old) return;
+    // Sem mudança em relação ao que estava na tela (no trecho alinhado, com
+    // os espaços extras juntados): não mexe no código.
+    if (clean === shown || clean === old) return;
     const segText = segments[seg];
     const nextSegments = [...segments];
     nextSegments[seg] = segText.slice(0, inChunk) + clean + segText.slice(inChunk + old.length);
@@ -312,6 +316,7 @@ export default function ChordProEditView({
 
           const lineCaps = capsMask(chunks.map((c) => (c.kind === 'tag' ? ' ' : c.lyric)).join(''));
           const units = toWordUnits(chunks);
+          const alignedLine = sectionAligned && chunks.some((c) => c.kind === 'chord' && c.chord !== null);
           const renderUnit = (unit: WordPiece[], u: number, extraClass = '') => (
             <span className={`chunk-word${extraClass}`} key={u}>
               {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) => {
@@ -324,6 +329,8 @@ export default function ChordProEditView({
                   );
                 }
                 const seg = segOf.get(chunk) ?? -1;
+                const mask = lineCaps.slice(offset, offset + lyric.length);
+                const shown = alignedLine ? collapseSpaces(lyric, mask) : { text: lyric, mask };
                 return (
                   <span className="chunk" key={k}>
                     <span
@@ -348,19 +355,27 @@ export default function ChordProEditView({
                         data-seg-at={inChunk}
                         onKeyDown={onEnterBlur}
                         onBlur={(e) =>
-                          commit(i, segments, seg, inChunk, lyric, (e.target as HTMLElement).textContent ?? '')
+                          commit(
+                            i,
+                            segments,
+                            seg,
+                            inChunk,
+                            lyric,
+                            (e.target as HTMLElement).textContent ?? '',
+                            shown.text
+                          )
                         }
                       >
                         {lyric.includes('<')
-                          ? lyric
+                          ? shown.text
                           : renderAnnotated(
-                              lyric,
+                              shown.text,
                               first &&
                                 chunk.chord !== null &&
                                 showBeatMark &&
                                 !chunk.chord.endsWith('.') &&
                                 !chunk.chord.includes('|'),
-                              lineCaps.slice(offset, offset + lyric.length)
+                              shown.mask
                             )}
                       </span>
                     ) : (
@@ -372,7 +387,7 @@ export default function ChordProEditView({
             </span>
           );
 
-          if (sectionAligned && chunks.some((c) => c.kind === 'chord' && c.chord !== null)) {
+          if (alignedLine) {
             const groups = groupMeasures(units);
             const pos = alignedPositions(groups.length);
             let u = 0;

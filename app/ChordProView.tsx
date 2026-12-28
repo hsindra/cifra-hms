@@ -112,6 +112,20 @@ export function groupMeasures(units: WordPiece[][]): Measure[] {
   return groups;
 }
 
+/** Trecho alinhado: vários espaços seguidos aparecem como um só (o texto
+ * não muda — desligar o alinhamento volta a mostrar como estava). Leva junto
+ * a máscara de caixa alta, letra a letra. */
+export function collapseSpaces(text: string, mask: boolean[]): { text: string; mask: boolean[] } {
+  let out = '';
+  const m: boolean[] = [];
+  for (let k = 0; k < text.length; k++) {
+    if (text[k] === ' ' && out.endsWith(' ')) continue;
+    out += text[k];
+    m.push(mask[k] ?? false);
+  }
+  return { text: out, mask: m };
+}
+
 const LONG_PRESS_EDIT_MS = 450;
 
 const HMS_KEY_FALLBACK = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -1261,6 +1275,9 @@ export default function ChordProView({
             line.chunks.map((c) => (c.kind === 'tag' ? ' ' : c.lyric)).join('')
           );
           const units = toWordUnits(line.chunks);
+          const alignedLine =
+            alignedOrds.has(sectionOrd[i]) &&
+            line.chunks.some((c) => c.kind === 'chord' && c.chord !== null);
           const renderUnit = (unit: WordPiece[], u: number, extraClass = '') => (
             <span className={`chunk-word${extraClass}`} key={u}>
               {unit.map(({ chunk, index: j, lyric, first, offset, inChunk }, k) =>
@@ -1287,15 +1304,19 @@ export default function ChordProView({
                       data-seg-at={inChunk}
                     >
                       {lyric
-                        ? renderAnnotated(
-                            lyric,
-                            first &&
-                              chunk.chord !== null &&
-                              showBeatMark &&
-                              !chunk.chord.endsWith('.') &&
-                              !chunk.chord.includes('|'),
-                            lineCaps.slice(offset, offset + lyric.length)
-                          )
+                        ? (() => {
+                            const mask = lineCaps.slice(offset, offset + lyric.length);
+                            const shown = alignedLine ? collapseSpaces(lyric, mask) : { text: lyric, mask };
+                            return renderAnnotated(
+                              shown.text,
+                              first &&
+                                chunk.chord !== null &&
+                                showBeatMark &&
+                                !chunk.chord.endsWith('.') &&
+                                !chunk.chord.includes('|'),
+                              shown.mask
+                            );
+                          })()
                         : NBSP}
                     </span>
                   </span>
@@ -1305,10 +1326,7 @@ export default function ChordProView({
           );
           // Trecho alinhado: cada compasso (palavras a partir de um acorde)
           // começa numa coluna da tela — ver alignedPositions.
-          if (
-            alignedOrds.has(sectionOrd[i]) &&
-            line.chunks.some((c) => c.kind === 'chord' && c.chord !== null)
-          ) {
+          if (alignedLine) {
             // Cada compasso começa na CIFRA: acorde no meio da palavra
             // ("gos[1]to") deixa o pedaço de antes ("gos") no fim do compasso
             // anterior, encostado na divisa — a palavra continua inteira.
