@@ -857,7 +857,10 @@ export default function ChordProView({
   const tomControl = keySelect ? (
     <label className={tomIsHms ? 'tom-select tom-select-hms' : 'tom-select'}>
       <span className="tom-select-label">Tom</span>
-      <select value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
+      {/* O combo fechado mostra só o tom (texto próprio); o <select>
+          invisível por cima abre a lista com os rótulos completos. */}
+      <span className="tom-select-value">{preferredKey}</span>
+      <select className="tom-select-native" value={preferredKey} onChange={(e) => keySelect.onChange(e.target.value)}>
         {keySelect.options.map((k) => {
           const isOriginal = k === keySelect.originalKey;
           const isPreferred = k === preferredKey;
@@ -872,11 +875,7 @@ export default function ChordProView({
               }}
             >
               {k}
-              {/* Rótulos só na lista aberta: no combo fechado não cabem (o
-                  tom HMS escolhido já aparece pelo azul escuro). */}
-              {isPreferred
-                ? ''
-                : isOriginal && isHms
+              {isOriginal && isHms
                   ? ' (original) ♥'
                   : isOriginal
                     ? ' (original)'

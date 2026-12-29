@@ -170,7 +170,10 @@ function renderTomSelect(
       onClick={(e) => e.stopPropagation()}
     >
       <span className="tom-select-label">Tom</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      {/* O combo fechado mostra só o tom (texto próprio); o <select>
+          invisível por cima abre a lista com os rótulos completos. */}
+      <span className="tom-select-value">{value}</span>
+      <select className="tom-select-native" value={value} onChange={(e) => onChange(e.target.value)}>
         {KEY_OPTIONS.map((k) => {
           const isOriginal = k === originalKey;
           const isPreferred = k === value;
@@ -185,9 +188,7 @@ function renderTomSelect(
               }}
             >
               {k}
-              {isPreferred
-                ? ''
-                : isOriginal && isHms
+              {isOriginal && isHms
                   ? ' (original) ♥'
                   : isOriginal
                     ? ' (original)'
