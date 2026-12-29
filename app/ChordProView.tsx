@@ -877,11 +877,11 @@ export default function ChordProView({
               {isPreferred
                 ? ''
                 : isOriginal && isHms
-                  ? ' (original, HMS)'
+                  ? ' (original) ♥'
                   : isOriginal
                     ? ' (original)'
                     : isHms
-                      ? ' (HMS)'
+                      ? ' ♥'
                       : ''}
             </option>
           );
@@ -1112,12 +1112,12 @@ export default function ChordProView({
                   >
                     {onHmsKeyChange && (
                       <label className="menu-toggle hms-key-row">
-                        Tom HMS
+                        ♥ Tom favorito
                         <span className="tom-select tom-select-hms tom-select-sm">
                           <select
                             value={hmsKey ?? ''}
                             onChange={(e) => onHmsKeyChange(e.target.value || null)}
-                            aria-label="Tom HMS"
+                            aria-label="Tom favorito"
                           >
                             <option value="">—</option>
                             {(keySelect?.options ?? HMS_KEY_FALLBACK).map((k) => (

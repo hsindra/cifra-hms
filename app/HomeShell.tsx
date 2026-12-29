@@ -188,11 +188,11 @@ function renderTomSelect(
               {isPreferred
                 ? ''
                 : isOriginal && isHms
-                  ? ' (original, HMS)'
+                  ? ' (original) ♥'
                   : isOriginal
                     ? ' (original)'
                     : isHms
-                      ? ' (HMS)'
+                      ? ' ♥'
                       : ''}
             </option>
           );
