@@ -3922,26 +3922,3 @@ button.show-pill-hint {
 .aligned-measure {
   flex-shrink: 0;
 }
-
-/* Tom favorito escolhido: o combo mostra "A ♥" — um pouco mais largo. */
-.tom-select.tom-select-hms select {
-  width: 3.5rem;
-}
-
-.tom-select-sm.tom-select-hms select {
-  width: 3.15rem;
-}
-
-/* Com o ♥ no lugar, o "Tom" sai — o combo não cresce e os ícones ficam na
-   mesma linha. */
-.tom-select.tom-select-hms .tom-select-label {
-  display: none;
-}
-
-.tom-select.tom-select-hms select {
-  width: 3.1rem;
-}
-
-.tom-select-sm.tom-select-hms select {
-  width: 2.85rem;
-}
