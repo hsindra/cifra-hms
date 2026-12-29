@@ -872,10 +872,12 @@ export default function ChordProView({
               }}
             >
               {k}
-              {/* Rótulos só na lista aberta: no combo fechado não cabem (o
-                  tom HMS escolhido já aparece pelo azul escuro). */}
+              {/* No tom escolhido, só o ♥ (o "(original)" não cabe no combo
+                  fechado); nos outros, os rótulos completos. */}
               {isPreferred
-                ? ''
+                ? isHms
+                  ? ' ♥'
+                  : ''
                 : isOriginal && isHms
                   ? ' (original) ♥'
                   : isOriginal

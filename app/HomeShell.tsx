@@ -186,7 +186,9 @@ function renderTomSelect(
             >
               {k}
               {isPreferred
-                ? ''
+                ? isHms
+                  ? ' ♥'
+                  : ''
                 : isOriginal && isHms
                   ? ' (original) ♥'
                   : isOriginal
