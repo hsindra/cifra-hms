@@ -1542,6 +1542,7 @@ export default function Home({
     setSongsMarked(new Set());
     setSetlistDeleteMode(false);
     setSetlistsMarked(new Set());
+    setSongOnlyDups(false);
     setError(null);
     setResults(null);
     closeViewer();
@@ -2841,8 +2842,21 @@ export default function Home({
               >
                 Pads (Show)
               </button>
+              <div className="menu-divider" />
+              <p className="menu-section-title">Organizar</p>
+              <button
+                type="button"
+                className={songOnlyDups && mode === 'saved' ? 'menu-item-button active' : 'menu-item-button'}
+                onClick={() => {
+                  switchMode('saved');
+                  setSongOnlyDups(true);
+                }}
+              >
+                Filtrar duplicadas
+              </button>
               {/* Um "Excluir" só: na página Setlists abre as lixeiras dos
-                  setlists; nas outras, das músicas. */}
+                  setlists; nas outras, das músicas (mantendo o filtro de
+                  duplicadas, se estiver ligado). */}
               <button
                 type="button"
                 className="menu-item-button danger"
@@ -2851,7 +2865,9 @@ export default function Home({
                     switchMode('setlists');
                     setSetlistDeleteMode(true);
                   } else {
+                    const keepDups = songOnlyDups && mode === 'saved';
                     switchMode('saved');
+                    setSongOnlyDups(keepDups);
                     setSongDeleteMode(true);
                   }
                 }}
@@ -3388,13 +3404,22 @@ export default function Home({
                   ))}
                 </select>
               </label>
+            </div>
+          )}
+          {songOnlyDups && (
+            <div className="song-filter-banner">
+              <span>Mostrando só as músicas duplicadas</span>
               <button
                 type="button"
-                className={songOnlyDups ? 'toolbar-chip active' : 'toolbar-chip'}
-                aria-pressed={songOnlyDups}
-                onClick={() => setSongOnlyDups((on) => !on)}
+                className="song-filter-clear"
+                aria-label="Ver todas as músicas"
+                title="Ver todas as músicas"
+                onClick={() => setSongOnlyDups(false)}
               >
-                Duplicadas
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
           )}
