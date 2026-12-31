@@ -4655,7 +4655,7 @@ export default function Home({
                 </svg>
               </button>
               {renderCodeShortcuts()}
-              <SongOptionsMenu>{renderSongMenuItems()}</SongOptionsMenu>
+              <SongOptionsMenu floating>{renderSongMenuItems()}</SongOptionsMenu>
             </div>
             {renderTagPicker()}
             {shortcutTip && (

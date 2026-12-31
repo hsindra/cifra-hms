@@ -462,8 +462,17 @@ interface KeySelect {
 
 /** Botão ⋯ com o menu de opções da música, pra telas fora da apresentação
  * (edição da letra, código). Fecha ao tocar fora ou ao escolher uma ação. */
-export function SongOptionsMenu({ children }: { children: React.ReactNode }) {
+export function SongOptionsMenu({
+  children,
+  floating = false,
+}: {
+  children: React.ReactNode;
+  /** Abre em position: fixed, embaixo do botão — pra quando o botão está
+   * numa barra com rolagem (que cortaria o menu), como a do código. */
+  floating?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number; maxH: number } | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -481,7 +490,18 @@ export function SongOptionsMenu({ children }: { children: React.ReactNode }) {
         aria-label="Mais opções"
         title="Mais opções"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          if (floating) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const vh = window.visualViewport?.height ?? window.innerHeight;
+            setPos({
+              top: r.bottom + 6,
+              right: Math.max(8, window.innerWidth - r.right),
+              maxH: Math.max(160, vh - r.bottom - 14),
+            });
+          }
+          setOpen((v) => !v);
+        }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="5" cy="12" r="2" />
@@ -491,6 +511,19 @@ export function SongOptionsMenu({ children }: { children: React.ReactNode }) {
       </button>
       {open && (
         <span
+          style={
+            floating && pos
+              ? {
+                  position: 'fixed',
+                  top: pos.top,
+                  right: pos.right,
+                  left: 'auto',
+                  maxHeight: pos.maxH,
+                  overflowY: 'auto',
+                  zIndex: 1000,
+                }
+              : undefined
+          }
           className="menu-dropdown song-options-menu"
           onClick={(e) => {
             const item = (e.target as HTMLElement).closest('.menu-item-button');
