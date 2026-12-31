@@ -4310,3 +4310,20 @@ button.show-pill-hint {
   font-family: inherit;
   font-size: calc(0.85rem - 1px);
 }
+
+/* Lista de tags do código: mesma fonte dos menus. */
+.tag-picker input,
+.tag-picker-item {
+  font-family: inherit;
+  font-size: calc(0.85rem - 1px);
+}
+
+.tag-picker input {
+  height: 32px;
+  max-height: 32px;
+}
+
+.tag-picker-item {
+  height: 28px;
+  font-weight: 600;
+}
