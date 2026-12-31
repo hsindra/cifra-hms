@@ -69,6 +69,98 @@ const TAG_CHORDS_BUTTON_TITLE = 'Montar nas tags a sequência de acordes da seç
 
 /** Atalhos de criar tag de seção no editor de código — o rótulo segue o
  * mesmo texto que ChordProView usa pra colorir a tag (refrão, ponte...). */
+/** Ícones (14px, traço) dos itens do menu ☰. */
+const NAV_ICONS: Record<string, React.ReactNode> = {
+  music: (
+    <>
+      <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+    </>
+  ),
+  list: (
+    <>
+      <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+    </>
+  ),
+  pads: (
+    <>
+      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+    </>
+  ),
+  dups: (
+    <>
+      <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
+  trash: (
+    <>
+      <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    </>
+  ),
+  convert: (
+    <>
+      <path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" />
+    </>
+  ),
+  cut: (
+    <>
+      <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" />
+    </>
+  ),
+  type: (
+    <>
+      <polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" />
+    </>
+  ),
+  chord: (
+    <>
+      <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
+    </>
+  ),
+  color: (
+    <>
+      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+    </>
+  ),
+  top: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="9" x2="21" y2="9" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+    </>
+  ),
+};
+
+function navIcon(name: string) {
+  return (
+    <svg
+      className="menu-icon"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {NAV_ICONS[name]}
+    </svg>
+  );
+}
+
 const SECTION_TAG_BUTTONS = [
   { letter: 'V', label: 'Verso' },
   { letter: 'Pr', label: 'Pré-refrão' },
@@ -2933,6 +3025,7 @@ export default function Home({
                 className={mode === 'saved' ? 'menu-item-button active' : 'menu-item-button'}
                 onClick={() => switchMode('saved')}
               >
+                {navIcon('music')}
                 Músicas
               </button>
               <button
@@ -2940,6 +3033,7 @@ export default function Home({
                 className={mode === 'setlists' ? 'menu-item-button active' : 'menu-item-button'}
                 onClick={() => switchMode('setlists')}
               >
+                {navIcon('list')}
                 Setlists
               </button>
               <button
@@ -2947,6 +3041,7 @@ export default function Home({
                 className={mode === 'pads' ? 'menu-item-button active' : 'menu-item-button'}
                 onClick={() => switchMode('pads')}
               >
+                {navIcon('pads')}
                 Pads (Show)
               </button>
               <div className="menu-divider" />
@@ -2959,6 +3054,7 @@ export default function Home({
                   setSongOnlyDups(true);
                 }}
               >
+                {navIcon('dups')}
                 Filtrar duplicadas
               </button>
               {/* Um "Excluir" só: na página Setlists abre as lixeiras dos
@@ -2979,6 +3075,7 @@ export default function Home({
                   }
                 }}
               >
+                {navIcon('trash')}
                 Excluir
               </button>
 
@@ -2986,6 +3083,7 @@ export default function Home({
               <p className="menu-section-title">Configurações</p>
 
               <label className="menu-toggle">
+                {navIcon('convert')}
                 Converter tom menor no relativo maior ao importar
                 <span className="switch">
                   <input
@@ -2999,6 +3097,7 @@ export default function Home({
                 </span>
               </label>
               <label className="menu-toggle">
+                {navIcon('cut')}
                 Eliminar tablaturas ao importar
                 <span className="switch">
                   <input
@@ -3011,7 +3110,10 @@ export default function Home({
               </label>
 
               <div className="menu-font-control">
-                Tamanho da fonte do texto da música
+                <span className="menu-font-control-label">
+                  {navIcon('type')}
+                  Tamanho da fonte do texto da música
+                </span>
                 <span className="menu-font-control-input">
                   <input
                     type="range"
@@ -3030,7 +3132,10 @@ export default function Home({
                 </span>
               </div>
               <div className="menu-font-control">
-                Tamanho da fonte da cifra
+                <span className="menu-font-control-label">
+                  {navIcon('chord')}
+                  Tamanho da fonte da cifra
+                </span>
                 <span className="menu-font-control-input">
                   <input
                     type="range"
@@ -3049,7 +3154,10 @@ export default function Home({
                 </span>
               </div>
               <div className="menu-font-control">
-                Tamanho da fonte da tag
+                <span className="menu-font-control-label">
+                  {navIcon('tag')}
+                  Tamanho da fonte da tag
+                </span>
                 <span className="menu-font-control-input">
                   <input
                     type="range"
@@ -3068,7 +3176,10 @@ export default function Home({
                 </span>
               </div>
               <div className="menu-font-control">
-                Cor das cifras
+                <span className="menu-font-control-label">
+                  {navIcon('color')}
+                  Cor das cifras
+                </span>
                 <span className="chord-color-options" role="radiogroup" aria-label="Cor das cifras">
                   {CHORD_COLOR_OPTIONS.map(({ value, label }) => (
                     <button
@@ -3086,7 +3197,10 @@ export default function Home({
                 </span>
               </div>
               <div className="menu-font-control">
-                Tamanho do topo
+                <span className="menu-font-control-label">
+                  {navIcon('top')}
+                  Tamanho do topo
+                </span>
                 <span className="segmented" role="radiogroup" aria-label="Tamanho do topo">
                   {(
                     [
@@ -3108,7 +3222,10 @@ export default function Home({
                 </span>
               </div>
               <div className="menu-font-control">
-                Brilho da letra
+                <span className="menu-font-control-label">
+                  {navIcon('sun')}
+                  Brilho da letra
+                </span>
                 <span className="menu-font-control-input">
                   <input
                     type="range"
@@ -3160,6 +3277,7 @@ export default function Home({
 
               <div className="menu-divider" />
               <button type="button" className="menu-item-button" onClick={handleLogout}>
+                {navIcon('logout')}
                 Sair
               </button>
             </div>

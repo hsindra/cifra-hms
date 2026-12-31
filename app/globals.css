@@ -4327,3 +4327,20 @@ button.show-pill-hint {
   height: 28px;
   font-weight: 600;
 }
+
+/* Ícone na frente de cada item de menu: mesmo espaço entre ícone e texto
+   em todos (botões, chaves e controles de fonte). */
+.menu-dropdown .menu-toggle {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+.menu-dropdown .menu-toggle .switch {
+  margin-left: auto;
+}
+
+.menu-font-control-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
