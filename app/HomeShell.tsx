@@ -3396,9 +3396,14 @@ export default function Home({
                   <option value="key">Tom</option>
                 </select>
               </label>
-              <label className="toolbar-select">
+              <label
+                className={songKeyFilter ? 'toolbar-select toolbar-overlay active' : 'toolbar-select toolbar-overlay'}
+                title="Filtrar pelo tom"
+              >
+                {/* "Todos" não aparece: só "Tom", ou "Tom A" com um escolhido. */}
                 Tom
-                <select value={songKeyFilter} onChange={(e) => setSongKeyFilter(e.target.value)}>
+                {songKeyFilter && <b>{songKeyFilter}</b>}
+                <select aria-label="Filtrar pelo tom" value={songKeyFilter} onChange={(e) => setSongKeyFilter(e.target.value)}>
                   <option value="">Todos</option>
                   {KEY_OPTIONS.map((k) => (
                     <option key={k} value={k}>

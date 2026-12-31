@@ -4212,3 +4212,27 @@ button.show-pill-hint {
   font-size: 16px;
   cursor: pointer;
 }
+
+/* Filtro "Tom" da lista: texto próprio ("Tom" ou "Tom A"); o <select>
+   invisível por cima abre a lista. */
+.toolbar-select.toolbar-overlay {
+  position: relative;
+  padding: 0 0.65rem;
+}
+
+.toolbar-select.toolbar-overlay.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.toolbar-select.toolbar-overlay select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
