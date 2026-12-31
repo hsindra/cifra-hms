@@ -4236,3 +4236,65 @@ button.show-pill-hint {
   font-size: 16px;
   cursor: pointer;
 }
+
+/* Código: lista de tags do botão { }, embaixo da barra de atalhos. */
+.tag-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel, rgba(255, 255, 255, 0.03));
+}
+
+.tag-picker input {
+  height: 36px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+}
+
+.tag-picker-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-picker-item {
+  height: 30px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 157, 255, 0.45);
+  background: rgba(79, 157, 255, 0.12);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tag-picker-new {
+  border-style: dashed;
+}
+
+.code-card-focused .tag-picker {
+  flex: none;
+}
+
+.tag-picker input {
+  flex: none;
+  min-height: 0;
+  height: 36px;
+  max-height: 36px;
+  resize: none;
+}
+
+/* Edição rápida no ⋯: separada das opções de cima. */
+.song-options-menu .menu-section-title {
+  margin-top: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}

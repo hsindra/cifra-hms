@@ -460,6 +460,50 @@ interface KeySelect {
   onChange: (key: string) => void;
 }
 
+/** Botão ⋯ com o menu de opções da música, pra telas fora da apresentação
+ * (edição da letra, código). Fecha ao tocar fora ou ao escolher uma ação. */
+export function SongOptionsMenu({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  return (
+    <span className="song-options" ref={ref}>
+      <button
+        type="button"
+        className="view-action view-action-accent"
+        aria-label="Mais opções"
+        title="Mais opções"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      {open && (
+        <span
+          className="menu-dropdown song-options-menu"
+          onClick={(e) => {
+            const item = (e.target as HTMLElement).closest('.menu-item-button');
+            if (item && !item.hasAttribute('data-keep-open')) setOpen(false);
+          }}
+        >
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export default function ChordProView({
   text,
   viewKey,

@@ -114,7 +114,7 @@ const FLOW_ICON = (
 import { songMatchScore, MATCH_THRESHOLD } from '@/lib/fuzzyMatch';
 import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
-import ChordProView, { MusicLinkIcon, type EditCaret } from './ChordProView';
+import ChordProView, { MusicLinkIcon, SongOptionsMenu, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
 import SetlistNoteBlock from './SetlistNoteBlock';
 import { NOTE_COLORS, type SetlistNote } from '@/lib/setlistNote';
@@ -377,6 +377,12 @@ export default function Home({
   // nativo do navegador (inconsistente com textarea controlado por React).
   // Digitação seguida (pausas < 1s) conta como uma edição só.
   const [undoStack, setUndoStack] = useState<string[]>([]);
+  // "Desfazer" da edição rápida (⋯): o texto de antes da última ação
+  // (caixa alta / sílabas) — só vale enquanto nada mais mudou depois.
+  // Código: lista de tags (botão { }) aberta embaixo da barra de atalhos.
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
+  const [tagPickerText, setTagPickerText] = useState('');
+  const [quickUndo, setQuickUndo] = useState<{ before: string; after: string } | null>(null);
   const lastTypingAtRef = useRef(0);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
   /** Tooltip dos atalhos do código: aparece segurando o botão (toque longo),
@@ -612,6 +618,7 @@ export default function Home({
   function openResult(result: SongLookupResponse) {
     setChordpro(result.chordpro);
     setUndoStack([]);
+    setQuickUndo(null);
     setReturnToSetlistId(null);
     setViewerMeta({ id: result.id, sourceUrl: result.sourceUrl });
     setViewMode('view');
@@ -627,6 +634,7 @@ export default function Home({
   function openSaved(entry: SavedSong) {
     setChordpro(entry.chordpro);
     setUndoStack([]);
+    setQuickUndo(null);
     setReturnToSetlistId(null);
     setViewerMeta({ id: entry.id, sourceUrl: entry.sourceUrl });
     setViewMode('view');
@@ -885,6 +893,7 @@ export default function Home({
   function closeViewer() {
     setChordpro(null);
     setUndoStack([]);
+    setQuickUndo(null);
     setViewerMeta({});
     setShowGrau(true);
     setPreferredKey(KEY_OPTIONS[0]);
@@ -1017,6 +1026,7 @@ export default function Home({
       setSaveMessage('Nenhum acorde para ajustar.');
       return;
     }
+    setQuickUndo({ before: chordpro, after: next });
     updateChordpro(next);
     setSaveMessage(
       viewerMeta.id ? 'Acordes ajustados.' : 'Acordes ajustados — salve a música para guardar.'
@@ -1048,19 +1058,72 @@ export default function Home({
     });
   }
 
-  function renderSectionTagButtons() {
-    return SECTION_TAG_BUTTONS.map(({ letter, label }) => (
-      <button
-        key={letter}
-        type="button"
-        className="view-action view-action-accent"
-        title={`Criar tag {${label}} no cursor`}
-        aria-label={`Criar tag ${label}`}
-        onClick={() => insertSectionTag(label)}
-      >
-        {letter}
-      </button>
-    ));
+  /** Lista do botão { } no código: nomes de tag (os comuns + os que já
+   * existem na música); tocar num insere no cursor. Dá pra digitar outro. */
+  function renderTagPicker() {
+    if (!tagPickerOpen) return null;
+    const existing = chordpro
+      ? [...chordpro.matchAll(/\{([^:{}]+)\}/g)].map((m) => m[1].replace(/\s*-.*$/, '').trim())
+      : [];
+    const names = [
+      ...new Set([
+        'Intro',
+        ...SECTION_TAG_BUTTONS.map((b) => b.label),
+        'Verso 2',
+        'Interlúdio',
+        'Solo',
+        'Final',
+        ...existing,
+      ]),
+    ].filter(Boolean);
+    const q = tagPickerText.trim().toLowerCase();
+    const shown = q ? names.filter((n) => n.toLowerCase().includes(q)) : names;
+    const apply = (label: string) => {
+      if (!label.trim()) return;
+      insertSectionTag(label.trim());
+      setTagPickerText('');
+      setTagPickerOpen(false);
+    };
+    return (
+      <div className="tag-picker">
+        <input
+          value={tagPickerText}
+          onChange={(e) => setTagPickerText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              apply(shown[0] && q && shown[0].toLowerCase() === q ? shown[0] : tagPickerText);
+            }
+            if (e.key === 'Escape') setTagPickerOpen(false);
+          }}
+          placeholder="Nome da tag (ou toque numa abaixo)"
+          aria-label="Nome da tag"
+        />
+        <div className="tag-picker-list">
+          {shown.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className="tag-picker-item"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => apply(n)}
+            >
+              {n}
+            </button>
+          ))}
+          {q && !names.some((n) => n.toLowerCase() === q) && (
+            <button
+              type="button"
+              className="tag-picker-item tag-picker-new"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => apply(tagPickerText)}
+            >
+              + {`{${tagPickerText.trim()}}`}
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   /** Botão de atalho "%": insere "[%]" (acorde "repete o anterior", notação
@@ -1172,6 +1235,7 @@ export default function Home({
       }
       setChordpro(titledChordpro);
       setUndoStack([]);
+    setQuickUndo(null);
       setViewerMeta((m) => ({ ...m, id: data.song.id }));
       navigateTo(`/song/${data.song.id}`);
       setSaveMessage('Cópia salva!');
@@ -2557,6 +2621,7 @@ export default function Home({
             <span className="switch-track" />
           </span>
         </label>
+        <p className="menu-section-title">Edição rápida</p>
         <button
           type="button"
           className="menu-item-button"
@@ -2590,7 +2655,10 @@ export default function Home({
             // Mesma regra do menu do setlist: duas primeiras palavras
             // de cada parte em caixa alta. "Desfazer" (código) volta.
             const next = uppercaseSectionStarts(chordpro);
-            if (next !== chordpro) updateChordpro(next);
+            if (next !== chordpro) {
+              setQuickUndo({ before: chordpro, after: next });
+              updateChordpro(next);
+            }
           }}
         >
           <svg
@@ -2610,6 +2678,35 @@ export default function Home({
           </svg>
           Caixa alta nas partes
         </button>
+        <button
+          type="button"
+          className="menu-item-button"
+          disabled={!quickUndo || quickUndo.after !== chordpro}
+          onClick={() => {
+            setMenuOpen(false);
+            if (!quickUndo || quickUndo.after !== chordpro) return;
+            updateChordpro(quickUndo.before);
+            setQuickUndo(null);
+            setSaveMessage('Desfeito.');
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+          Desfazer
+        </button>
+        <div className="menu-divider" />
         <button
           type="button"
           className="menu-item-button"
@@ -2746,7 +2843,16 @@ export default function Home({
         >
           %
         </button>
-        {renderSectionTagButtons()}
+        <button
+          type="button"
+          className={tagPickerOpen ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
+          title="Inserir tag de parte ({Verso}, {Refrão}…) no cursor"
+          aria-label="Inserir tag"
+          aria-expanded={tagPickerOpen}
+          onClick={() => setTagPickerOpen((v) => !v)}
+        >
+          {'{ }'}
+        </button>
         <button
           type="button"
           className="view-action view-action-accent"
@@ -4456,7 +4562,9 @@ export default function Home({
                 </svg>
               </button>
               {renderCodeShortcuts()}
+              <SongOptionsMenu>{renderSongMenuItems()}</SongOptionsMenu>
             </div>
+            {renderTagPicker()}
             {shortcutTip && (
               <div
                 className="shortcut-tip"
@@ -4479,6 +4587,11 @@ export default function Home({
             onChange={(next) => updateChordpro(next)}
             onDone={() => setViewMode('view')}
             initialCaret={editCaret}
+            headerActions={
+              <div className="view-actions-buttons">
+                <SongOptionsMenu>{renderSongMenuItems()}</SongOptionsMenu>
+              </div>
+            }
             showBeatMark={showBeatMark}
             lyricFontSize={lyricFontSize}
             chordFontSize={chordFontSize}
