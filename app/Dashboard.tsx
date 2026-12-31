@@ -33,6 +33,27 @@ function shortDate(ms: number): string {
   return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
 
+/** Dia do calendário (Brasília) em número de dias desde 1970. */
+function dayNumber(ms: number): number {
+  const [y, m, d] = new Date(ms)
+    .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+    .split('-')
+    .map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / DAY);
+}
+
+/** "hoje", "ontem", "há 3 dias"… (a partir de 60 dias, em meses/anos). */
+function relativeDay(ms: number): string {
+  const days = dayNumber(Date.now()) - dayNumber(ms);
+  if (days <= 0) return 'hoje';
+  if (days === 1) return 'ontem';
+  if (days < 60) return `há ${days} dias`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `há ${months} meses`;
+  const years = Math.floor(days / 365);
+  return years === 1 ? 'há 1 ano' : `há ${years} anos`;
+}
+
 /** Ícone (16px, traço) antes do título de cada card. */
 function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'nofav' }) {
   if (name === 'cifra') {
@@ -277,7 +298,7 @@ export default function Dashboard({
                   <span className="dash-main">
                     <span className="dash-song">{r.song.title}</span>
                     <span className="dash-sub">
-                      {r.song.artist ? `${r.song.artist} · ` : ''}{shortDate(r.last)}
+                      {r.song.artist ? `${r.song.artist} · ` : ''}<span title={shortDate(r.last)}>{relativeDay(r.last)}</span>
                     </span>
                   </span>
                   <span className="dash-count">
@@ -316,7 +337,7 @@ export default function Dashboard({
                     <span className="dash-song">{s.title}</span>
                     <span className="dash-sub">
                       {s.artist ? `${s.artist} · ` : ''}
-                      {s.lastAccessedAt ? shortDate(s.lastAccessedAt) : ''}
+                      {s.lastAccessedAt ? relativeDay(s.lastAccessedAt) : ''}
                     </span>
                   </span>
                   <span className="dash-count">
@@ -409,7 +430,7 @@ export default function Dashboard({
                     <span className="dash-main">
                       <span className="dash-song">{s.title}</span>
                       <span className="dash-sub">
-                        {s.artist ? `${s.artist} · ` : ''}{shortDate(s.lastAccessedAt ?? s.savedAt)}
+                        {s.artist ? `${s.artist} · ` : ''}{relativeDay(s.lastAccessedAt ?? s.savedAt)}
                       </span>
                     </span>
                   </button>
