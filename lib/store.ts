@@ -44,6 +44,11 @@ export interface SavedSong {
    * "Minhas músicas" por acesso recente (ver touchSongAccess). Ausente numa
    * música nunca reaberta desde que esse campo existe. */
   lastAccessedAt?: number;
+  /** Quantos dias diferentes a música foi aberta (no máximo 1 por dia, no
+   * fuso de Brasília) — ranking "Mais abertas" do Dashboard. */
+  openCount?: number;
+  /** Dia (AAAA-MM-DD, Brasília) da última abertura contada em openCount. */
+  lastOpenDay?: string;
 }
 
 export type SavedSongInput = Omit<SavedSong, 'id' | 'savedAt'> & { id?: string };
@@ -65,6 +70,8 @@ export async function saveSong(input: SavedSongInput): Promise<SavedSong> {
     chordpro: input.chordpro,
     savedAt,
     lastAccessedAt: input.lastAccessedAt ?? existing?.lastAccessedAt,
+    openCount: existing?.openCount ?? input.openCount,
+    lastOpenDay: existing?.lastOpenDay ?? input.lastOpenDay,
   };
 
   await redis.set(songKey(id), song);
@@ -80,7 +87,29 @@ export async function touchSongAccess(id: string): Promise<void> {
   const song = await redis.get<SavedSong>(songKey(id));
   if (!song) return;
   song.lastAccessedAt = Date.now();
+  // Conta no máximo 1 abertura por dia: no mesmo dia é a mesma sessão de
+  // trabalho na música.
+  const today = brazilDay(song.lastAccessedAt);
+  if (song.lastOpenDay !== today) {
+    song.openCount = (song.openCount ?? 0) + 1;
+    song.lastOpenDay = today;
+  }
   await redis.set(songKey(id), song);
+}
+
+/** Data AAAA-MM-DD no fuso de Brasília. */
+export function brazilDay(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+}
+
+/** Cache simples (JSON) com validade, pra dados de fora (ex: mais acessadas
+ * do Cifra Club) — evita gastar a raspagem a cada abertura do Dashboard. */
+export async function getCached<T>(key: string): Promise<T | null> {
+  return getClient().get<T>(`cache:${key}`);
+}
+
+export async function setCached<T>(key: string, value: T, seconds: number): Promise<void> {
+  await getClient().set(`cache:${key}`, value, { ex: seconds });
 }
 
 export async function listSongs(): Promise<SavedSong[]> {

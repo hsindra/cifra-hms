@@ -2,6 +2,9 @@ import * as cheerio from 'cheerio';
 import { slugify } from './slugify';
 import { inferKeyFromChords } from './transpose';
 import { CHORD_TOKEN } from './chordpro';
+import { parseTopSongsHtml, parseTopSongsMarkdown, type TopSong } from './cifraclubTop';
+
+export type { TopSong };
 
 type Node = {
   type: string;
@@ -686,4 +689,50 @@ export async function debugCifra(url: string): Promise<Record<string, unknown>> 
   out.markdownStart = markdown.slice(0, 1500);
   out.textStart = text.slice(0, 1500);
   return out;
+}
+
+const TOP_GOSPEL_URLS = [
+  `${BASE_URL}/mais-acessadas/gospelreligioso/`,
+  `${BASE_URL}/estilos/gospelreligioso/`,
+];
+
+/** Mais acessadas do Cifra Club no estilo gospel/religioso. Tenta direto,
+ * depois o ScraperAPI (HTML) e, por fim, a raspagem do Serper (markdown) —
+ * a mesma cadeia da importação de cifras. */
+export async function fetchTopGospel(limit = 20): Promise<{ songs: TopSong[]; via: string; tried: string[] }> {
+  const tried: string[] = [];
+  for (const url of TOP_GOSPEL_URLS) {
+    const direct = directLikelyBlocked() ? { ok: false, status: 403, html: null } : await fetchHtml(url);
+    if (direct.status === 403) directBlockedUntil = Date.now() + DIRECT_BLOCK_MEMORY_MS;
+    if (direct.html) {
+      const songs = parseTopSongsHtml(direct.html);
+      if (songs.length >= 5) return { songs: songs.slice(0, limit), via: `direto ${url}`, tried };
+    }
+    tried.push(`direto ${url}: HTTP ${direct.status}`);
+    const proxy = await fetchViaScraperApi(url);
+    if (proxy.html) {
+      const songs = parseTopSongsHtml(proxy.html);
+      if (songs.length >= 5) return { songs: songs.slice(0, limit), via: `scraperapi ${url}`, tried };
+    }
+    tried.push(`scraperapi ${url}: ${proxy.html ? 'sem lista' : proxy.error || `HTTP ${proxy.status}`}`);
+    const apiKey = process.env.SERPER_API_KEY;
+    if (apiKey) {
+      try {
+        const res = await fetch('https://scrape.serper.dev', {
+          method: 'POST',
+          headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, includeMarkdown: true }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { markdown?: string };
+          const songs = parseTopSongsMarkdown(data.markdown ?? '');
+          if (songs.length >= 5) return { songs: songs.slice(0, limit), via: `serper ${url}`, tried };
+          tried.push(`serper ${url}: sem lista`);
+        } else tried.push(`serper ${url}: HTTP ${res.status}`);
+      } catch {
+        tried.push(`serper ${url}: erro de rede`);
+      }
+    } else tried.push('serper: SERPER_API_KEY ausente');
+  }
+  return { songs: [], via: '', tried };
 }

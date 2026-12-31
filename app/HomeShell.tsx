@@ -136,6 +136,13 @@ const NAV_ICONS: Record<string, React.ReactNode> = {
       <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
     </>
   ),
+  dashboard: (
+    <>
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </>
+  ),
   logout: (
     <>
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
@@ -208,6 +215,7 @@ import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon, SongOptionsMenu, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
+import Dashboard from './Dashboard';
 import SetlistNoteBlock from './SetlistNoteBlock';
 import { NOTE_COLORS, type SetlistNote } from '@/lib/setlistNote';
 import SongPadsSheet from './SongPadsSheet';
@@ -224,7 +232,7 @@ import {
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
 
-type Mode = 'search' | 'saved' | 'setlists' | 'pads';
+type Mode = 'search' | 'saved' | 'setlists' | 'pads' | 'dashboard';
 type ViewMode = 'view' | 'edit' | 'code';
 
 const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -474,6 +482,7 @@ export default function Home({
   // Código: lista de tags (botão { }) aberta embaixo da barra de atalhos.
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagPickerText, setTagPickerText] = useState('');
+  const [dashboardOpening, setDashboardOpening] = useState<string | null>(null);
   const [quickUndo, setQuickUndo] = useState<{ before: string; after: string } | null>(null);
   const lastTypingAtRef = useRef(0);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -701,8 +710,21 @@ export default function Home({
   // (server) e já reflete na lista local (otimista), sem esperar resposta.
   function touchSongAccess(id: string) {
     const now = Date.now();
+    // Mesma regra do servidor: conta 1 abertura por dia (Brasília).
+    const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
     setSavedSongs(
-      (list) => list?.map((s) => (s.id === id ? { ...s, lastAccessedAt: now } : s)) ?? null
+      (list) =>
+        list?.map((s) =>
+          s.id === id
+            ? {
+                ...s,
+                lastAccessedAt: now,
+                ...(s.lastOpenDay !== today
+                  ? { openCount: (s.openCount ?? 0) + 1, lastOpenDay: today }
+                  : {}),
+              }
+            : s
+        ) ?? null
     );
     fetch(`/api/songs/${id}/access`, { method: 'POST' }).catch(() => null);
   }
@@ -1693,6 +1715,35 @@ export default function Home({
     navigateTo('/');
     if (next === 'saved') loadSavedSongs();
     if (next === 'setlists') loadSetlists();
+    if (next === 'dashboard') {
+      loadSavedSongs();
+      loadSetlists();
+    }
+  }
+
+  /** Dashboard → música do Cifra Club que ainda não está salva: busca pelo
+   * link e abre (com "Salvar música" no topo, como uma busca normal). */
+  async function openCifraUrl(url: string) {
+    setDashboardOpening(url);
+    setError(null);
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, convertMinorToRelativeMajor, stripTablature }),
+      });
+      const data = await res.json();
+      const found = (data.results ?? []) as SongLookupResponse[];
+      if (!res.ok || !found.length) {
+        setError(data.error || 'Não consegui abrir essa música do Cifra Club.');
+        return;
+      }
+      openResult(found[0]);
+    } catch {
+      setError('Falha de rede ao abrir a música do Cifra Club.');
+    } finally {
+      setDashboardOpening(null);
+    }
   }
 
   async function loadSetlists() {
@@ -3017,6 +3068,14 @@ export default function Home({
                 {navIcon('pads')}
                 Pads (Show)
               </button>
+              <button
+                type="button"
+                className={mode === 'dashboard' ? 'menu-item-button active' : 'menu-item-button'}
+                onClick={() => switchMode('dashboard')}
+              >
+                {navIcon('dashboard')}
+                Dashboard
+              </button>
               <div className="menu-divider" />
               <p className="menu-section-title">Organizar</p>
               <button
@@ -3378,13 +3437,15 @@ export default function Home({
         ? 'Músicas'
         : mode === 'setlists'
           ? 'Setlists'
-          : 'Início'
+          : mode === 'dashboard'
+            ? 'Dashboard'
+            : 'Início'
     : openSetlist
       ? 'Setlists'
       : 'Músicas';
 
   function handleBackRow() {
-    if (!chordpro && !openSetlist && mode === 'pads') {
+    if (!chordpro && !openSetlist && (mode === 'pads' || mode === 'dashboard')) {
       switchMode('saved');
       return;
     }
@@ -3490,7 +3551,7 @@ export default function Home({
 
       {/* Telas internas (música e setlist aberto): o voltar fica sempre aqui,
           dizendo pra onde volta. */}
-      {(chordpro || openSetlist || mode === 'pads') && (
+      {(chordpro || openSetlist || mode === 'pads' || mode === 'dashboard') && (
         <div className="back-row">
           <button
             type="button"
@@ -3517,7 +3578,20 @@ export default function Home({
 
       {mode === 'pads' && !chordpro && !openSetlist && <PadsLibrary />}
 
-      {!openSetlist && !chordpro && mode !== 'pads' && (
+      {mode === 'dashboard' && !chordpro && !openSetlist && (
+        <>
+          {dashboardOpening && <p className="meta">Abrindo do Cifra Club…</p>}
+          {error && <p className="error">{error}</p>}
+          <Dashboard
+            songs={savedSongs}
+            setlists={setlists}
+            onOpenSong={(s) => openSaved(s)}
+            onOpenUrl={(url) => openCifraUrl(url)}
+          />
+        </>
+      )}
+
+      {!openSetlist && !chordpro && mode !== 'pads' && mode !== 'dashboard' && (
         <div className="view-tabs">
           <div className="segmented segmented-tabs" role="tablist">
             <button
