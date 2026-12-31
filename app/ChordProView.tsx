@@ -1073,6 +1073,12 @@ export default function ChordProView({
       style={fontVars}
       ref={viewRootRef}
     >
+      {editing && (
+        // Etiqueta no canto superior direito, por cima (não empurra o título).
+        <span className="editing-badge" aria-hidden="true">
+          Editando
+        </span>
+      )}
       {headerActions ? (
         <div className="view-title-row">
           <div className="view-title-text">{titleBlock}</div>
