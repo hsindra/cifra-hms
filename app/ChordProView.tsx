@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ANNOTATION_NEWLINE,
   alignedPositions,
+  artistLine,
   alignedSectionOrdinals,
   getHmsKey,
   getLeadingComment,
@@ -976,7 +977,7 @@ export default function ChordProView({
           title
         )}
       </h2>
-      {showArtist && header.artist && <p className="view-artist-line">{header.artist}</p>}
+      {showArtist && artistLine(header) && <p className="view-artist-line">{artistLine(header)}</p>}
     </>
   );
 

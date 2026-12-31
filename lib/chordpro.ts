@@ -292,6 +292,8 @@ export function buildChordPro(meta: SongMeta, rawCifraText: string): string {
 export interface ChordProHeader {
   title?: string;
   artist?: string;
+  /** Fórmula de compasso, ex: "6/8" — {tempo: 6/8} ou {time: 6/8}. */
+  time?: string;
   key?: string;
   /** Presente só quando a música foi detectada num tom menor e reapresentada
    * no relativo maior (`key`) — ver SongMeta.originalMinorKey acima. */
@@ -321,6 +323,10 @@ export function parseChordProHeader(text: string): ChordProHeader {
         break;
       case 'artist':
         header.artist = trimmed;
+        break;
+      case 'tempo':
+      case 'time':
+        if (trimmed) header.time = trimmed;
         break;
       case 'key':
         header.key = trimmed;
@@ -965,4 +971,9 @@ export function insertMeasureSpaces(line: string, counts: number[]): string {
     if (counts[j] > 0) out = out.slice(0, starts[j]) + ' '.repeat(counts[j]) + out.slice(starts[j]);
   }
   return out;
+}
+
+/** Linha embaixo do título: "6/8 – Vineyard" (tempo, se houver, e artista). */
+export function artistLine(header: ChordProHeader): string {
+  return [header.time, header.artist].filter(Boolean).join(' – ');
 }

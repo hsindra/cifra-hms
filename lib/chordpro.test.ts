@@ -597,3 +597,10 @@ test('alinhar com espaços: junta espaços, acha compassos e insere espaços', a
   assert.equal(insertMeasureSpaces('[1]a [4]b [5]c', [2, 1]), '[1]a   [4]b  [5]c');
   assert.deepEqual(sectionBodyRange('{A}\nx\ny\n{B}\nz', 0), { start: 1, end: 3 });
 });
+
+test('tempo ({tempo: 6/8} ou {time: …}) aparece antes do artista', async () => {
+  const { parseChordProHeader, artistLine } = await import('./chordpro.ts');
+  assert.equal(artistLine(parseChordProHeader('{title: X}\n{artist: Vineyard}\n{Tempo: 6/8}')), '6/8 – Vineyard');
+  assert.equal(artistLine(parseChordProHeader('{time: 4/4}')), '4/4');
+  assert.equal(artistLine(parseChordProHeader('{artist: Vineyard}')), 'Vineyard');
+});

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   alignedPositions,
+  artistLine,
   collapseLineSpaces,
   insertMeasureSpaces,
   sectionBodyRange,
@@ -356,7 +357,7 @@ export default function ChordProEditView({
         <div className="view-title-row">
           <div className="view-title-text">
             <h2 className="view-title">{header.title || 'Sem título'}</h2>
-            {header.artist && <p className="view-artist-line">{header.artist}</p>}
+            {artistLine(header) && <p className="view-artist-line">{artistLine(header)}</p>}
           </div>
           {headerActions}
         </div>
