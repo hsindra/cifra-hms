@@ -276,7 +276,7 @@ export default function Dashboard({
                   <span className="dash-main">
                     <span className="dash-song">{r.song.title}</span>
                     <span className="dash-sub">
-                      {r.song.artist ? `${r.song.artist} · ` : ''}última: {shortDate(r.last)}
+                      {r.song.artist ? `${r.song.artist} · ` : ''}{shortDate(r.last)}
                     </span>
                   </span>
                   <span className="dash-count">
@@ -315,7 +315,7 @@ export default function Dashboard({
                     <span className="dash-song">{s.title}</span>
                     <span className="dash-sub">
                       {s.artist ? `${s.artist} · ` : ''}
-                      {s.lastAccessedAt ? `última: ${shortDate(s.lastAccessedAt)}` : ''}
+                      {s.lastAccessedAt ? shortDate(s.lastAccessedAt) : ''}
                     </span>
                   </span>
                   <span className="dash-count">
@@ -407,7 +407,7 @@ export default function Dashboard({
                     <span className="dash-main">
                       <span className="dash-song">{s.title}</span>
                       <span className="dash-sub">
-                        {s.artist ? `${s.artist} · ` : ''}salva: {shortDate(s.savedAt)}
+                        {s.artist ? `${s.artist} · ` : ''}{shortDate(s.savedAt)}
                       </span>
                     </span>
                   </button>

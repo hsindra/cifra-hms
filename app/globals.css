@@ -4777,3 +4777,8 @@ button.show-pill-hint {
   width: 12px;
   min-width: 12px;
 }
+
+/* Linha de baixo (artista · data): sem negrito. */
+.dash-sub {
+  font-weight: 400;
+}
