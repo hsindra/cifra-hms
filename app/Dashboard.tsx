@@ -14,7 +14,44 @@ interface TopSong {
 type Period = 'all' | '90' | '30';
 
 /** Card aberto em "Ver top 50" (null = Dashboard com os 3 cards). */
-export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never' | 'nofav';
+export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never' | 'nofav' | 'dups';
+
+/** Abas do Dashboard: Destaques (rankings) e Organizar (manutenção). */
+export type DashTab = 'top' | 'organize';
+
+/** Nome "normalizado" pra achar duplicadas (igual ao filtro da lista). */
+function dupTitleKey(title: string): string {
+  return title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Grupos de músicas duplicadas: mesmo nome normalizado ou mesmo link. */
+function duplicateGroups(songs: SavedSong[]): SavedSong[][] {
+  const parent = songs.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const byKey = new Map<string, number>();
+  songs.forEach((s, i) => {
+    for (const key of ['t:' + dupTitleKey(s.title), s.sourceUrl ? 'u:' + s.sourceUrl : '']) {
+      if (!key) continue;
+      const j = byKey.get(key);
+      if (j === undefined) byKey.set(key, i);
+      else parent[find(i)] = find(j);
+    }
+  });
+  const groups = new Map<number, SavedSong[]>();
+  songs.forEach((s, i) => {
+    const r = find(i);
+    groups.set(r, [...(groups.get(r) ?? []), s]);
+  });
+  return [...groups.values()]
+    .filter((g) => g.length > 1)
+    .map((g) => g.sort((a, b) => (b.lastAccessedAt ?? b.savedAt) - (a.lastAccessedAt ?? a.savedAt)))
+    .sort((a, b) => dupTitleKey(a[0].title).localeCompare(dupTitleKey(b[0].title), 'pt-BR'));
+}
 
 const PREVIEW = 5;
 
@@ -55,7 +92,7 @@ function relativeDay(ms: number): string {
 }
 
 /** Ícone (16px, traço) antes do título de cada card. */
-function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'nofav' }) {
+function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'nofav' | 'dups' }) {
   if (name === 'cifra') {
     // eslint-disable-next-line @next/next/no-img-element
     return <img className="dash-card-icon dash-card-icon-img" src="/icons/cifraclub.png" alt="" />;
@@ -76,6 +113,12 @@ function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | '
         <>
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
           <circle cx="12" cy="12" r="3" />
+        </>
+      )}
+      {name === 'dups' && (
+        <>
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </>
       )}
       {name === 'nofav' && (
@@ -108,6 +151,8 @@ export default function Dashboard({
   onOpenUrl,
   detail,
   onDetail,
+  tab,
+  onTab,
 }: {
   songs: SavedSong[] | null;
   setlists: Setlist[] | null;
@@ -115,6 +160,8 @@ export default function Dashboard({
   onOpenUrl: (url: string) => void;
   detail: DashDetail | null;
   onDetail: (d: DashDetail | null) => void;
+  tab: DashTab;
+  onTab: (t: DashTab) => void;
 }) {
   const [period, setPeriod] = useState<Period>('all');
   const [top, setTop] = useState<TopSong[] | null>(null);
@@ -210,7 +257,13 @@ export default function Dashboard({
     [songs]
   );
 
+  const dups = useMemo(() => duplicateGroups(songs ?? []), [songs]);
+  const dupCount = dups.reduce((n, g) => n + g.length, 0);
+
   const loading = songs === null || setlists === null;
+
+  // Qual card aparece: no "Ver top 50"/"Ver todas" só o aberto; senão, os da aba.
+  const show = (card: DashDetail, cardTab: DashTab) => (detail ? detail === card : tab === cardTab);
 
   return (
     <div className="dashboard">
@@ -238,6 +291,28 @@ export default function Dashboard({
       </div>
       )}
 
+      {!detail && (
+        <div className="dash-tabs" role="tablist">
+          {(
+            [
+              ['top', 'Destaques'],
+              ['organize', 'Organizar'],
+            ] as [DashTab, string][]
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              className={tab === value ? 'active' : ''}
+              onClick={() => onTab(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {detail === 'never' && (
         <section className="dash-card">
           <div className="dash-card-head">
@@ -259,7 +334,7 @@ export default function Dashboard({
         </section>
       )}
 
-      {(!detail || detail === 'setlists') && (
+      {show('setlists', 'top') && (
       <section className="dash-card">
         <div className="dash-card-head">
           <h3><CardIcon name="setlists" />{detail ? 'Top 50 · mais usadas' : 'Mais usadas nos setlists'}</h3>
@@ -317,7 +392,7 @@ export default function Dashboard({
       </section>
       )}
 
-      {(!detail || detail === 'opens') && (
+      {show('opens', 'top') && (
       <section className="dash-card">
         <div className="dash-card-head">
           <h3><CardIcon name="opens" />{detail ? 'Top 50 · mais abertas por você' : 'Mais abertas por você'}</h3>
@@ -356,7 +431,7 @@ export default function Dashboard({
       </section>
       )}
 
-      {(!detail || detail === 'cifra') && (
+      {show('cifra', 'top') && (
       <section className="dash-card">
         <div className="dash-card-head">
           <h3><CardIcon name="cifra" />{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club'}</h3>
@@ -408,7 +483,7 @@ export default function Dashboard({
       </section>
       )}
 
-      {(!detail || detail === 'nofav') && (
+      {show('nofav', 'organize') && (
         <section className="dash-card">
           <div className="dash-card-head">
             <h3>
@@ -439,6 +514,47 @@ export default function Dashboard({
           )}
           {!detail && noFav.length > PREVIEW && (
             <button type="button" className="dash-more" onClick={() => onDetail('nofav')}>
+              Ver todas
+            </button>
+          )}
+        </section>
+      )}
+
+      {show('dups', 'organize') && (
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h3>
+              <CardIcon name="dups" />
+              Duplicadas
+            </h3>
+            {!loading && <span className="dash-head-count">{dupCount}</span>}
+          </div>
+          {loading ? (
+            <p className="meta">Carregando…</p>
+          ) : dups.length === 0 ? (
+            <p className="meta">Nenhuma música duplicada.</p>
+          ) : (
+            <ol className="dash-list">
+              {dups.slice(0, detail ? undefined : PREVIEW).flatMap((g, gi) =>
+                g.map((s, k) => (
+                  <li key={s.id} className={k === 0 ? 'dash-dup-first' : 'dash-dup-more'}>
+                    <button type="button" onClick={() => onOpenSong(s)}>
+                      <span className="dash-rank">{k === 0 ? gi + 1 : ''}</span>
+                      <span className="dash-main">
+                        <span className="dash-song">{s.title}</span>
+                        <span className="dash-sub">
+                          {s.artist ? `${s.artist} · ` : ''}
+                          {relativeDay(s.lastAccessedAt ?? s.savedAt)}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ol>
+          )}
+          {!detail && dups.length > PREVIEW && (
+            <button type="button" className="dash-more" onClick={() => onDetail('dups')}>
               Ver todas
             </button>
           )}

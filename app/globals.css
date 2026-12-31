@@ -4812,3 +4812,35 @@ button.show-pill-hint {
     font-size: 0.95rem;
   }
 }
+
+/* Abas do Dashboard (Destaques / Organizar). */
+.dash-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.dash-tabs button {
+  flex: 1 1 0;
+  padding: 7px 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.dash-tabs button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Duplicadas: cópias do mesmo grupo juntas, sem linha entre elas. */
+.dash-list li.dash-dup-more {
+  border-top: none;
+}

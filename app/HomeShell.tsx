@@ -215,7 +215,7 @@ import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon, SongOptionsMenu, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
-import Dashboard, { type DashDetail } from './Dashboard';
+import Dashboard, { type DashDetail, type DashTab } from './Dashboard';
 import SetlistNoteBlock from './SetlistNoteBlock';
 import { NOTE_COLORS, type SetlistNote } from '@/lib/setlistNote';
 import SongPadsSheet from './SongPadsSheet';
@@ -484,6 +484,7 @@ export default function Home({
   const [tagPickerText, setTagPickerText] = useState('');
   // Dashboard: card aberto em "Ver top 50" (voltar volta pro Dashboard).
   const [dashDetail, setDashDetail] = useState<DashDetail | null>(null);
+  const [dashTab, setDashTab] = useState<DashTab>('top');
   const [dashboardOpening, setDashboardOpening] = useState<string | null>(null);
   const [quickUndo, setQuickUndo] = useState<{ before: string; after: string } | null>(null);
   const lastTypingAtRef = useRef(0);
@@ -3598,6 +3599,8 @@ export default function Home({
             onOpenSong={(s) => openSaved(s)}
             onOpenUrl={(url) => openCifraUrl(url)}
             detail={dashDetail}
+            tab={dashTab}
+            onTab={setDashTab}
             onDetail={(d) => {
               setDashDetail(d);
               window.scrollTo({ top: 0 });
