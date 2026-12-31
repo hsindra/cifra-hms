@@ -263,10 +263,9 @@ export default function Dashboard({
       <section className="dash-card">
         <div className="dash-card-head">
           <h3><CardIcon name="setlists" />{detail ? 'Top 50 · mais usadas' : 'Mais usadas nos setlists'}</h3>
-          <div className="dash-period" role="radiogroup" aria-label="Período">
+          <div className="dash-period" role="group" aria-label="Período">
             {(
               [
-                ['all', 'Tudo'],
                 ['90', '3M'],
                 ['30', '1M'],
               ] as [Period, string][]
@@ -274,11 +273,11 @@ export default function Dashboard({
               <button
                 key={value}
                 type="button"
-                role="radio"
-                aria-checked={period === value}
-                title={value === 'all' ? 'Tudo' : value === '90' ? 'Últimos 3 meses' : 'Último mês'}
+                aria-pressed={period === value}
+                title={value === '90' ? 'Últimos 3 meses' : 'Último mês'}
                 className={period === value ? 'active' : ''}
-                onClick={() => setPeriod(value)}
+                // Nenhum marcado = tudo; tocar no marcado desmarca.
+                onClick={() => setPeriod(period === value ? 'all' : value)}
               >
                 {label}
               </button>
