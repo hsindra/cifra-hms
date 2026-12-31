@@ -464,7 +464,6 @@ export default function Home({
   initialSongId?: string;
   initialSetlistId?: string;
 }) {
-  useDampedTouchScroll();
   const [mode, setMode] = useState<Mode>('saved');
   const [song, setSong] = useState('');
   const [loading, setLoading] = useState(false);
@@ -614,6 +613,8 @@ export default function Home({
   const [setlistFormError, setSetlistFormError] = useState<string | null>(null);
 
   const [openSetlist, setOpenSetlist] = useState<ResolvedSetlist | null>(null);
+  // Rolagem por toque mais contida na música/setlist; no Dashboard, a nativa.
+  useDampedTouchScroll(!(mode === 'dashboard' && !chordpro && !openSetlist));
   const [openSetlistError, setOpenSetlistError] = useState<string | null>(null);
   const [setlistNotice, setSetlistNotice] = useState<string | null>(null);
   // Renomear o setlist: segurar o dedo (ou o clique) no nome abre o campo.

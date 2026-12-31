@@ -34,9 +34,11 @@ function keepsNativeTouch(target: EventTarget | null): boolean {
 /** Substitui a rolagem nativa por toque da página por uma mais contida: o
  * arrasto move a página menos que o dedo e o embalo ao soltar é menor e
  * para mais rápido. A rolagem nativa do navegador não tem ajuste de
- * sensibilidade, por isso o gesto é refeito aqui. Mouse/roda não mudam. */
-export function useDampedTouchScroll() {
+ * sensibilidade, por isso o gesto é refeito aqui. Mouse/roda não mudam.
+ * `enabled` false = rolagem nativa (ex: Dashboard). */
+export function useDampedTouchScroll(enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     let tracking = false;
     let engaged = false;
     let startX = 0;
@@ -145,5 +147,5 @@ export function useDampedTouchScroll() {
       document.removeEventListener('touchend', onTouchEnd);
       document.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, []);
+  }, [enabled]);
 }
