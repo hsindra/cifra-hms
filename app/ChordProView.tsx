@@ -492,12 +492,15 @@ export function SongOptionsMenu({
         aria-expanded={open}
         onClick={(e) => {
           if (floating) {
+            // Fecha o teclado (no código o texto fica focado): o menu usa a
+            // altura da tela toda e aparece inteiro, sem rolagem.
+            (document.activeElement as HTMLElement | null)?.blur?.();
             const r = e.currentTarget.getBoundingClientRect();
-            const vh = window.visualViewport?.height ?? window.innerHeight;
             setPos({
               top: r.bottom + 6,
               right: Math.max(8, window.innerWidth - r.right),
-              maxH: Math.max(160, vh - r.bottom - 14),
+              // Só limita (com rolagem) se nem a tela inteira couber.
+              maxH: Math.max(160, window.innerHeight - r.bottom - 14),
             });
           }
           setOpen((v) => !v);
