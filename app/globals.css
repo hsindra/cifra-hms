@@ -4181,3 +4181,34 @@ button.show-pill-hint {
   min-width: 14px;
   height: 14px;
 }
+
+/* Filtro ♥ tom favorito: ícone (e o tom, quando escolhido); o <select>
+   invisível por cima abre a lista. */
+.toolbar-select.toolbar-fav {
+  position: relative;
+  justify-content: center;
+  min-width: 28px;
+  padding: 0 0.55rem;
+  color: var(--muted);
+}
+
+.toolbar-select.toolbar-fav.active {
+  background: #1e4f9c;
+  border-color: #2f6fd0;
+  color: #fff;
+}
+
+.toolbar-select.toolbar-fav svg {
+  flex: none;
+}
+
+.toolbar-select.toolbar-fav select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}

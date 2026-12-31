@@ -469,6 +469,8 @@ export default function Home({
   const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key'>('recent');
   // Filtro "Duplicadas": só as músicas repetidas, agrupadas pelo nome.
   const [songOnlyDups, setSongOnlyDups] = useState(false);
+  // Filtro "tom favorito" (♥): só as músicas cujo tom favorito é esse.
+  const [songFavFilter, setSongFavFilter] = useState('');
   // Modo "Excluir" da lista: lixeira em cada música; as marcadas saem juntas.
   const [songDeleteMode, setSongDeleteMode] = useState(false);
   const [songsMarked, setSongsMarked] = useState<Set<string>>(new Set());
@@ -1226,6 +1228,7 @@ export default function Home({
     const words = plain(listQuery).split(/\s+/).filter(Boolean);
     const filtered = savedSongs.filter((s) => {
       if (songKeyFilter && (s.preferredKey || s.key) !== songKeyFilter) return false;
+      if (songFavFilter && (getHmsKey(s.chordpro) ?? '').replace(/\s.*$/, '') !== songFavFilter) return false;
       if (words.length === 0) return true;
       const hay = plain(`${s.title} ${s.artist ?? ''}`);
       return words.every((w) => hay.includes(w));
@@ -1256,12 +1259,12 @@ export default function Home({
       sorted.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
     }
     return sorted;
-  }, [savedSongs, songSortMode, songKeyFilter, listQuery, songOnlyDups]);
+  }, [savedSongs, songSortMode, songKeyFilter, listQuery, songOnlyDups, songFavFilter]);
 
   // Mudou ordem ou filtro: volta pra primeira página.
   useEffect(() => {
     setSongPage(0);
-  }, [songSortMode, songKeyFilter, listQuery, songOnlyDups]);
+  }, [songSortMode, songKeyFilter, listQuery, songOnlyDups, songFavFilter]);
 
   const songPageCount = visibleSavedSongs
     ? Math.max(1, Math.ceil(visibleSavedSongs.length / SONG_PAGE_SIZE))
@@ -3404,6 +3407,27 @@ export default function Home({
                   ))}
                 </select>
               </label>
+              <label
+                className={songFavFilter ? 'toolbar-select toolbar-fav active' : 'toolbar-select toolbar-fav'}
+                title="Filtrar pelo tom favorito"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.9 0 6 3.9 4.5 7.3C19.5 16.4 12 21 12 21z" />
+                </svg>
+                {songFavFilter && <b>{songFavFilter}</b>}
+                <select
+                  aria-label="Tom favorito"
+                  value={songFavFilter}
+                  onChange={(e) => setSongFavFilter(e.target.value)}
+                >
+                  <option value="">Todos</option>
+                  {KEY_OPTIONS.map((k) => (
+                    <option key={k} value={k}>
+                      {k} ♥
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           )}
           {songOnlyDups && (
@@ -3451,6 +3475,8 @@ export default function Home({
                 ? `Nenhuma música salva com “${listQuery}”. Toque em buscar (ou Enter) pra procurar na internet.`
                 : songOnlyDups
                   ? 'Nenhuma música duplicada. 🎉'
+                  : songFavFilter
+                  ? `Nenhuma música com tom favorito ${songFavFilter}.`
                   : 'Nenhuma música salva nesse tom.'}
             </p>
           )}
