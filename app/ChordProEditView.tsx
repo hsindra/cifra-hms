@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   alignedPositions,
   artistLine,
@@ -71,6 +71,7 @@ export default function ChordProEditView({
   onChange,
   onDone,
   headerActions,
+  inline = false,
   initialCaret,
   showBeatMark = true,
   lyricFontSize,
@@ -85,6 +86,9 @@ export default function ChordProEditView({
   onDone?: () => void;
   /** Botões da tela da música, no canto direito do título. */
   headerActions?: import('react').ReactNode;
+  /** Só o corpo editável (sem título/Concluir) — vai dentro da tela normal
+   * da música, no lugar da letra (ChordProView editBody). */
+  inline?: boolean;
   /** Ao abrir: cursor neste ponto da letra (toque longo na apresentação). */
   initialCaret?: EditCaret | null;
   showBeatMark?: boolean;
@@ -244,6 +248,47 @@ export default function ChordProEditView({
     target.scrollIntoView({ block: 'center' });
     // Só ao abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Linha com o cursor fica acima do teclado: ao focar um pedaço e quando o
+  // teclado abre/muda de tamanho (visualViewport encolhe), rola o mínimo pra
+  // linha ficar visível, com folga.
+  useEffect(() => {
+    const root = rootRef.current;
+    const vv = window.visualViewport;
+    if (!root) return;
+    const keepVisible = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || !root.contains(el) || !el.isContentEditable) return;
+      const sel = window.getSelection();
+      let rect = el.getBoundingClientRect();
+      if (sel && sel.rangeCount) {
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        if (r.height > 0) rect = r;
+      }
+      const top = vv ? vv.offsetTop : 0;
+      const bottom = top + (vv ? vv.height : window.innerHeight);
+      const margin = 70;
+      if (rect.bottom > bottom - margin) {
+        window.scrollBy({ top: rect.bottom - (bottom - margin) + 40, behavior: 'smooth' });
+      } else if (rect.top < top + margin) {
+        window.scrollBy({ top: rect.top - (top + margin), behavior: 'smooth' });
+      }
+    };
+    const timers: number[] = [];
+    const onFocus = () => {
+      // O teclado leva um instante pra abrir; confere de novo depois.
+      for (const ms of [50, 350, 700]) timers.push(window.setTimeout(keepVisible, ms));
+    };
+    root.addEventListener('focusin', onFocus);
+    vv?.addEventListener('resize', keepVisible);
+    // Abriu já com o cursor (toque longo).
+    if (root.contains(document.activeElement)) onFocus();
+    return () => {
+      root.removeEventListener('focusin', onFocus);
+      vv?.removeEventListener('resize', keepVisible);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
   }, []);
 
   // Linha alinhada que não cabe: deixa quebrar (igual à apresentação).
@@ -407,8 +452,12 @@ export default function ChordProEditView({
   let sectionAligned = false;
 
   return (
-    <div className="chordpro-view chordpro-edit-view" ref={rootRef} style={fontVars}>
-      {headerActions ? (
+    <div
+      className={inline ? 'chordpro-edit-view chordpro-edit-inline' : 'chordpro-view chordpro-edit-view'}
+      ref={rootRef}
+      style={fontVars}
+    >
+      {inline ? null : headerActions ? (
         <div className="view-title-row">
           <div className="view-title-text">
             <h2 className="view-title">{header.title || 'Sem título'}</h2>
@@ -420,7 +469,7 @@ export default function ChordProEditView({
         <h2 className="view-title">{header.title || 'Sem título'}</h2>
       )}
       <p className="meta chordpro-edit-hint">Toque na letra para editar. Acordes e tags: use o código.</p>
-      {onDone && (
+      {onDone && !inline && (
         // Flutuante, sempre à mão enquanto rola — no setlist, ao lado do
         // botão de recolher/expandir todas (ver .edit-done-fab no CSS).
         <button type="button" className="edit-done-fab" onClick={onDone}>

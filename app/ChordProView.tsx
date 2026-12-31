@@ -551,6 +551,8 @@ export default function ChordProView({
   onEditCode,
   onAddMusicLink,
   onEditText,
+  editing = false,
+  editBody,
   onScrollToTop,
   onScrollToSetlistTop,
   grauToggle,
@@ -631,6 +633,10 @@ export default function ChordProView({
   /** Quando presente, mostra um lápis antes do ícone de código, que edita a
    * letra direto na apresentação (usado na visualização de setlist). */
   onEditText?: () => void;
+  /** Editando a letra na própria tela: o ícone de editar fica marcado (tocar
+   * nele de novo conclui) e o corpo é trocado por editBody. */
+  editing?: boolean;
+  editBody?: React.ReactNode;
   /** Quando presente, mostra um botão "topo" no fim da música que rola a
    * tela até o início dela (usado na visualização de setlist). */
   onScrollToTop?: () => void;
@@ -1135,10 +1141,11 @@ export default function ChordProView({
           {onEditText && (
             <button
               type="button"
-              className="view-action view-action-accent"
+              className={editing ? 'view-action view-action-accent active' : 'view-action view-action-accent'}
               onClick={onEditText}
-              aria-label="Editar letra"
-              title="Editar letra"
+              aria-pressed={editing}
+              aria-label={editing ? 'Concluir edição' : 'Editar letra'}
+              title={editing ? 'Concluir edição' : 'Editar letra'}
             >
               <svg
                 width="18"
@@ -1334,6 +1341,7 @@ export default function ChordProView({
           {`Tom original é em tom menor (${header.originalMinorKey}) e está apresentada em (${header.key}) maior relativo.`}
         </p>
       )}
+      {editing && editBody ? editBody : (
       <div
         className={onLongPressEdit ? 'view-body view-body-pressable' : 'view-body'}
         onPointerDown={onBodyPointerDown}
@@ -1483,6 +1491,7 @@ export default function ChordProView({
           );
         }))}
       </div>
+      )}
       {onScrollToTop && (
         <p className="view-footer">
           <button type="button" className="source-link" onClick={onScrollToTop}>

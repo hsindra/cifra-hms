@@ -2646,93 +2646,6 @@ export default function Home({
     );
   }
 
-  /** ⋯ da edição de uma música do setlist: os mesmos recursos da música. */
-  function renderSetlistEditMenu(i: number, song: SavedSong) {
-    return (
-      <>
-        <label className="menu-toggle">
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <line x1="4" y1="9" x2="20" y2="9" />
-            <line x1="4" y1="15" x2="20" y2="15" />
-            <line x1="10" y1="3" x2="8" y2="21" />
-            <line x1="16" y1="3" x2="14" y2="21" />
-          </svg>
-          Grau
-          <span className="switch">
-            <input
-              type="checkbox"
-              checked={setlistSongGrau[i] ?? setlistGrau}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setSetlistSongGrau((prev) => ({ ...prev, [i]: checked }));
-              }}
-            />
-            <span className="switch-track" />
-          </span>
-        </label>
-        <label className="menu-toggle">
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15 14" />
-          </svg>
-          Compasso
-          <span className="switch">
-            <input
-              type="checkbox"
-              checked={showBeatMark}
-              onChange={(e) => setShowBeatMark(e.target.checked)}
-            />
-            <span className="switch-track" />
-          </span>
-        </label>
-        {renderQuickEditItems(song.chordpro, (next) => saveSetlistSongText(song, next))}
-        <div className="menu-divider" />
-        <button
-          type="button"
-          className="menu-item-button"
-          onClick={() =>
-            openPadSheet(song.title, song.chordpro, (next) => saveSetlistSongText(song, next))
-          }
-        >
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M3 12h3l3-8 4 16 3-8h5" />
-          </svg>
-          Pads da música (Show)…
-        </button>
-      </>
-    );
-  }
-
   /** Itens do menu ⋯ da música aberta (o que ficava na engrenagem): grau,
    * compasso, ajustes do código, pads, baixar, salvar cópia e apagar. */
   function renderSongMenuItems() {
@@ -4502,24 +4415,7 @@ export default function Home({
                     else setlistSongBlockRefs.current.delete(i);
                   }}
                 >
-                  {item.song && setlistSongEditing === i ? (
-                    <ChordProEditView
-                      text={item.song.chordpro}
-                      viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
-                      onChange={(next) => saveSetlistSongText(item.song!, next)}
-                      onDone={() => setSetlistSongEditing(null)}
-                      initialCaret={setlistEditCaret}
-                      headerActions={
-                        <div className="view-actions-buttons">
-                          <SongOptionsMenu>{renderSetlistEditMenu(i, item.song)}</SongOptionsMenu>
-                        </div>
-                      }
-                      showBeatMark={showBeatMark}
-                      lyricFontSize={lyricFontSize}
-                      chordFontSize={chordFontSize}
-                      tagFontSize={tagFontSize}
-                    />
-                  ) : item.song ? (
+                  {item.song ? (
                     <ChordProView
                       text={item.song.chordpro}
                       viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
@@ -4535,7 +4431,23 @@ export default function Home({
                         onChange: (k) => updateSetlistItemKey(i, k),
                       }}
                       onEditCode={() => openSavedForCodeEdit(item.song!)}
-                      onEditText={() => setSetlistSongEditing(i)}
+                      onEditText={() =>
+                        setSetlistSongEditing(setlistSongEditing === i ? null : i)
+                      }
+                      editing={setlistSongEditing === i}
+                      editBody={
+                        <ChordProEditView
+                          inline
+                          text={item.song.chordpro}
+                          viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
+                          onChange={(next) => saveSetlistSongText(item.song!, next)}
+                          initialCaret={setlistEditCaret}
+                          showBeatMark={showBeatMark}
+                          lyricFontSize={lyricFontSize}
+                          chordFontSize={chordFontSize}
+                          tagFontSize={tagFontSize}
+                        />
+                      }
                       extraMenu={renderQuickEditItems(item.song.chordpro, (next) =>
                         saveSetlistSongText(item.song!, next)
                       )}
@@ -4673,23 +4585,6 @@ export default function Home({
               onChange={(e) => updateChordpro(e.target.value, { typing: true })}
             />
           </div>
-        ) : viewMode === 'edit' ? (
-          <ChordProEditView
-            text={chordpro}
-            viewKey={showGrau ? 'graus' : preferredKey}
-            onChange={(next) => updateChordpro(next)}
-            onDone={() => setViewMode('view')}
-            initialCaret={editCaret}
-            headerActions={
-              <div className="view-actions-buttons">
-                <SongOptionsMenu>{renderSongMenuItems()}</SongOptionsMenu>
-              </div>
-            }
-            showBeatMark={showBeatMark}
-            lyricFontSize={lyricFontSize}
-            chordFontSize={chordFontSize}
-            tagFontSize={tagFontSize}
-          />
         ) : (
           <div
             className={
@@ -4713,7 +4608,21 @@ export default function Home({
                 onChange: handlePreferredKeyChange,
               }}
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
-              onEditText={() => setViewMode('edit')}
+              onEditText={() => setViewMode(viewMode === 'edit' ? 'view' : 'edit')}
+              editing={viewMode === 'edit'}
+              editBody={
+                <ChordProEditView
+                  inline
+                  text={chordpro}
+                  viewKey={showGrau ? 'graus' : preferredKey}
+                  onChange={(next) => updateChordpro(next)}
+                  initialCaret={editCaret}
+                  showBeatMark={showBeatMark}
+                  lyricFontSize={lyricFontSize}
+                  chordFontSize={chordFontSize}
+                  tagFontSize={tagFontSize}
+                />
+              }
               onEditCode={openCodeEditor}
               extraMenu={renderSongMenuItems()}
               show={showProps('single', chordpro, preferredKey)}
