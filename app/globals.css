@@ -4375,3 +4375,13 @@ button.show-pill-hint {
 .chordpro-view-editing .chordpro-edit-hint {
   color: #8fb8ef;
 }
+
+/* Alinhar (ação secundária): texto branco, ícone e borda azuis como os
+   botões do topo. */
+.align-toggle:not(.on) {
+  color: var(--fg);
+}
+
+.align-toggle:not(.on) svg {
+  color: var(--accent);
+}
