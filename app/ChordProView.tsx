@@ -835,6 +835,38 @@ export default function ChordProView({
     setLinkError(null);
   }
 
+  // Toque longo num ícone do topo: tooltip com o nome (data-tip, aria-label
+  // ou title), acima do ícone.
+  const [actionTip, setActionTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const actionTipTimer = useRef<number | null>(null);
+  const actionTipHide = useRef<number | null>(null);
+  const actionTipShown = useRef(false);
+  function startActionTip(e: React.PointerEvent) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('button, a, label');
+    if (!el || !e.currentTarget.contains(el)) return;
+    const text = el.dataset.tip || el.getAttribute('aria-label') || el.getAttribute('title');
+    if (!text) return;
+    actionTipShown.current = false;
+    if (actionTipTimer.current) window.clearTimeout(actionTipTimer.current);
+    actionTipTimer.current = window.setTimeout(() => {
+      const r = el.getBoundingClientRect();
+      const root = viewRootRef.current?.getBoundingClientRect();
+      actionTipShown.current = true;
+      if (actionTipHide.current) window.clearTimeout(actionTipHide.current);
+      setActionTip({ text, x: r.left + r.width / 2 - (root?.left ?? 0), y: r.top - (root?.top ?? 0) - 8 });
+    }, 450);
+  }
+  function endActionTip() {
+    if (actionTipTimer.current) {
+      window.clearTimeout(actionTipTimer.current);
+      actionTipTimer.current = null;
+    }
+    if (actionTipShown.current) {
+      if (actionTipHide.current) window.clearTimeout(actionTipHide.current);
+      actionTipHide.current = window.setTimeout(() => setActionTip(null), 1400);
+    }
+  }
+
   // Menu ⋯ da música (grau, % → acorde anterior); fecha ao tocar fora.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsRef = useRef<HTMLSpanElement>(null);
@@ -1089,7 +1121,27 @@ export default function ChordProView({
       )}
       {/* Barra de ações: tom e, ao lado, os botões redondos iguais — o mesmo
           topo na tela da música e no setlist. */}
-      <div className="view-actions">
+      <div
+        className="view-actions"
+        onPointerDown={startActionTip}
+        onPointerUp={endActionTip}
+        onPointerCancel={endActionTip}
+        onPointerLeave={endActionTip}
+        onContextMenu={(e) => e.preventDefault()}
+        onClickCapture={(e) => {
+          // Toque longo só mostra o nome — não aciona o botão.
+          if (actionTipShown.current) {
+            actionTipShown.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+      >
+        {actionTip && (
+          <span className="action-tip" role="tooltip" style={{ left: actionTip.x, top: actionTip.y }}>
+            {actionTip.text}
+          </span>
+        )}
         <div className="view-actions-key">
           {tomControl}
         </div>
@@ -1148,6 +1200,25 @@ export default function ChordProView({
                     <line x1="8" y1="13" x2="13" y2="13" />
                   </>
                 )}
+              </svg>
+            </button>
+          )}
+          {grauToggle && (
+            <button
+              type="button"
+              className={
+                grauToggle.checked ? 'view-action view-action-accent active' : 'view-action view-action-accent'
+              }
+              aria-pressed={grauToggle.checked}
+              aria-label={grauToggle.checked ? 'Grau (ligado)' : 'Grau'}
+              data-tip={grauToggle.checked ? 'Grau: ligado — toque pra ver os acordes' : 'Grau: mostrar os acordes em graus'}
+              onClick={() => grauToggle.onChange(!grauToggle.checked)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="4" y1="9" x2="20" y2="9" />
+                <line x1="4" y1="15" x2="20" y2="15" />
+                <line x1="10" y1="3" x2="8" y2="21" />
+                <line x1="16" y1="3" x2="14" y2="21" />
               </svg>
             </button>
           )}
@@ -1232,19 +1303,6 @@ export default function ChordProView({
                               </option>
                             ))}
                           </select>
-                        </span>
-                      </label>
-                    )}
-                    {grauToggle && (
-                      <label className="menu-toggle">
-                        Grau
-                        <span className="switch">
-                          <input
-                            type="checkbox"
-                            checked={grauToggle.checked}
-                            onChange={(e) => grauToggle.onChange(e.target.checked)}
-                          />
-                          <span className="switch-track" />
                         </span>
                       </label>
                     )}

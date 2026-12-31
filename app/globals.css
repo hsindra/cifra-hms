@@ -4424,3 +4424,44 @@ button.show-pill-hint {
     right: 1.5rem;
   }
 }
+
+/* Toque longo num ícone do topo da música: nome do ícone, acima dele. */
+.chordpro-view {
+  position: relative;
+}
+
+.view-actions {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.action-tip {
+  position: absolute;
+  z-index: 30;
+  transform: translate(-50%, -100%);
+  max-width: min(260px, calc(100vw - 32px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f2f4f7;
+  color: #111;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* Celulares (≤ 400px): 8 ícones + tom numa linha só — espaço entre os
+   ícones um pouco menor. */
+@media (max-width: 400px) {
+  .view-actions {
+    gap: 4px;
+  }
+
+  .view-actions .view-actions-buttons {
+    gap: 2px;
+  }
+}
