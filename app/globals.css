@@ -4298,3 +4298,15 @@ button.show-pill-hint {
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
 }
+
+/* Menus (⋯ e ☰): todos os itens com a mesma fonte — a dos itens com chave
+   (botão não herda a fonte da página por padrão). */
+.menu-dropdown .menu-item-button,
+.menu-dropdown .menu-toggle,
+.menu-dropdown .menu-font-control,
+.menu-dropdown .menu-font-control button,
+.menu-dropdown .save-copy-form input,
+.menu-dropdown .save-copy-form button {
+  font-family: inherit;
+  font-size: 0.85rem;
+}
