@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { SavedSong, Setlist } from '@/lib/store';
+import { getHmsKey } from '@/lib/chordpro';
 
 interface TopSong {
   rank: number;
@@ -13,7 +14,7 @@ interface TopSong {
 type Period = 'all' | '90' | '30';
 
 /** Card aberto em "Ver top 50" (null = Dashboard com os 3 cards). */
-export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never';
+export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never' | 'nofav';
 
 const PREVIEW = 5;
 
@@ -30,6 +31,48 @@ function normTitle(s: string): string {
 
 function shortDate(ms: number): string {
   return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+}
+
+/** Ícone (16px, traço) antes do título de cada card. */
+function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'nofav' }) {
+  if (name === 'cifra') {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className="dash-card-icon dash-card-icon-img" src="/icons/cifraclub.png" alt="" />;
+  }
+  return (
+    <svg className="dash-card-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === 'setlists' && (
+        <>
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" />
+          <line x1="3" y1="18" x2="3.01" y2="18" />
+        </>
+      )}
+      {name === 'opens' && (
+        <>
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      )}
+      {name === 'nofav' && (
+        <>
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          <line x1="2" y1="2" x2="22" y2="22" />
+        </>
+      )}
+      {name === 'never' && (
+        <>
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+          <line x1="2" y1="2" x2="22" y2="22" />
+        </>
+      )}
+    </svg>
+  );
 }
 
 /**
@@ -136,6 +179,16 @@ export default function Dashboard({
     );
   };
 
+  // Músicas sem ♥ Tom favorito ({tom_hms}), das salvas mais recentemente
+  // pras mais antigas.
+  const noFav = useMemo(
+    () =>
+      (songs ?? [])
+        .filter((s) => !getHmsKey(s.chordpro))
+        .sort((a, b) => b.savedAt - a.savedAt),
+    [songs]
+  );
+
   const loading = songs === null || setlists === null;
 
   return (
@@ -167,7 +220,7 @@ export default function Dashboard({
       {detail === 'never' && (
         <section className="dash-card">
           <div className="dash-card-head">
-            <h3>Nunca num setlist · {stats.never}</h3>
+            <h3><CardIcon name="never" />Nunca num setlist · {stats.never}</h3>
           </div>
           <ol className="dash-list">
             {stats.neverList.map((s) => (
@@ -187,13 +240,13 @@ export default function Dashboard({
       {(!detail || detail === 'setlists') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>{detail ? 'Top 50 · mais usadas nos setlists' : 'Mais usadas nos setlists'}</h3>
+          <h3><CardIcon name="setlists" />{detail ? 'Top 50 · mais usadas' : 'Mais usadas nos setlists'}</h3>
           <div className="dash-period" role="radiogroup" aria-label="Período">
             {(
               [
                 ['all', 'Tudo'],
-                ['90', '3 meses'],
-                ['30', '1 mês'],
+                ['90', '3M'],
+                ['30', '1M'],
               ] as [Period, string][]
             ).map(([value, label]) => (
               <button
@@ -201,6 +254,7 @@ export default function Dashboard({
                 type="button"
                 role="radio"
                 aria-checked={period === value}
+                title={value === 'all' ? 'Tudo' : value === '90' ? 'Últimos 3 meses' : 'Último mês'}
                 className={period === value ? 'active' : ''}
                 onClick={() => setPeriod(value)}
               >
@@ -245,7 +299,7 @@ export default function Dashboard({
       {(!detail || detail === 'opens') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>{detail ? 'Top 50 · mais abertas por você' : 'Mais abertas por você'}</h3>
+          <h3><CardIcon name="opens" />{detail ? 'Top 50 · mais abertas por você' : 'Mais abertas por você'}</h3>
         </div>
         {loading ? (
           <p className="meta">Carregando…</p>
@@ -281,12 +335,48 @@ export default function Dashboard({
       </section>
       )}
 
+      {(!detail || detail === 'nofav') && (
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h3>
+              <CardIcon name="nofav" />
+              Sem tom favorito{loading ? '' : ` · ${noFav.length}`}
+            </h3>
+          </div>
+          {loading ? (
+            <p className="meta">Carregando…</p>
+          ) : noFav.length === 0 ? (
+            <p className="meta">Todas as músicas têm tom favorito.</p>
+          ) : (
+            <ol className="dash-list">
+              {noFav.slice(0, detail ? undefined : PREVIEW).map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => onOpenSong(s)}>
+                    <span className="dash-main">
+                      <span className="dash-song">{s.title}</span>
+                      <span className="dash-sub">
+                        {s.artist ? `${s.artist} · ` : ''}salva: {shortDate(s.savedAt)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!detail && noFav.length > PREVIEW && (
+            <button type="button" className="dash-more" onClick={() => onDetail('nofav')}>
+              Ver todas
+            </button>
+          )}
+        </section>
+      )}
+
       {(!detail || detail === 'cifra') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club · gospel'}</h3>
+          <h3><CardIcon name="cifra" />{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club'}</h3>
         </div>
-        {topFetchedAt && <p className="dash-note">Atualizada em {new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.</p>}
+        {topFetchedAt && <p className="dash-note">Atualizado {new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>}
         {topLoading && !top ? (
           <p className="meta">Carregando do Cifra Club…</p>
         ) : topError && !top ? (

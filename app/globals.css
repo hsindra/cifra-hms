@@ -4696,3 +4696,63 @@ button.show-pill-hint {
 .dash-stat-button:disabled {
   cursor: default;
 }
+
+/* Cabeçalho dos cards do Dashboard: ícone + título à esquerda, filtro de
+   período no canto direito, na mesma linha. */
+.dash-card-head {
+  flex-wrap: nowrap;
+}
+
+.dash-card-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-card-icon {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.dash-card-icon-img {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.dash-period {
+  flex: none;
+}
+
+.dash-period button {
+  padding: 3px 8px;
+}
+
+.dash-card-head {
+  gap: 6px;
+}
+
+.dash-card-head h3 {
+  font-size: 0.9rem;
+  gap: 6px;
+}
+
+.dash-period button {
+  padding: 3px 6px;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 380px) {
+  .dash-card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
