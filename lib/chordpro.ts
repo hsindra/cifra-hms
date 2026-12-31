@@ -629,6 +629,14 @@ function syllableOnsetLength(before: string): number {
   return 1;
 }
 
+/** Ditongo decrescente (mesma sílaba): vogal + i/u ("ei", "ou", "éu"),
+ * ou os nasais "ão", "õe", "ãe". "ia", "ua"… (hiato: "di-a") não contam. */
+function isFallingDiphthong(v1: string, v2: string): boolean {
+  if (/^[aeoáéóâêô]$/i.test(v1) && /^[iu]$/i.test(v2)) return true;
+  if (/^[ui]$/i.test(v1) && /^[iu]$/i.test(v2) && v1.toLowerCase() !== v2.toLowerCase()) return true;
+  return /^[ãõ]$/i.test(v1) && /^[oe]$/i.test(v2);
+}
+
 /** Cifra Club puts chords over the vowel ("D[1]ia", "desesper[4]ados");
  * moves each chord sitting right before a vowel inside a word back to the
  * start of its syllable ("[1]Dia", "desespe[4]rados"). Chords before a
@@ -644,9 +652,33 @@ export function moveChordsToSyllableStart(chordpro: string): string {
       for (let i = 1; i < parts.length; i += 2) {
         const before = parts[i - 1];
         const after = parts[i + 1] ?? '';
-        if (!VOWEL.test(after[0] ?? '') || /\|/.test(parts[i])) continue;
+        if (/\|/.test(parts[i])) continue;
         // Não atravessa outro acorde/tag/anotação no texto de antes.
-        const n = syllableOnsetLength(before.replace(/.*[\]}>]/, ''));
+        const word = before.replace(/.*[\]}>]/, '');
+        // Palavra que começa com vogal e o acorde caiu na consoante do fim da
+        // sílaba ("a[4]s", "e[1]m", "u[5]ma"? não — só fim de sílaba): a
+        // sílaba começa na vogal — "[4]as".
+        const lead = word.match(/(?:^|[^\p{L}])([aeiouáéíóúâêôãõ]{1,2})$/iu);
+        const c0 = after[0] ?? '';
+        const c1 = after[1] ?? '';
+        if (
+          lead &&
+          LETTER.test(c0) &&
+          !VOWEL.test(c0) &&
+          !(LETTER.test(c1) && VOWEL.test(c1)) &&
+          !(before.length === lead[1].length && i > 1)
+        ) {
+          const n = lead[1].length;
+          parts[i - 1] = before.slice(0, -n);
+          parts[i + 1] = before.slice(-n) + after;
+          continue;
+        }
+        if (!VOWEL.test(c0)) continue;
+        // Acorde no meio de um ditongo ("louvare[1]i", "Se[1]u"): a vogal de
+        // antes é da mesma sílaba — volta até o começo dela ("louva[1]rei").
+        const n = isFallingDiphthong(word.at(-1) ?? '', after[0])
+          ? 1 + syllableOnsetLength(word.slice(0, -1))
+          : syllableOnsetLength(word);
         if (n === 0) continue;
         // Colaria em outro acorde ("[1]D[4]ia") — deixa como está.
         if (before.length === n && i > 1) continue;

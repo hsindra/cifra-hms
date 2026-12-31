@@ -335,6 +335,61 @@ export default function ChordProEditView({
     );
   }
 
+  /** Enquanto digita: o sublinhado (marca do compasso) fica só nas 2
+   * primeiras letras — o que for digitado colado nele (espaços, letras) sai
+   * pra fora, com o cursor no mesmo lugar. */
+  const keepHighlightTwo = (e: React.FormEvent<HTMLElement>) => {
+    const root = e.currentTarget;
+    const hl = root.querySelector<HTMLElement>('.chunk-lyric-highlight');
+    if (!hl || (hl.textContent ?? '').length <= 2) return;
+    // Posição do cursor, em caracteres desde o início do pedaço.
+    const sel = window.getSelection();
+    let caret = -1;
+    if (sel && sel.rangeCount && root.contains(sel.anchorNode)) {
+      const r = document.createRange();
+      r.setStart(root, 0);
+      r.setEnd(sel.anchorNode!, sel.anchorOffset);
+      caret = r.toString().length;
+    }
+    // Tira do sublinhado tudo depois do 2º caractere (do fim pro começo).
+    const walker = document.createTreeWalker(hl, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+    let seen = 0;
+    let extra = '';
+    for (const t of nodes) {
+      const len = t.data.length;
+      if (seen >= 2) {
+        extra += t.data;
+        t.data = '';
+      } else if (seen + len > 2) {
+        extra += t.data.slice(2 - seen);
+        t.data = t.data.slice(0, 2 - seen);
+      }
+      seen += len;
+    }
+    hl.after(document.createTextNode(extra));
+    if (caret >= 0 && sel) {
+      // Recoloca o cursor na mesma posição.
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let left = caret;
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const len = (n as Text).data.length;
+        // No fim do sublinhado, o cursor vai pro texto de fora (o que se
+        // digitar em seguida não fica sublinhado).
+        if (left < len || (left === len && !hl.contains(n))) {
+          const r = document.createRange();
+          r.setStart(n, left);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          break;
+        }
+        left -= len;
+      }
+    }
+  };
+
   const onEnterBlur = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -480,6 +535,7 @@ export default function ChordProEditView({
                         data-seg={chunk.lyric}
                         data-seg-at={inChunk}
                         onKeyDown={onEnterBlur}
+                        onInput={keepHighlightTwo}
                         onBlur={(e) =>
                           commit(
                             i,

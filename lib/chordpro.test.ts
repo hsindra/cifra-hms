@@ -470,6 +470,16 @@ test('moveChordsToSyllableStart moves chords from the vowel to the syllable star
     ['{Verso}[ 1 | 4 ]', '{Verso}[ 1 | 4 ]'],
     ['{title: D[1]ia}', '{title: D[1]ia}'],
     ['[1]D[4]ia', '[1]D[4]ia'],
+    ['Louvare[1]i o re[4]i', 'Louva[1]rei o [4]rei'],
+    ['Se[1]u amor', '[1]Seu amor'],
+    ['lo[1]uvor', '[1]louvor'],
+    ['cora[5]ção e mã[1]os', 'cora[5]ção e [1]mãos'],
+    ['Não importam a[4/6]s circunstâncias', 'Não importam [4/6]as circunstâncias'],
+    ['e[1]m Ti', '[1]em Ti'],
+    ['a[1]sas', 'a[1]sas'],
+    ['Senho[5]r', 'Senho[5]r'],
+    ['nã[1]o', '[1]não'],
+    ['di[1]a', 'di[1]a'],
   ];
   for (const [input, expected] of cases) {
     assert.equal(moveChordsToSyllableStart(input), expected, input);
