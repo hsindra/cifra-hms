@@ -54,7 +54,7 @@ function duplicateGroups(songs: SavedSong[]): SavedSong[][] {
 }
 
 const PREVIEW = 5;
-/** Aba Organizar (sem tom favorito, duplicadas): 10 no resumo. */
+/** Cifra Club e aba Organizar: 10 no resumo. */
 const PREVIEW_ORGANIZE = 10;
 
 const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -365,7 +365,7 @@ export default function Dashboard({
           <p className="error">{topError}</p>
         ) : (
           <ol className="dash-list">
-            {(top ?? []).slice(0, detail ? 50 : PREVIEW).map((t) => {
+            {(top ?? []).slice(0, detail ? 50 : PREVIEW_ORGANIZE).map((t) => {
               const saved = savedFor(t);
               return (
                 <li key={t.url}>
@@ -386,7 +386,7 @@ export default function Dashboard({
             })}
           </ol>
         )}
-        {!detail && (top?.length ?? 0) > PREVIEW && (
+        {!detail && (top?.length ?? 0) > PREVIEW_ORGANIZE && (
           <button type="button" className="dash-more" onClick={() => onDetail('cifra')}>
             Ver top 50
           </button>
