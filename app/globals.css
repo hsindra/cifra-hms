@@ -4685,3 +4685,14 @@ button.show-pill-hint {
   font-weight: 700;
   text-align: center;
 }
+
+.dash-stat-button {
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dash-stat-button:disabled {
+  cursor: default;
+}

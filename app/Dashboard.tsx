@@ -13,7 +13,7 @@ interface TopSong {
 type Period = 'all' | '90' | '30';
 
 /** Card aberto em "Ver top 50" (null = Dashboard com os 3 cards). */
-export type DashDetail = 'setlists' | 'opens' | 'cifra';
+export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never';
 
 const PREVIEW = 5;
 
@@ -115,10 +115,14 @@ export default function Dashboard({
 
   const stats = useMemo(() => {
     const inSetlist = new Set((setlists ?? []).flatMap((sl) => sl.items.map((it) => it.songId)));
+    const never = (songs ?? [])
+      .filter((s) => !inSetlist.has(s.id))
+      .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
     return {
       songs: songs?.length ?? 0,
       setlists: setlists?.length ?? 0,
-      never: (songs ?? []).filter((s) => !inSetlist.has(s.id)).length,
+      never: never.length,
+      neverList: never,
     };
   }, [songs, setlists]);
 
@@ -148,11 +152,36 @@ export default function Dashboard({
           <b>{loading ? '–' : stats.setlists}</b>
           <span>setlists</span>
         </div>
-        <div className="dash-stat">
+        <button
+          type="button"
+          className="dash-stat dash-stat-button"
+          onClick={() => onDetail('never')}
+          disabled={loading || stats.never === 0}
+        >
           <b>{loading ? '–' : stats.never}</b>
-          <span>nunca num setlist</span>
-        </div>
+          <span>nunca num setlist ›</span>
+        </button>
       </div>
+      )}
+
+      {detail === 'never' && (
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h3>Nunca num setlist · {stats.never}</h3>
+          </div>
+          <ol className="dash-list">
+            {stats.neverList.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => onOpenSong(s)}>
+                  <span className="dash-main">
+                    <span className="dash-song">{s.title}</span>
+                    {s.artist && <span className="dash-sub">{s.artist}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
       {(!detail || detail === 'setlists') && (
