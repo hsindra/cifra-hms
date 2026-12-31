@@ -4844,3 +4844,51 @@ button.show-pill-hint {
 .dash-list li.dash-dup-more {
   border-top: none;
 }
+
+/* Linhas com ação ao lado (tom favorito, excluir). */
+.dash-list li.dash-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-list li.dash-row > button:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dash-key {
+  flex: none;
+  min-width: 2.2em;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.dash-fav-select {
+  flex: none;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid rgba(79, 157, 255, 0.45);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.dash-list button.dash-trash {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.dash-list button.dash-trash:active {
+  color: #ff6b6b;
+}

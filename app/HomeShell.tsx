@@ -3601,6 +3601,21 @@ export default function Home({
             detail={dashDetail}
             tab={dashTab}
             onTab={setDashTab}
+            onSetFavKey={async (song, key) => {
+              const chordpro = setHmsKey(song.chordpro, key);
+              setSavedSongs((list) => list?.map((s) => (s.id === song.id ? { ...s, chordpro } : s)) ?? null);
+              try {
+                const saved = await putSongChordpro(song, chordpro);
+                setSavedSongs((list) => list?.map((s) => (s.id === song.id ? saved : s)) ?? null);
+              } catch (err) {
+                setSavedSongs((list) => list?.map((s) => (s.id === song.id ? song : s)) ?? null);
+                window.alert(err instanceof Error ? err.message : 'Erro ao salvar o tom favorito.');
+              }
+            }}
+            onDeleteSong={(song) => {
+              if (!window.confirm(`Excluir "${song.title}"${song.artist ? ` (${song.artist})` : ''}? Não dá pra desfazer.`)) return;
+              void handleDeleteSaved(song.id);
+            }}
             onDetail={(d) => {
               setDashDetail(d);
               window.scrollTo({ top: 0 });

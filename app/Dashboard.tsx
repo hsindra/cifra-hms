@@ -54,6 +54,10 @@ function duplicateGroups(songs: SavedSong[]): SavedSong[][] {
 }
 
 const PREVIEW = 5;
+/** Aba Organizar (sem tom favorito, duplicadas): 10 no resumo. */
+const PREVIEW_ORGANIZE = 10;
+
+const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -153,6 +157,8 @@ export default function Dashboard({
   onDetail,
   tab,
   onTab,
+  onSetFavKey,
+  onDeleteSong,
 }: {
   songs: SavedSong[] | null;
   setlists: Setlist[] | null;
@@ -162,6 +168,8 @@ export default function Dashboard({
   onDetail: (d: DashDetail | null) => void;
   tab: DashTab;
   onTab: (t: DashTab) => void;
+  onSetFavKey: (song: SavedSong, key: string) => void;
+  onDeleteSong: (song: SavedSong) => void;
 }) {
   const [period, setPeriod] = useState<Period>('all');
   const [top, setTop] = useState<TopSong[] | null>(null);
@@ -498,21 +506,39 @@ export default function Dashboard({
             <p className="meta">Todas as músicas têm tom favorito.</p>
           ) : (
             <ol className="dash-list">
-              {noFav.slice(0, detail ? undefined : PREVIEW).map((s) => (
-                <li key={s.id}>
-                  <button type="button" onClick={() => onOpenSong(s)}>
-                    <span className="dash-main">
-                      <span className="dash-song">{s.title}</span>
-                      <span className="dash-sub">
-                        {s.artist ? `${s.artist} · ` : ''}{relativeDay(s.lastAccessedAt ?? s.savedAt)}
+              {noFav.slice(0, detail ? undefined : PREVIEW_ORGANIZE).map((s) => {
+                const minor = /m$/.test(s.key) && !/maj$/i.test(s.key) ? 'm' : '';
+                return (
+                  <li key={s.id} className="dash-row">
+                    <button type="button" onClick={() => onOpenSong(s)}>
+                      <span className="dash-main">
+                        <span className="dash-song">{s.title}</span>
+                        <span className="dash-sub">
+                          {s.artist ? `${s.artist} · ` : ''}
+                          {relativeDay(s.lastAccessedAt ?? s.savedAt)}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+                    <span className="dash-key" title="Tom original">{s.key || '—'}</span>
+                    <select
+                      className="dash-fav-select"
+                      aria-label={`Tom favorito de ${s.title}`}
+                      value=""
+                      onChange={(e) => e.target.value && onSetFavKey(s, e.target.value)}
+                    >
+                      <option value="">♥ tom</option>
+                      {KEY_OPTIONS.map((k) => (
+                        <option key={k} value={k + minor}>
+                          {k + minor}
+                        </option>
+                      ))}
+                    </select>
+                  </li>
+                );
+              })}
             </ol>
           )}
-          {!detail && noFav.length > PREVIEW && (
+          {!detail && noFav.length > PREVIEW_ORGANIZE && (
             <button type="button" className="dash-more" onClick={() => onDetail('nofav')}>
               Ver todas
             </button>
@@ -535,9 +561,9 @@ export default function Dashboard({
             <p className="meta">Nenhuma música duplicada.</p>
           ) : (
             <ol className="dash-list">
-              {dups.slice(0, detail ? undefined : PREVIEW).flatMap((g, gi) =>
+              {dups.slice(0, detail ? undefined : PREVIEW_ORGANIZE).flatMap((g, gi) =>
                 g.map((s, k) => (
-                  <li key={s.id} className={k === 0 ? 'dash-dup-first' : 'dash-dup-more'}>
+                  <li key={s.id} className={(k === 0 ? 'dash-dup-first' : 'dash-dup-more') + ' dash-row'}>
                     <button type="button" onClick={() => onOpenSong(s)}>
                       <span className="dash-rank">{k === 0 ? gi + 1 : ''}</span>
                       <span className="dash-main">
@@ -548,12 +574,26 @@ export default function Dashboard({
                         </span>
                       </span>
                     </button>
+                    <button
+                      type="button"
+                      className="dash-trash"
+                      aria-label={`Excluir ${s.title}${s.artist ? ` (${s.artist})` : ''}`}
+                      title="Excluir"
+                      onClick={() => onDeleteSong(s)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                      </svg>
+                    </button>
                   </li>
                 ))
               )}
             </ol>
           )}
-          {!detail && dups.length > PREVIEW && (
+          {!detail && dups.length > PREVIEW_ORGANIZE && (
             <button type="button" className="dash-more" onClick={() => onDetail('dups')}>
               Ver todas
             </button>
