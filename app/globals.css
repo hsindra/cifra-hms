@@ -4906,3 +4906,14 @@ button.show-pill-hint {
 .dash-row .dash-fav .tom-select-value {
   width: 1.9rem;
 }
+
+.dash-row .dash-tom {
+  min-width: 2.4rem;
+  justify-content: center;
+  padding: 0 0.55rem;
+}
+
+.dash-row .dash-tom strong {
+  width: auto;
+  text-align: center;
+}

@@ -528,7 +528,6 @@ export default function Dashboard({
                       </span>
                     </button>
                     <span className="tom-select tom-select-sm dash-tom" title="Tom original">
-                      <span className="tom-select-label">Tom</span>
                       <strong>{s.key || '—'}</strong>
                     </span>
                     <label className="tom-select tom-select-hms tom-select-sm dash-fav" title="Escolher o tom favorito">
