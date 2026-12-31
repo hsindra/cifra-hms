@@ -342,6 +342,58 @@ export default function Dashboard({
         </section>
       )}
 
+      {show('cifra', 'top') && (
+      <section className="dash-card">
+        <div className="dash-card-head">
+          <h3><CardIcon name="cifra" />{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club'}</h3>
+          {topFetchedAt && (
+            <span
+              className="dash-updated"
+              title={`Atualizado ${new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              {new Date(topFetchedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+        </div>
+        {topLoading && !top ? (
+          <p className="meta">Carregando do Cifra Club…</p>
+        ) : topError && !top ? (
+          <p className="error">{topError}</p>
+        ) : (
+          <ol className="dash-list">
+            {(top ?? []).slice(0, detail ? 50 : PREVIEW).map((t) => {
+              const saved = savedFor(t);
+              return (
+                <li key={t.url}>
+                  <button type="button" onClick={() => (saved ? onOpenSong(saved) : onOpenUrl(t.url))}>
+                    <span className="dash-rank">{t.rank}</span>
+                    <span className="dash-main">
+                      <span className="dash-song">{t.title}</span>
+                      <span className="dash-sub">{t.artist}</span>
+                    </span>
+                    {saved ? (
+                      <span className="dash-badge">você tem</span>
+                    ) : (
+                      <span className="dash-badge dash-badge-import">importar</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {!detail && (top?.length ?? 0) > PREVIEW && (
+          <button type="button" className="dash-more" onClick={() => onDetail('cifra')}>
+            Ver top 50
+          </button>
+        )}
+      </section>
+      )}
+
       {show('setlists', 'top') && (
       <section className="dash-card">
         <div className="dash-card-head">
@@ -433,58 +485,6 @@ export default function Dashboard({
         )}
         {!detail && openRanking.length > PREVIEW && (
           <button type="button" className="dash-more" onClick={() => onDetail('opens')}>
-            Ver top 50
-          </button>
-        )}
-      </section>
-      )}
-
-      {show('cifra', 'top') && (
-      <section className="dash-card">
-        <div className="dash-card-head">
-          <h3><CardIcon name="cifra" />{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club'}</h3>
-          {topFetchedAt && (
-            <span
-              className="dash-updated"
-              title={`Atualizado ${new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="23 4 23 10 17 10" />
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-              </svg>
-              {new Date(topFetchedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-            </span>
-          )}
-        </div>
-        {topLoading && !top ? (
-          <p className="meta">Carregando do Cifra Club…</p>
-        ) : topError && !top ? (
-          <p className="error">{topError}</p>
-        ) : (
-          <ol className="dash-list">
-            {(top ?? []).slice(0, detail ? 50 : PREVIEW).map((t) => {
-              const saved = savedFor(t);
-              return (
-                <li key={t.url}>
-                  <button type="button" onClick={() => (saved ? onOpenSong(saved) : onOpenUrl(t.url))}>
-                    <span className="dash-rank">{t.rank}</span>
-                    <span className="dash-main">
-                      <span className="dash-song">{t.title}</span>
-                      <span className="dash-sub">{t.artist}</span>
-                    </span>
-                    {saved ? (
-                      <span className="dash-badge">você tem</span>
-                    ) : (
-                      <span className="dash-badge dash-badge-import">importar</span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {!detail && (top?.length ?? 0) > PREVIEW && (
-          <button type="button" className="dash-more" onClick={() => onDetail('cifra')}>
             Ver top 50
           </button>
         )}
