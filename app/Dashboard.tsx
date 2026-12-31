@@ -179,13 +179,13 @@ export default function Dashboard({
     );
   };
 
-  // Músicas sem ♥ Tom favorito ({tom_hms}), das salvas mais recentemente
-  // pras mais antigas.
+  // Músicas sem ♥ Tom favorito ({tom_hms}), da acessada mais recentemente
+  // pra mais antiga (sem acesso registrado: pela data em que foi salva).
   const noFav = useMemo(
     () =>
       (songs ?? [])
         .filter((s) => !getHmsKey(s.chordpro))
-        .sort((a, b) => b.savedAt - a.savedAt),
+        .sort((a, b) => (b.lastAccessedAt ?? b.savedAt) - (a.lastAccessedAt ?? a.savedAt)),
     [songs]
   );
 
@@ -409,7 +409,7 @@ export default function Dashboard({
                     <span className="dash-main">
                       <span className="dash-song">{s.title}</span>
                       <span className="dash-sub">
-                        {s.artist ? `${s.artist} · ` : ''}{shortDate(s.savedAt)}
+                        {s.artist ? `${s.artist} · ` : ''}{shortDate(s.lastAccessedAt ?? s.savedAt)}
                       </span>
                     </span>
                   </button>
