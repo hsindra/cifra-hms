@@ -4892,3 +4892,17 @@ button.show-pill-hint {
 .dash-list button.dash-trash:active {
   color: #ff6b6b;
 }
+
+/* Sem tom favorito: tag do tom original e combo ♥ (padrão do app). */
+.dash-row .tom-select {
+  flex: none;
+  gap: 0.3rem;
+}
+
+.dash-row .dash-fav {
+  padding: 0 0.45rem 0 0.55rem;
+}
+
+.dash-row .dash-fav .tom-select-value {
+  width: 1.9rem;
+}

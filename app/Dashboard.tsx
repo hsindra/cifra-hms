@@ -59,6 +59,14 @@ const PREVIEW_ORGANIZE = 10;
 
 const KEY_OPTIONS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
+const ENHARMONIC: Record<string, string> = { 'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb' };
+/** Mesmo tom (C# = Db…), ignorando o resto ("Am" = "Am"). */
+function sameTone(a: string, b: string | undefined): boolean {
+  if (!b) return false;
+  const norm = (k: string) => k.replace(/^([A-G][#b]?)/, (r) => ENHARMONIC[r] ?? r).replace(/\s.*$/, '');
+  return norm(a) === norm(b);
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function normTitle(s: string): string {
@@ -519,20 +527,30 @@ export default function Dashboard({
                         </span>
                       </span>
                     </button>
-                    <span className="dash-key" title="Tom original">{s.key || '—'}</span>
-                    <select
-                      className="dash-fav-select"
-                      aria-label={`Tom favorito de ${s.title}`}
-                      value=""
-                      onChange={(e) => e.target.value && onSetFavKey(s, e.target.value)}
-                    >
-                      <option value="">♥ tom</option>
-                      {KEY_OPTIONS.map((k) => (
-                        <option key={k} value={k + minor}>
-                          {k + minor}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="tom-select tom-select-sm dash-tom" title="Tom original">
+                      <span className="tom-select-label">Tom</span>
+                      <strong>{s.key || '—'}</strong>
+                    </span>
+                    <label className="tom-select tom-select-hms tom-select-sm dash-fav" title="Escolher o tom favorito">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                      </svg>
+                      <span className="tom-select-value">—</span>
+                      <select
+                        className="tom-select-native"
+                        aria-label={`Tom favorito de ${s.title}`}
+                        value=""
+                        onChange={(e) => e.target.value && onSetFavKey(s, e.target.value)}
+                      >
+                        <option value="">—</option>
+                        {KEY_OPTIONS.map((k) => (
+                          <option key={k} value={k + minor}>
+                            {k + minor}
+                            {sameTone(k + minor, s.key) ? ' (original)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </li>
                 );
               })}
