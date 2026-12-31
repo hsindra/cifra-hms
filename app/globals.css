@@ -4385,3 +4385,12 @@ button.show-pill-hint {
 .align-toggle:not(.on) svg {
   color: var(--accent);
 }
+
+/* Celular: 16px entre a borda da caixa da música e o texto (título, botões
+   e letra) — na música, no setlist e na edição. Tela larga mantém 1.5rem. */
+@media (max-width: 640px) {
+  .chordpro-view {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

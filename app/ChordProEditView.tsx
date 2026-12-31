@@ -520,6 +520,23 @@ export default function ChordProEditView({
           // Tag + progressão, sem letra: rótulo e acordes lado a lado.
           const hasRealLyric = chunks.some((c) => c.kind === 'chord' && c.lyric.trim() !== '');
           if (hasTag && !hasRealLyric) {
+            // "{Intro}[1 | 4 | 2m]": a progressão vai dentro da tag ("Intro -
+            // 1 | 4 | 2m"), como na apresentação.
+            const shownChunks = chunks.filter((c) => c.kind === 'tag' || c.chord !== null);
+            if (
+              shownChunks.length === 2 &&
+              shownChunks[0].kind === 'tag' &&
+              shownChunks[1].kind === 'chord' &&
+              shownChunks[1].chord!.includes('|')
+            ) {
+              const tagChunk = shownChunks[0];
+              const prog = displayChord(shownChunks[1].chord!).trim();
+              return (
+                <p key={i} className="view-line">
+                  {renderTag(`${tagChunk.label} - ${prog}`, chunks.indexOf(tagChunk))}
+                </p>
+              );
+            }
             return (
               <p key={i} className="view-line">
                 {chunks
