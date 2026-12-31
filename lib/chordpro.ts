@@ -915,12 +915,13 @@ export function sectionBodyRange(text: string, tagLine: number): { start: number
 }
 
 /** Junta espaços repetidos entre as palavras de uma linha (antes de
- * alinhar). Logo depois de um acorde mantém até 3 — marca do compasso sem
- * letra ("_ _") + o espaço até a palavra. */
+ * alinhar). Logo depois de um acorde ("[1] Santo"), os espaços são a marca
+ * do compasso sem letra ("_ _") + o espaço até a palavra: 1 ou 2 viram 3;
+ * 3 ou mais ficam como estão. */
 export function collapseLineSpaces(line: string): string {
   if (DIRECTIVE_LINE.test(line)) return line;
-  return line.replace(/(\S)( {2,})(?=\S)/g, (_m, c: string, sp: string) =>
-    c + (c === ']' ? sp.slice(0, 3) : ' ')
+  return line.replace(/(\S)( +)(?=\S)/g, (_m, c: string, sp: string) =>
+    c === ']' ? c + (sp.length < 3 ? '   ' : sp) : c + ' '
   );
 }
 

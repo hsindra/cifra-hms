@@ -119,19 +119,25 @@ export function collapseSpaces(
   text: string,
   mask: boolean[],
   /** Começo do compasso (logo depois do acorde): os espaços iniciais são a
-   * marca do compasso ("_ _" + o espaço até a palavra) — mantém até 3. */
+   * marca do compasso ("_ _" + o espaço até a palavra) — 1 ou 2 viram 3. */
   measureStart = false
 ): { text: string; mask: boolean[] } {
   let out = '';
   const m: boolean[] = [];
   let k = 0;
   if (measureStart) {
-    while (k < text.length && text[k] === ' ' && k < 3) {
+    // 1 ou 2 espaços antes da letra viram 3; 3 ou mais ficam como estão.
+    while (k < text.length && text[k] === ' ') {
       out += ' ';
       m.push(mask[k] ?? false);
       k++;
     }
-    while (k < text.length && text[k] === ' ') k++;
+    if (k > 0 && k < 3 && k < text.length) {
+      while (out.length < 3) {
+        out += ' ';
+        m.push(false);
+      }
+    }
   }
   for (; k < text.length; k++) {
     if (text[k] === ' ' && out.endsWith(' ') && (!measureStart || out.trim() !== '')) continue;

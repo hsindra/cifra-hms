@@ -588,7 +588,9 @@ test('posições dos compassos', () => {
 
 test('alinhar com espaços: junta espaços, acha compassos e insere espaços', async () => {
   const { collapseLineSpaces, chordWordStarts, insertMeasureSpaces, sectionBodyRange } = await import('./chordpro.ts');
-  assert.equal(collapseLineSpaces('[47M]     ÉS   FIEL  em [1]tempo'), '[47M]   ÉS FIEL em [1]tempo');
+  assert.equal(collapseLineSpaces('[47M]     ÉS   FIEL  em [1]tempo'), '[47M]     ÉS FIEL em [1]tempo');
+  assert.equal(collapseLineSpaces('[1] Santo, [6m]  Santo [29]   Rei'), '[1]   Santo, [6m]   Santo [29]   Rei');
+  assert.equal(collapseLineSpaces('[1]Santo [19]'), '[1]Santo [19]');
   const l = 'HA[47M/1]BITO EM tendas porque gos[1]to';
   assert.deepEqual(chordWordStarts(l).map((i) => l.slice(i, i + 3)), ['HA[', 'gos']);
   assert.equal(insertMeasureSpaces(l, [4]), 'HA[47M/1]BITO EM tendas porque     gos[1]to');
