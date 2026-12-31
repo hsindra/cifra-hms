@@ -3958,3 +3958,101 @@ button.show-pill-hint {
 .view-actions .tom-select .tom-select-value {
   width: 2.2rem;
 }
+
+/* Rodapé da lista de músicas: quantidade + paginação na mesma linha. */
+.song-list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.song-list-footer .song-list-count {
+  margin-left: 0;
+}
+
+.song-list-footer .song-pager {
+  margin: 0;
+}
+
+/* Botão "Excluir" da barra e modo de exclusão. */
+.toolbar-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  background: transparent;
+  color: #ff6b6b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.toolbar-delete.active {
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.song-delete-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 107, 107, 0.1);
+  font-size: 0.8rem;
+  color: var(--fg);
+}
+
+.song-delete-confirm {
+  height: 30px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: none;
+  background: #e5484d;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.song-delete-confirm:disabled {
+  opacity: 0.4;
+}
+
+.song-row-trash {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  background: transparent;
+  color: #ff6b6b;
+}
+
+.song-row-trash.on {
+  background: #e5484d;
+  border-color: #e5484d;
+  color: #fff;
+}
+
+.song-row-marked .song-row-title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.song-row-trash svg {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+}

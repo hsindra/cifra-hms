@@ -313,6 +313,17 @@ function navigateTo(path: string) {
 /** Músicas por página na lista "Músicas". */
 const SONG_PAGE_SIZE = 10;
 
+/** Nome "normalizado" pra achar músicas duplicadas: sem acento, maiúscula
+ * nem pontuação, espaços juntados. */
+function dupTitleKey(title: string): string {
+  return title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 /** Altura da área do relógio/notch (env(safe-area-inset-top)), medida
  * uma vez com um elemento de teste. */
 let cachedSafeTop: number | null = null;
@@ -455,7 +466,11 @@ export default function Home({
   const [savedSongs, setSavedSongs] = useState<SavedSong[] | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
-  const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key'>('recent');
+  const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key' | 'dups'>('recent');
+  // Modo "Excluir" da lista: lixeira em cada música; as marcadas saem juntas.
+  const [songDeleteMode, setSongDeleteMode] = useState(false);
+  const [songsMarked, setSongsMarked] = useState<Set<string>>(new Set());
+  const [songsDeleting, setSongsDeleting] = useState(false);
   const [songKeyFilter, setSongKeyFilter] = useState('');
   /** Página atual da lista de músicas (0 = primeira), SONG_PAGE_SIZE por página. */
   const [songPage, setSongPage] = useState(0);
@@ -1209,8 +1224,25 @@ export default function Home({
       const hay = plain(`${s.title} ${s.artist ?? ''}`);
       return words.every((w) => hay.includes(w));
     });
-    const sorted = [...filtered];
-    if (songSortMode === 'recent') {
+    let sorted = [...filtered];
+    if (songSortMode === 'dups') {
+      // Duplicadas: mesmo nome (sem acento/maiúscula/pontuação) ou mesmo link
+      // de origem — agrupadas pelo nome.
+      const counts = new Map<string, number>();
+      const urls = new Map<string, number>();
+      for (const s of savedSongs) {
+        counts.set(dupTitleKey(s.title), (counts.get(dupTitleKey(s.title)) ?? 0) + 1);
+        if (s.sourceUrl) urls.set(s.sourceUrl, (urls.get(s.sourceUrl) ?? 0) + 1);
+      }
+      sorted = sorted.filter(
+        (s) => (counts.get(dupTitleKey(s.title)) ?? 0) > 1 || (s.sourceUrl ? (urls.get(s.sourceUrl) ?? 0) > 1 : false)
+      );
+      sorted.sort(
+        (a, b) =>
+          dupTitleKey(a.title).localeCompare(dupTitleKey(b.title), 'pt-BR') ||
+          (b.lastAccessedAt ?? b.savedAt) - (a.lastAccessedAt ?? a.savedAt)
+      );
+    } else if (songSortMode === 'recent') {
       sorted.sort((a, b) => (b.lastAccessedAt ?? b.savedAt) - (a.lastAccessedAt ?? a.savedAt));
     } else if (songSortMode === 'key') {
       sorted.sort((a, b) => (a.preferredKey || a.key).localeCompare(b.preferredKey || b.key));
@@ -1297,6 +1329,7 @@ export default function Home({
     [savedSongs]
   );
   function songGroupLabel(song: SavedSong): string | null {
+    if (songSortMode === 'dups') return dupTitleKey(song.title);
     if (songSortMode === 'key') return `Tom ${song.preferredKey || song.key}`;
     if (songSortMode !== 'alphabetical') return null;
     const first = song.title
@@ -3259,12 +3292,13 @@ export default function Home({
                 <select
                   value={songSortMode}
                   onChange={(e) =>
-                    setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key')
+                    setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key' | 'dups')
                   }
                 >
                   <option value="alphabetical">A–Z</option>
                   <option value="recent">Recentes</option>
                   <option value="key">Tom</option>
+                  <option value="dups">Duplicadas</option>
                 </select>
               </label>
               <label className="toolbar-select">
@@ -3278,11 +3312,56 @@ export default function Home({
                   ))}
                 </select>
               </label>
-              {visibleSavedSongs && (
-                <span className="song-list-count">
-                  {visibleSavedSongs.length === 1 ? '1 música' : `${visibleSavedSongs.length} músicas`}
-                </span>
-              )}
+              <button
+                type="button"
+                className={songDeleteMode ? 'toolbar-delete active' : 'toolbar-delete'}
+                aria-pressed={songDeleteMode}
+                onClick={() => {
+                  setSongDeleteMode((on) => !on);
+                  setSongsMarked(new Set());
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+                {songDeleteMode ? 'Cancelar' : 'Excluir'}
+              </button>
+            </div>
+          )}
+          {songDeleteMode && (
+            <div className="song-delete-bar">
+              <span>
+                {songsMarked.size === 0
+                  ? 'Toque na lixeira das músicas que quer excluir.'
+                  : songsMarked.size === 1
+                    ? '1 música marcada'
+                    : `${songsMarked.size} músicas marcadas`}
+              </span>
+              <button
+                type="button"
+                className="song-delete-confirm"
+                disabled={songsMarked.size === 0 || songsDeleting}
+                onClick={async () => {
+                  const n = songsMarked.size;
+                  if (
+                    !window.confirm(
+                      n === 1
+                        ? 'Excluir 1 música? Não dá pra desfazer.'
+                        : `Excluir ${n} músicas? Não dá pra desfazer.`
+                    )
+                  )
+                    return;
+                  setSongsDeleting(true);
+                  for (const id of songsMarked) await handleDeleteSaved(id);
+                  setSongsDeleting(false);
+                  setSongsMarked(new Set());
+                  setSongDeleteMode(false);
+                }}
+              >
+                {songsDeleting ? 'Excluindo…' : songsMarked.size > 0 ? `Excluir ${songsMarked.size}` : 'Excluir'}
+              </button>
             </div>
           )}
           {savedLoading && <p className="meta">Carregando…</p>}
@@ -3294,7 +3373,9 @@ export default function Home({
             <p className="meta">
               {listQuery
                 ? `Nenhuma música salva com “${listQuery}”. Toque em buscar (ou Enter) pra procurar na internet.`
-                : 'Nenhuma música salva nesse tom.'}
+                : songSortMode === 'dups'
+                  ? 'Nenhuma música duplicada. 🎉'
+                  : 'Nenhuma música salva nesse tom.'}
             </p>
           )}
           {pagedSavedSongs && pagedSavedSongs.length > 0 && (
@@ -3306,8 +3387,16 @@ export default function Home({
                 const showGroup = group !== null && group !== (i > 0 ? songGroupLabel(pagedSavedSongs[i - 1]) : null);
                 const link = savedSongLinks.get(s.id);
                 return (
-                  <li key={s.id} className={showGroup ? 'song-row song-row-first' : 'song-row'}>
-                    {showGroup && <span className="song-list-group">{group}</span>}
+                  <li
+                    key={s.id}
+                    className={
+                      (showGroup ? 'song-row song-row-first' : 'song-row') +
+                      (songsMarked.has(s.id) ? ' song-row-marked' : '')
+                    }
+                  >
+                    {showGroup && (
+                      <span className="song-list-group">{songSortMode === 'dups' ? s.title : group}</span>
+                    )}
                     <div className="song-row-main">
                       <button
                         type="button"
@@ -3350,12 +3439,41 @@ export default function Home({
                         <span className="tom-select-label">Tom</span>
                         <strong>{s.preferredKey || s.key}</strong>
                       </span>
+                      {songDeleteMode && (
+                        <button
+                          type="button"
+                          className={songsMarked.has(s.id) ? 'song-row-trash on' : 'song-row-trash'}
+                          aria-pressed={songsMarked.has(s.id)}
+                          aria-label={songsMarked.has(s.id) ? `Desmarcar ${s.title}` : `Marcar ${s.title} pra excluir`}
+                          onClick={() =>
+                            setSongsMarked((m) => {
+                              const next = new Set(m);
+                              if (next.has(s.id)) next.delete(s.id);
+                              else next.add(s.id);
+                              return next;
+                            })
+                          }
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   </li>
                 );
               })}
             </ul>
-            {renderPager(currentSongPage, songPageCount, goToSongPage, 'Páginas da lista de músicas')}
+            <div className="song-list-footer">
+              {visibleSavedSongs && (
+                <span className="song-list-count">
+                  {visibleSavedSongs.length === 1 ? '1 música' : `${visibleSavedSongs.length} músicas`}
+                </span>
+              )}
+              {renderPager(currentSongPage, songPageCount, goToSongPage, 'Páginas da lista de músicas')}
+            </div>
             </>
           )}
         </>
