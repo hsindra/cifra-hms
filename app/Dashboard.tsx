@@ -156,6 +156,20 @@ function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | '
   );
 }
 
+/** Ação da linha (Spotify/Cifra Club): ♪ azul = você já tem (abre a sua);
+ * ♪ apagado = ainda não tem (abre como música nova, importando). */
+function GoIcon({ saved }: { saved: boolean }) {
+  return (
+    <span className={saved ? 'dash-go dash-go-saved' : 'dash-go dash-go-new'} aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+    </span>
+  );
+}
+
 /**
  * Dashboard (menu ☰): músicas mais usadas nos setlists, mais abertas (1 vez
  * por dia) e as mais acessadas (gospel) do Cifra Club, com números rápidos
@@ -472,11 +486,7 @@ export default function Dashboard({
                         <span className="dash-song">{t.title}</span>
                         <span className="dash-sub">{t.artist}</span>
                       </span>
-                      {saved ? (
-                        <span className="dash-badge">você tem</span>
-                      ) : (
-                        <span className="dash-badge dash-badge-import">buscar</span>
-                      )}
+                      <GoIcon saved={!!saved} />
                     </button>
                   </li>
                 );
@@ -529,11 +539,7 @@ export default function Dashboard({
                       <span className="dash-song">{t.title}</span>
                       <span className="dash-sub">{t.artist}</span>
                     </span>
-                    {saved ? (
-                      <span className="dash-badge">você tem</span>
-                    ) : (
-                      <span className="dash-badge dash-badge-import">importar</span>
-                    )}
+                    <GoIcon saved={!!saved} />
                   </button>
                 </li>
               );

@@ -4978,3 +4978,34 @@ form.dash-link-form {
   display: block;
   margin-bottom: 0;
 }
+
+/* Spotify / Cifra Club: ♪ abre (importa) a música; ✓ você já tem. */
+.dash-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(79, 157, 255, 0.45);
+  color: var(--accent);
+}
+
+.dash-go.dash-go-saved {
+  border-color: #2f6fd0;
+  background: #1e4f9c;
+  color: #fff;
+}
+
+.dash-go.dash-go-saved {
+  border-color: rgba(79, 157, 255, 0.45);
+  background: transparent;
+  color: var(--accent);
+}
+
+.dash-go.dash-go-new {
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.55;
+}

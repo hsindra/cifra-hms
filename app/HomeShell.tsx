@@ -1756,6 +1756,31 @@ export default function Home({
     }
   }
 
+  /** Dashboard (Spotify): busca a cifra pelo nome e já abre o primeiro
+   * resultado, sem a lista pra escolher. */
+  async function openFirstSearchResult(query: string) {
+    setDashboardOpening(query);
+    setError(null);
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ song: query, convertMinorToRelativeMajor, stripTablature }),
+      });
+      const data = await res.json();
+      const found = (data.results ?? []) as SongLookupResponse[];
+      if (!res.ok || !found.length) {
+        setError(data.error || `Não achei a cifra de "${query}".`);
+        return;
+      }
+      openResult(found[0]);
+    } catch {
+      setError('Falha de rede ao buscar a música.');
+    } finally {
+      setDashboardOpening(null);
+    }
+  }
+
   async function loadSetlists() {
     setSetlistsLoading(true);
     setSetlistsError(null);
@@ -3597,18 +3622,14 @@ export default function Home({
 
       {mode === 'dashboard' && !chordpro && !openSetlist && (
         <>
-          {dashboardOpening && <p className="meta">Abrindo do Cifra Club…</p>}
+          {dashboardOpening && <p className="meta dash-opening">Abrindo a música…</p>}
           {error && <p className="error">{error}</p>}
           <Dashboard
             songs={savedSongs}
             setlists={setlists}
             onOpenSong={(s) => openSaved(s)}
             onOpenUrl={(url) => openCifraUrl(url)}
-            onSearchSong={(q) => {
-              setSong(q);
-              window.scrollTo({ top: 0 });
-              void runSongSearch(q);
-            }}
+            onSearchSong={(q) => void openFirstSearchResult(q)}
             detail={dashDetail}
             tab={dashTab}
             onTab={setDashTab}
