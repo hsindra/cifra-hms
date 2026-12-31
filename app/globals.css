@@ -926,7 +926,7 @@ textarea {
 footer.disclaimer {
   margin-top: 3rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - 2px);
   border-top: 1px solid var(--border);
   padding-top: 1rem;
 }
