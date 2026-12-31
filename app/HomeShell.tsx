@@ -1016,23 +1016,6 @@ export default function Home({
     if (next !== chordpro) updateChordpro(next);
   }
 
-  /** Menu da engrenagem → "Acordes no início da sílaba": corrige acordes
-   * marcados na vogal ("D[1]ia" → "[1]Dia"). Passa por updateChordpro, então
-   * dá pra desfazer no editor e precisa salvar como qualquer edição. */
-  function handleMoveChordsToSyllableStart() {
-    if (!chordpro) return;
-    const next = moveChordsToSyllableStart(chordpro);
-    if (next === chordpro) {
-      setSaveMessage('Nenhum acorde para ajustar.');
-      return;
-    }
-    setQuickUndo({ before: chordpro, after: next });
-    updateChordpro(next);
-    setSaveMessage(
-      viewerMeta.id ? 'Acordes ajustados.' : 'Acordes ajustados — salve a música para guardar.'
-    );
-  }
-
   /** Botão "acordes nas tags": cada {tag} de seção ganha (ou tem refeita) a sequência
    * de acordes da sua seção (ver addSectionProgressions).
    * Também desfazível. */
@@ -2564,6 +2547,192 @@ export default function Home({
 
   // A "primeira tela" é a busca em branco, sem nada ainda buscado/aberto —
   // o menu de navegação fica escondido só nela.
+  /** Seção "Edição rápida" do ⋯ (música aberta e músicas do setlist, na
+   * apresentação e na edição): sílabas, caixa alta e desfazer. */
+  function renderQuickEditItems(text: string, save: (next: string) => void) {
+    return (
+      <>
+        <p className="menu-section-title">Edição rápida</p>
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            const next = moveChordsToSyllableStart(text);
+            if (next === text) {
+              setSaveMessage('Nenhum acorde para ajustar.');
+              return;
+            }
+            setQuickUndo({ before: text, after: next });
+            save(next);
+            setSaveMessage('Acordes ajustados.');
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5" />
+            <polyline points="11 6 5 12 11 18" />
+          </svg>
+          Acordes no início da sílaba
+        </button>
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            // Duas primeiras palavras de cada parte em caixa alta.
+            const next = uppercaseSectionStarts(text);
+            if (next !== text) {
+              setQuickUndo({ before: text, after: next });
+              save(next);
+            }
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 20 9 4l5 16" />
+            <path d="M5.5 15h7" />
+            <path d="M15 20V10h3.5a2.5 2.5 0 0 1 0 5H15h4a2.5 2.5 0 0 1 0 5h-4" />
+          </svg>
+          Caixa alta nas partes
+        </button>
+        <button
+          type="button"
+          className="menu-item-button"
+          disabled={!quickUndo || quickUndo.after !== text}
+          onClick={() => {
+            setMenuOpen(false);
+            if (!quickUndo || quickUndo.after !== text) return;
+            save(quickUndo.before);
+            setQuickUndo(null);
+            setSaveMessage('Desfeito.');
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+          Desfazer
+        </button>
+      </>
+    );
+  }
+
+  /** ⋯ da edição de uma música do setlist: os mesmos recursos da música. */
+  function renderSetlistEditMenu(i: number, song: SavedSong) {
+    return (
+      <>
+        <label className="menu-toggle">
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="4" y1="9" x2="20" y2="9" />
+            <line x1="4" y1="15" x2="20" y2="15" />
+            <line x1="10" y1="3" x2="8" y2="21" />
+            <line x1="16" y1="3" x2="14" y2="21" />
+          </svg>
+          Grau
+          <span className="switch">
+            <input
+              type="checkbox"
+              checked={setlistSongGrau[i] ?? setlistGrau}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setSetlistSongGrau((prev) => ({ ...prev, [i]: checked }));
+              }}
+            />
+            <span className="switch-track" />
+          </span>
+        </label>
+        <label className="menu-toggle">
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+          Compasso
+          <span className="switch">
+            <input
+              type="checkbox"
+              checked={showBeatMark}
+              onChange={(e) => setShowBeatMark(e.target.checked)}
+            />
+            <span className="switch-track" />
+          </span>
+        </label>
+        {renderQuickEditItems(song.chordpro, (next) => saveSetlistSongText(song, next))}
+        <div className="menu-divider" />
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() =>
+            openPadSheet(song.title, song.chordpro, (next) => saveSetlistSongText(song, next))
+          }
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 12h3l3-8 4 16 3-8h5" />
+          </svg>
+          Pads da música (Show)…
+        </button>
+      </>
+    );
+  }
+
   /** Itens do menu ⋯ da música aberta (o que ficava na engrenagem): grau,
    * compasso, ajustes do código, pads, baixar, salvar cópia e apagar. */
   function renderSongMenuItems() {
@@ -2621,91 +2790,7 @@ export default function Home({
             <span className="switch-track" />
           </span>
         </label>
-        <p className="menu-section-title">Edição rápida</p>
-        <button
-          type="button"
-          className="menu-item-button"
-          onClick={() => {
-            handleMoveChordsToSyllableStart();
-            setMenuOpen(false);
-          }}
-        >
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M19 12H5" />
-            <polyline points="11 6 5 12 11 18" />
-          </svg>
-          Acordes no início da sílaba
-        </button>
-        <button
-          type="button"
-          className="menu-item-button"
-          onClick={() => {
-            setMenuOpen(false);
-            if (!chordpro) return;
-            // Mesma regra do menu do setlist: duas primeiras palavras
-            // de cada parte em caixa alta. "Desfazer" (código) volta.
-            const next = uppercaseSectionStarts(chordpro);
-            if (next !== chordpro) {
-              setQuickUndo({ before: chordpro, after: next });
-              updateChordpro(next);
-            }
-          }}
-        >
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 20 9 4l5 16" />
-            <path d="M5.5 15h7" />
-            <path d="M15 20V10h3.5a2.5 2.5 0 0 1 0 5H15h4a2.5 2.5 0 0 1 0 5h-4" />
-          </svg>
-          Caixa alta nas partes
-        </button>
-        <button
-          type="button"
-          className="menu-item-button"
-          disabled={!quickUndo || quickUndo.after !== chordpro}
-          onClick={() => {
-            setMenuOpen(false);
-            if (!quickUndo || quickUndo.after !== chordpro) return;
-            updateChordpro(quickUndo.before);
-            setQuickUndo(null);
-            setSaveMessage('Desfeito.');
-          }}
-        >
-          <svg
-            className="menu-icon"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M9 14 4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-          Desfazer
-        </button>
+        {chordpro && renderQuickEditItems(chordpro, (next) => updateChordpro(next))}
         <div className="menu-divider" />
         <button
           type="button"
@@ -4424,6 +4509,11 @@ export default function Home({
                       onChange={(next) => saveSetlistSongText(item.song!, next)}
                       onDone={() => setSetlistSongEditing(null)}
                       initialCaret={setlistEditCaret}
+                      headerActions={
+                        <div className="view-actions-buttons">
+                          <SongOptionsMenu>{renderSetlistEditMenu(i, item.song)}</SongOptionsMenu>
+                        </div>
+                      }
                       showBeatMark={showBeatMark}
                       lyricFontSize={lyricFontSize}
                       chordFontSize={chordFontSize}
@@ -4446,6 +4536,9 @@ export default function Home({
                       }}
                       onEditCode={() => openSavedForCodeEdit(item.song!)}
                       onEditText={() => setSetlistSongEditing(i)}
+                      extraMenu={renderQuickEditItems(item.song.chordpro, (next) =>
+                        saveSetlistSongText(item.song!, next)
+                      )}
                       onAddMusicLink={(url) =>
                         saveSetlistSongText(item.song!, setMusicLink(item.song!.chordpro, url))
                       }

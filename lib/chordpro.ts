@@ -689,7 +689,10 @@ export function moveChordsToSyllableStart(chordpro: string): string {
         parts[i - 1] = before.slice(0, -n);
         parts[i + 1] = before.slice(-n) + after;
       }
-      return parts.join('');
+      // Acorde seguido de 1–2 espaços antes da letra: vira 3 espaços — a
+      // marca do compasso (2 primeiros caracteres) fica no vazio, não na
+      // letra. Mesma regra do alinhar.
+      return parts.join('').replace(/\]( {1,2})(?=\S)/g, ']   ');
     })
     .join('\n');
 }
