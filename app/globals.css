@@ -4082,3 +4082,38 @@ button.show-pill-hint {
   text-decoration: line-through;
   opacity: 0.6;
 }
+
+/* Filtro liga/desliga da barra da lista (ex: "Duplicadas"). */
+.toolbar-chip {
+  height: 28px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.toolbar-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Ordenar + Tom + Duplicadas numa linha só no celular. */
+.song-list-toolbar {
+  gap: 5px;
+}
+
+.song-list-toolbar .toolbar-select {
+  padding: 0 0.5rem 0 0.6rem;
+}
+
+.song-list-toolbar .toolbar-select select {
+  padding-right: 0.8rem;
+}
+
+.song-list-toolbar .toolbar-chip {
+  padding: 0 0.55rem;
+}

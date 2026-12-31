@@ -466,7 +466,9 @@ export default function Home({
   const [savedSongs, setSavedSongs] = useState<SavedSong[] | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
-  const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key' | 'dups'>('recent');
+  const [songSortMode, setSongSortMode] = useState<'alphabetical' | 'recent' | 'key'>('recent');
+  // Filtro "Duplicadas": só as músicas repetidas, agrupadas pelo nome.
+  const [songOnlyDups, setSongOnlyDups] = useState(false);
   // Modo "Excluir" da lista: lixeira em cada música; as marcadas saem juntas.
   const [songDeleteMode, setSongDeleteMode] = useState(false);
   const [songsMarked, setSongsMarked] = useState<Set<string>>(new Set());
@@ -1229,7 +1231,7 @@ export default function Home({
       return words.every((w) => hay.includes(w));
     });
     let sorted = [...filtered];
-    if (songSortMode === 'dups') {
+    if (songOnlyDups) {
       // Duplicadas: mesmo nome (sem acento/maiúscula/pontuação) ou mesmo link
       // de origem — agrupadas pelo nome.
       const counts = new Map<string, number>();
@@ -1254,12 +1256,12 @@ export default function Home({
       sorted.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
     }
     return sorted;
-  }, [savedSongs, songSortMode, songKeyFilter, listQuery]);
+  }, [savedSongs, songSortMode, songKeyFilter, listQuery, songOnlyDups]);
 
   // Mudou ordem ou filtro: volta pra primeira página.
   useEffect(() => {
     setSongPage(0);
-  }, [songSortMode, songKeyFilter, listQuery]);
+  }, [songSortMode, songKeyFilter, listQuery, songOnlyDups]);
 
   const songPageCount = visibleSavedSongs
     ? Math.max(1, Math.ceil(visibleSavedSongs.length / SONG_PAGE_SIZE))
@@ -1369,7 +1371,7 @@ export default function Home({
     [savedSongs]
   );
   function songGroupLabel(song: SavedSong): string | null {
-    if (songSortMode === 'dups') return dupTitleKey(song.title);
+    if (songOnlyDups) return dupTitleKey(song.title);
     if (songSortMode === 'key') return `Tom ${song.preferredKey || song.key}`;
     if (songSortMode !== 'alphabetical') return null;
     const first = song.title
@@ -3362,13 +3364,12 @@ export default function Home({
                 <select
                   value={songSortMode}
                   onChange={(e) =>
-                    setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key' | 'dups')
+                    setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key')
                   }
                 >
                   <option value="alphabetical">A–Z</option>
                   <option value="recent">Recentes</option>
                   <option value="key">Tom</option>
-                  <option value="dups">Duplicadas</option>
                 </select>
               </label>
               <label className="toolbar-select">
@@ -3382,6 +3383,14 @@ export default function Home({
                   ))}
                 </select>
               </label>
+              <button
+                type="button"
+                className={songOnlyDups ? 'toolbar-chip active' : 'toolbar-chip'}
+                aria-pressed={songOnlyDups}
+                onClick={() => setSongOnlyDups((on) => !on)}
+              >
+                Duplicadas
+              </button>
             </div>
           )}
           {songDeleteMode &&
@@ -3410,7 +3419,7 @@ export default function Home({
             <p className="meta">
               {listQuery
                 ? `Nenhuma música salva com “${listQuery}”. Toque em buscar (ou Enter) pra procurar na internet.`
-                : songSortMode === 'dups'
+                : songOnlyDups
                   ? 'Nenhuma música duplicada. 🎉'
                   : 'Nenhuma música salva nesse tom.'}
             </p>
@@ -3432,7 +3441,7 @@ export default function Home({
                     }
                   >
                     {showGroup && (
-                      <span className="song-list-group">{songSortMode === 'dups' ? s.title : group}</span>
+                      <span className="song-list-group">{songOnlyDups ? s.title : group}</span>
                     )}
                     <div className="song-row-main">
                       <button
