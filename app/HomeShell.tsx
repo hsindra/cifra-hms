@@ -1193,11 +1193,22 @@ export default function Home({
     }
   }
 
+  // Na página Músicas, o que está na busca filtra a lista enquanto digita
+  // (nome ou artista, sem ligar pra acento/maiúscula; cada palavra digitada
+  // tem que aparecer).
+  const listFilterActive = mode === 'saved' && !chordpro && !openSetlist && !results;
+  const listQuery = listFilterActive ? song.trim() : '';
   const visibleSavedSongs = useMemo(() => {
     if (!savedSongs) return null;
-    const filtered = songKeyFilter
-      ? savedSongs.filter((s) => (s.preferredKey || s.key) === songKeyFilter)
-      : savedSongs;
+    const plain = (t: string) =>
+      t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const words = plain(listQuery).split(/\s+/).filter(Boolean);
+    const filtered = savedSongs.filter((s) => {
+      if (songKeyFilter && (s.preferredKey || s.key) !== songKeyFilter) return false;
+      if (words.length === 0) return true;
+      const hay = plain(`${s.title} ${s.artist ?? ''}`);
+      return words.every((w) => hay.includes(w));
+    });
     const sorted = [...filtered];
     if (songSortMode === 'recent') {
       sorted.sort((a, b) => (b.lastAccessedAt ?? b.savedAt) - (a.lastAccessedAt ?? a.savedAt));
@@ -1207,12 +1218,12 @@ export default function Home({
       sorted.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
     }
     return sorted;
-  }, [savedSongs, songSortMode, songKeyFilter]);
+  }, [savedSongs, songSortMode, songKeyFilter, listQuery]);
 
   // Mudou ordem ou filtro: volta pra primeira página.
   useEffect(() => {
     setSongPage(0);
-  }, [songSortMode, songKeyFilter]);
+  }, [songSortMode, songKeyFilter, listQuery]);
 
   const songPageCount = visibleSavedSongs
     ? Math.max(1, Math.ceil(visibleSavedSongs.length / SONG_PAGE_SIZE))
@@ -3138,7 +3149,7 @@ export default function Home({
         </div>
         {loading && <p className="meta">Buscando…</p>}
 
-        {typeaheadMatches.length > 0 && (
+        {typeaheadMatches.length > 0 && !listFilterActive && (
           <ul className="typeahead">
             {typeaheadMatches.map((s) => (
               <li key={s.id}>
@@ -3280,7 +3291,11 @@ export default function Home({
             <p className="meta">Nenhuma música salva ainda.</p>
           )}
           {visibleSavedSongs && visibleSavedSongs.length === 0 && savedSongs && savedSongs.length > 0 && (
-            <p className="meta">Nenhuma música salva nesse tom.</p>
+            <p className="meta">
+              {listQuery
+                ? `Nenhuma música salva com “${listQuery}”. Toque em buscar (ou Enter) pra procurar na internet.`
+                : 'Nenhuma música salva nesse tom.'}
+            </p>
           )}
           {pagedSavedSongs && pagedSavedSongs.length > 0 && (
             <>
