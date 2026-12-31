@@ -3313,6 +3313,10 @@ export default function Home({
                         type="button"
                         className="song-row-open"
                         onClick={() => {
+                          // Abriu a música: a busca (que filtrava a lista)
+                          // sai, junto com as sugestões e o teclado.
+                          setSong('');
+                          (document.activeElement as HTMLElement | null)?.blur();
                           openSaved(s);
                           navigateTo(`/song/${s.id}`);
                         }}
