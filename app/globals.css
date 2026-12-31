@@ -4056,3 +4056,29 @@ button.show-pill-hint {
   min-width: 16px;
   height: 16px;
 }
+
+.song-delete-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex: none;
+}
+
+.song-delete-cancel {
+  height: 30px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.setlist-card-head .song-row-trash {
+  margin-left: auto;
+}
+
+.setlist-card-marked .result-title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}

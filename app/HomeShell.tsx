@@ -471,6 +471,10 @@ export default function Home({
   const [songDeleteMode, setSongDeleteMode] = useState(false);
   const [songsMarked, setSongsMarked] = useState<Set<string>>(new Set());
   const [songsDeleting, setSongsDeleting] = useState(false);
+  // Mesmo modo pra lista de setlists (aberto pelo menu ☰).
+  const [setlistDeleteMode, setSetlistDeleteMode] = useState(false);
+  const [setlistsMarked, setSetlistsMarked] = useState<Set<string>>(new Set());
+  const [setlistsDeleting, setSetlistsDeleting] = useState(false);
   const [songKeyFilter, setSongKeyFilter] = useState('');
   /** Página atual da lista de músicas (0 = primeira), SONG_PAGE_SIZE por página. */
   const [songPage, setSongPage] = useState(0);
@@ -1267,6 +1271,42 @@ export default function Home({
     ? visibleSavedSongs.slice(songPageStart, songPageStart + SONG_PAGE_SIZE)
     : null;
 
+  /** Faixa do modo Excluir (músicas ou setlists): quantas marcadas,
+   * "Excluir N" (com confirmação) e "Cancelar". */
+  function renderDeleteBar(o: {
+    noun: [string, string];
+    marked: Set<string>;
+    deleting: boolean;
+    onCancel: () => void;
+    onConfirm: () => Promise<void>;
+  }) {
+    const n = o.marked.size;
+    const label = (k: number) => (k === 1 ? `1 ${o.noun[0]}` : `${k} ${o.noun[1]}`);
+    return (
+      <div className="song-delete-bar">
+        <span>
+          {n === 0 ? `Toque na lixeira ${o.noun[0] === 'música' ? 'das músicas' : 'dos setlists'} que quer excluir.` : `${label(n)} marcad${o.noun[0] === 'música' ? 'a' : 'o'}${n === 1 ? '' : 's'}`}
+        </span>
+        <span className="song-delete-actions">
+          <button type="button" className="song-delete-cancel" onClick={o.onCancel} disabled={o.deleting}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="song-delete-confirm"
+            disabled={n === 0 || o.deleting}
+            onClick={async () => {
+              if (!window.confirm(`Excluir ${label(n)}? Não dá pra desfazer.`)) return;
+              await o.onConfirm();
+            }}
+          >
+            {o.deleting ? 'Excluindo…' : n > 0 ? `Excluir ${n}` : 'Excluir'}
+          </button>
+        </span>
+      </div>
+    );
+  }
+
   /** Paginador "‹ 1 de N ›" (lista de músicas e lista de setlists). */
   function renderPager(current: number, count: number, go: (page: number) => void, label: string) {
     if (count <= 1) return null;
@@ -1496,6 +1536,10 @@ export default function Home({
 
   function switchMode(next: Mode) {
     setMode(next);
+    setSongDeleteMode(false);
+    setSongsMarked(new Set());
+    setSetlistDeleteMode(false);
+    setSetlistsMarked(new Set());
     setError(null);
     setResults(null);
     closeViewer();
@@ -1571,6 +1615,15 @@ export default function Home({
     } finally {
       setSavingSetlist(false);
     }
+  }
+
+  function toggleSetlistMarked(id: string) {
+    setSetlistsMarked((m) => {
+      const next = new Set(m);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   async function handleDeleteSetlist(id: string) {
@@ -2786,6 +2839,23 @@ export default function Home({
               >
                 Pads (Show)
               </button>
+              {/* Um "Excluir" só: na página Setlists abre as lixeiras dos
+                  setlists; nas outras, das músicas. */}
+              <button
+                type="button"
+                className="menu-item-button danger"
+                onClick={() => {
+                  if (mode === 'setlists') {
+                    switchMode('setlists');
+                    setSetlistDeleteMode(true);
+                  } else {
+                    switchMode('saved');
+                    setSongDeleteMode(true);
+                  }
+                }}
+              >
+                Excluir
+              </button>
 
               <div className="menu-divider" />
               <p className="menu-section-title">Configurações</p>
@@ -3312,58 +3382,25 @@ export default function Home({
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                className={songDeleteMode ? 'toolbar-delete active' : 'toolbar-delete'}
-                aria-pressed={songDeleteMode}
-                onClick={() => {
-                  setSongDeleteMode((on) => !on);
-                  setSongsMarked(new Set());
-                }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                </svg>
-                {songDeleteMode ? 'Cancelar' : 'Excluir'}
-              </button>
             </div>
           )}
-          {songDeleteMode && (
-            <div className="song-delete-bar">
-              <span>
-                {songsMarked.size === 0
-                  ? 'Toque na lixeira das músicas que quer excluir.'
-                  : songsMarked.size === 1
-                    ? '1 música marcada'
-                    : `${songsMarked.size} músicas marcadas`}
-              </span>
-              <button
-                type="button"
-                className="song-delete-confirm"
-                disabled={songsMarked.size === 0 || songsDeleting}
-                onClick={async () => {
-                  const n = songsMarked.size;
-                  if (
-                    !window.confirm(
-                      n === 1
-                        ? 'Excluir 1 música? Não dá pra desfazer.'
-                        : `Excluir ${n} músicas? Não dá pra desfazer.`
-                    )
-                  )
-                    return;
-                  setSongsDeleting(true);
-                  for (const id of songsMarked) await handleDeleteSaved(id);
-                  setSongsDeleting(false);
-                  setSongsMarked(new Set());
-                  setSongDeleteMode(false);
-                }}
-              >
-                {songsDeleting ? 'Excluindo…' : songsMarked.size > 0 ? `Excluir ${songsMarked.size}` : 'Excluir'}
-              </button>
-            </div>
-          )}
+          {songDeleteMode &&
+            renderDeleteBar({
+              noun: ['música', 'músicas'],
+              marked: songsMarked,
+              deleting: songsDeleting,
+              onCancel: () => {
+                setSongDeleteMode(false);
+                setSongsMarked(new Set());
+              },
+              onConfirm: async () => {
+                setSongsDeleting(true);
+                for (const id of songsMarked) await handleDeleteSaved(id);
+                setSongsDeleting(false);
+                setSongsMarked(new Set());
+                setSongDeleteMode(false);
+              },
+            })}
           {savedLoading && <p className="meta">Carregando…</p>}
           {savedError && <p className="error">{savedError}</p>}
           {savedSongs && savedSongs.length === 0 && !savedLoading && (
@@ -3491,6 +3528,23 @@ export default function Home({
           {setlists && setlists.length === 0 && !setlistsLoading && (
             <p className="meta">Nenhum setlist criado ainda.</p>
           )}
+          {setlistDeleteMode &&
+            renderDeleteBar({
+              noun: ['setlist', 'setlists'],
+              marked: setlistsMarked,
+              deleting: setlistsDeleting,
+              onCancel: () => {
+                setSetlistDeleteMode(false);
+                setSetlistsMarked(new Set());
+              },
+              onConfirm: async () => {
+                setSetlistsDeleting(true);
+                for (const id of setlistsMarked) await handleDeleteSetlist(id);
+                setSetlistsDeleting(false);
+                setSetlistsMarked(new Set());
+                setSetlistDeleteMode(false);
+              },
+            })}
           {pagedSetlists && pagedSetlists.length > 0 && (
             <>
             <ul className="results">
@@ -3499,10 +3553,17 @@ export default function Home({
                 return (
                   <li
                     key={c.id}
-                    className={expanded ? 'result-item setlist-card expanded' : 'result-item setlist-card'}
+                    className={
+                      (expanded ? 'result-item setlist-card expanded' : 'result-item setlist-card') +
+                      (setlistsMarked.has(c.id) ? ' setlist-card-marked' : '')
+                    }
                     role="button"
                     tabIndex={0}
                     onClick={() => {
+                      if (setlistDeleteMode) {
+                        toggleSetlistMarked(c.id);
+                        return;
+                      }
                       openSetlistById(c.id);
                       navigateTo(`/setlist/${c.id}`);
                     }}
@@ -3546,6 +3607,24 @@ export default function Home({
                           <span className="badge">{songCountLabel(c.items)}</span>
                         </span>
                       </span>
+                      {setlistDeleteMode && (
+                        <button
+                          type="button"
+                          className={setlistsMarked.has(c.id) ? 'song-row-trash on' : 'song-row-trash'}
+                          aria-pressed={setlistsMarked.has(c.id)}
+                          aria-label={setlistsMarked.has(c.id) ? `Desmarcar ${c.name}` : `Marcar ${c.name} pra excluir`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSetlistMarked(c.id);
+                          }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                     {expanded && (
                       <ul className="setlist-expanded-list setlist-card-list">
