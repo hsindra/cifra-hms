@@ -220,7 +220,8 @@ export default function Dashboard({
       {detail === 'never' && (
         <section className="dash-card">
           <div className="dash-card-head">
-            <h3><CardIcon name="never" />Nunca num setlist · {stats.never}</h3>
+            <h3><CardIcon name="never" />Nunca num setlist</h3>
+            <span className="dash-head-count">{stats.never}</span>
           </div>
           <ol className="dash-list">
             {stats.neverList.map((s) => (
@@ -392,8 +393,9 @@ export default function Dashboard({
           <div className="dash-card-head">
             <h3>
               <CardIcon name="nofav" />
-              Sem tom favorito{loading ? '' : ` · ${noFav.length}`}
+              Sem tom favorito
             </h3>
+            {!loading && <span className="dash-head-count">{noFav.length}</span>}
           </div>
           {loading ? (
             <p className="meta">Carregando…</p>

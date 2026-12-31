@@ -4782,3 +4782,12 @@ button.show-pill-hint {
 .dash-sub {
   font-weight: 400;
 }
+
+/* Total do card (ex: "Sem tom favorito"): à direita, em azul, como os
+   números das listas. */
+.dash-head-count {
+  flex: none;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--accent);
+}
