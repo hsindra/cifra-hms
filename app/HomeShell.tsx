@@ -3359,9 +3359,14 @@ export default function Home({
         <>
           {savedSongs && savedSongs.length > 0 && (
             <div className="song-list-toolbar" ref={songListTopRef}>
-              <label className="toolbar-select">
-                Ordenar
+              <label className="toolbar-select toolbar-select-icon" title="Ordenar">
+                {/* Ordenar: ícone ⇅ no lugar da palavra. */}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 4v16M3 8l4-4 4 4" />
+                  <path d="M17 20V4M13 16l4 4 4-4" />
+                </svg>
                 <select
+                  aria-label="Ordenar"
                   value={songSortMode}
                   onChange={(e) =>
                     setSongSortMode(e.target.value as 'alphabetical' | 'recent' | 'key')
