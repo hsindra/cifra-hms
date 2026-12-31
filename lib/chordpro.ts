@@ -655,20 +655,24 @@ export function moveChordsToSyllableStart(chordpro: string): string {
         if (/\|/.test(parts[i])) continue;
         // Não atravessa outro acorde/tag/anotação no texto de antes.
         const word = before.replace(/.*[\]}>]/, '');
-        // Palavra que começa com vogal e o acorde caiu na consoante do fim da
-        // sílaba ("a[4]s", "e[1]m", "u[5]ma"? não — só fim de sílaba): a
-        // sílaba começa na vogal — "[4]as".
-        const lead = word.match(/(?:^|[^\p{L}])([aeiouáéíóúâêôãõ]{1,2})$/iu);
+        // Acorde na consoante que FECHA a sílaba ("Senho[5]r", "Jesu[1]s",
+        // "fe[1]sta", "a[4]s"): volta pro começo dessa sílaba ("Se[5]nhor",
+        // "Je[1]sus", "[1]festa", "[4]as"). Consoante que abre a próxima
+        // sílaba ("a[1]bra", "ma[1]nhã", "a[1]sas") fica.
         const c0 = after[0] ?? '';
         const c1 = after[1] ?? '';
-        if (
-          lead &&
-          LETTER.test(c0) &&
-          !VOWEL.test(c0) &&
-          !(LETTER.test(c1) && VOWEL.test(c1)) &&
-          !(before.length === lead[1].length && i > 1)
-        ) {
-          const n = lead[1].length;
+        const c2 = after[2] ?? '';
+        const opensSyllable =
+          (LETTER.test(c1) && VOWEL.test(c1)) ||
+          (ONSET_CLUSTER.test(c0 + c1) && VOWEL.test(c2));
+        if (LETTER.test(c0) && !VOWEL.test(c0) && !opensSyllable) {
+          // Vogal(is) da sílaba antes da consoante: 1, ou 2 num ditongo.
+          const v1 = word.at(-1) ?? '';
+          const v0 = word.at(-2) ?? '';
+          if (!VOWEL.test(v1)) continue;
+          const vowels = VOWEL.test(v0) && isFallingDiphthong(v0, v1) ? 2 : 1;
+          const n = vowels + syllableOnsetLength(word.slice(0, -vowels));
+          if (before.length === n && i > 1) continue;
           parts[i - 1] = before.slice(0, -n);
           parts[i + 1] = before.slice(-n) + after;
           continue;
