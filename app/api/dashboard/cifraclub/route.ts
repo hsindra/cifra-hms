@@ -4,7 +4,7 @@ import { brazilDay, getCached, setCached } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
-const CACHE_KEY = 'cifraclub-top-gospel';
+const CACHE_KEY = 'cifraclub-top-gospel-50';
 // Guarda por até 2 dias, mas só vale no mesmo dia (Brasília): a primeira
 // abertura do Dashboard em cada dia busca a lista de novo.
 const CACHE_SECONDS = 2 * 24 * 60 * 60;
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ ...cached, cached: true });
       }
     }
-    const { songs, via, tried } = await fetchTopGospel(20);
+    const { songs, via, tried } = await fetchTopGospel(50);
     if (!songs.length) {
       return NextResponse.json(
         { error: 'Não consegui ler a lista do Cifra Club agora.', tried },

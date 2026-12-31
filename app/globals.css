@@ -4669,3 +4669,19 @@ button.show-pill-hint {
   border-color: rgba(79, 157, 255, 0.45);
   color: var(--accent);
 }
+
+.dash-more {
+  display: block;
+  border-radius: 0;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 0 2px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}

@@ -12,6 +12,11 @@ interface TopSong {
 
 type Period = 'all' | '90' | '30';
 
+/** Card aberto em "Ver top 50" (null = Dashboard com os 3 cards). */
+export type DashDetail = 'setlists' | 'opens' | 'cifra';
+
+const PREVIEW = 5;
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function normTitle(s: string): string {
@@ -37,11 +42,15 @@ export default function Dashboard({
   setlists,
   onOpenSong,
   onOpenUrl,
+  detail,
+  onDetail,
 }: {
   songs: SavedSong[] | null;
   setlists: Setlist[] | null;
   onOpenSong: (song: SavedSong) => void;
   onOpenUrl: (url: string) => void;
+  detail: DashDetail | null;
+  onDetail: (d: DashDetail | null) => void;
 }) {
   const [period, setPeriod] = useState<Period>('all');
   const [top, setTop] = useState<TopSong[] | null>(null);
@@ -92,7 +101,7 @@ export default function Dashboard({
       .map(([id, c]) => ({ song: byId.get(id), ...c }))
       .filter((r): r is { song: SavedSong; count: number; last: number } => !!r.song)
       .sort((a, b) => b.count - a.count || b.last - a.last)
-      .slice(0, 10);
+      .slice(0, 50);
   }, [setlists, byId, period]);
 
   const openRanking = useMemo(
@@ -100,7 +109,7 @@ export default function Dashboard({
       (songs ?? [])
         .filter((s) => (s.openCount ?? 0) > 0)
         .sort((a, b) => (b.openCount ?? 0) - (a.openCount ?? 0) || (b.lastAccessedAt ?? 0) - (a.lastAccessedAt ?? 0))
-        .slice(0, 10),
+        .slice(0, 50),
     [songs]
   );
 
@@ -127,8 +136,9 @@ export default function Dashboard({
 
   return (
     <div className="dashboard">
-      <h2 className="dash-title">Dashboard</h2>
+      {!detail && <h2 className="dash-title">Dashboard</h2>}
 
+      {!detail && (
       <div className="dash-stats">
         <div className="dash-stat">
           <b>{loading ? '–' : stats.songs}</b>
@@ -143,10 +153,12 @@ export default function Dashboard({
           <span>nunca num setlist</span>
         </div>
       </div>
+      )}
 
+      {(!detail || detail === 'setlists') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>Mais usadas nos setlists</h3>
+          <h3>{detail ? 'Top 50 · mais usadas nos setlists' : 'Mais usadas nos setlists'}</h3>
           <div className="dash-period" role="radiogroup" aria-label="Período">
             {(
               [
@@ -174,7 +186,7 @@ export default function Dashboard({
           <p className="meta">Nenhuma música em setlist nesse período.</p>
         ) : (
           <ol className="dash-list">
-            {setlistRanking.map((r, k) => (
+            {setlistRanking.slice(0, detail ? 50 : PREVIEW).map((r, k) => (
               <li key={r.song.id}>
                 <button type="button" onClick={() => onOpenSong(r.song)}>
                   <span className="dash-rank">{k + 1}</span>
@@ -193,11 +205,18 @@ export default function Dashboard({
             ))}
           </ol>
         )}
+        {!detail && setlistRanking.length > PREVIEW && (
+          <button type="button" className="dash-more" onClick={() => onDetail('setlists')}>
+            Ver top 50
+          </button>
+        )}
       </section>
+      )}
 
+      {(!detail || detail === 'opens') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>Mais abertas por você</h3>
+          <h3>{detail ? 'Top 50 · mais abertas por você' : 'Mais abertas por você'}</h3>
         </div>
         {loading ? (
           <p className="meta">Carregando…</p>
@@ -205,7 +224,7 @@ export default function Dashboard({
           <p className="meta">Ainda sem dados — começa a contar a partir de agora.</p>
         ) : (
           <ol className="dash-list">
-            {openRanking.map((s, k) => (
+            {openRanking.slice(0, detail ? 50 : PREVIEW).map((s, k) => (
               <li key={s.id}>
                 <button type="button" onClick={() => onOpenSong(s)}>
                   <span className="dash-rank">{k + 1}</span>
@@ -225,11 +244,18 @@ export default function Dashboard({
             ))}
           </ol>
         )}
+        {!detail && openRanking.length > PREVIEW && (
+          <button type="button" className="dash-more" onClick={() => onDetail('opens')}>
+            Ver top 50
+          </button>
+        )}
       </section>
+      )}
 
+      {(!detail || detail === 'cifra') && (
       <section className="dash-card">
         <div className="dash-card-head">
-          <h3>Em alta no Cifra Club · gospel</h3>
+          <h3>{detail ? 'Top 50 · em alta no Cifra Club' : 'Em alta no Cifra Club · gospel'}</h3>
         </div>
         {topFetchedAt && <p className="dash-note">Atualizada em {new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.</p>}
         {topLoading && !top ? (
@@ -238,7 +264,7 @@ export default function Dashboard({
           <p className="error">{topError}</p>
         ) : (
           <ol className="dash-list">
-            {(top ?? []).map((t) => {
+            {(top ?? []).slice(0, detail ? 50 : PREVIEW).map((t) => {
               const saved = savedFor(t);
               return (
                 <li key={t.url}>
@@ -259,7 +285,13 @@ export default function Dashboard({
             })}
           </ol>
         )}
+        {!detail && (top?.length ?? 0) > PREVIEW && (
+          <button type="button" className="dash-more" onClick={() => onDetail('cifra')}>
+            Ver top 50
+          </button>
+        )}
       </section>
+      )}
     </div>
   );
 }

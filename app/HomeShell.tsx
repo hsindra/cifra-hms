@@ -215,7 +215,7 @@ import type { Setlist, SavedSong } from '@/lib/store';
 import { CHORD_COLORS, type ChordColor } from '@/lib/chordColors';
 import ChordProView, { MusicLinkIcon, SongOptionsMenu, type EditCaret } from './ChordProView';
 import PadsLibrary from './PadsLibrary';
-import Dashboard from './Dashboard';
+import Dashboard, { type DashDetail } from './Dashboard';
 import SetlistNoteBlock from './SetlistNoteBlock';
 import { NOTE_COLORS, type SetlistNote } from '@/lib/setlistNote';
 import SongPadsSheet from './SongPadsSheet';
@@ -482,6 +482,8 @@ export default function Home({
   // Código: lista de tags (botão { }) aberta embaixo da barra de atalhos.
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagPickerText, setTagPickerText] = useState('');
+  // Dashboard: card aberto em "Ver top 50" (voltar volta pro Dashboard).
+  const [dashDetail, setDashDetail] = useState<DashDetail | null>(null);
   const [dashboardOpening, setDashboardOpening] = useState<string | null>(null);
   const [quickUndo, setQuickUndo] = useState<{ before: string; after: string } | null>(null);
   const lastTypingAtRef = useRef(0);
@@ -1715,6 +1717,7 @@ export default function Home({
     navigateTo('/');
     if (next === 'saved') loadSavedSongs();
     if (next === 'setlists') loadSetlists();
+    setDashDetail(null);
     if (next === 'dashboard') {
       loadSavedSongs();
       loadSetlists();
@@ -3442,9 +3445,16 @@ export default function Home({
             : 'Início'
     : openSetlist
       ? 'Setlists'
-      : 'Músicas';
+      : mode === 'dashboard' && dashDetail
+        ? 'Dashboard'
+        : 'Músicas';
 
   function handleBackRow() {
+    if (!chordpro && !openSetlist && mode === 'dashboard' && dashDetail) {
+      setDashDetail(null);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     if (!chordpro && !openSetlist && (mode === 'pads' || mode === 'dashboard')) {
       switchMode('saved');
       return;
@@ -3587,6 +3597,11 @@ export default function Home({
             setlists={setlists}
             onOpenSong={(s) => openSaved(s)}
             onOpenUrl={(url) => openCifraUrl(url)}
+            detail={dashDetail}
+            onDetail={(d) => {
+              setDashDetail(d);
+              window.scrollTo({ top: 0 });
+            }}
           />
         </>
       )}
