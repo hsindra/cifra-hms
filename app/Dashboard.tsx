@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { SavedSong, Setlist } from '@/lib/store';
 import { getHmsKey } from '@/lib/chordpro';
+import type { SpotifyTrack } from '@/lib/spotifyTop';
 
 interface TopSong {
   rank: number;
@@ -14,7 +15,7 @@ interface TopSong {
 type Period = 'all' | '90' | '30';
 
 /** Card aberto em "Ver top 50" (null = Dashboard com os 3 cards). */
-export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'never' | 'nofav' | 'dups';
+export type DashDetail = 'setlists' | 'opens' | 'cifra' | 'spotify' | 'never' | 'nofav' | 'dups';
 
 /** Abas do Dashboard: Destaques (rankings) e Organizar (manutenção). */
 export type DashTab = 'top' | 'organize';
@@ -104,7 +105,11 @@ function relativeDay(ms: number): string {
 }
 
 /** Ícone (16px, traço) antes do título de cada card. */
-function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'nofav' | 'dups' }) {
+function CardIcon({ name }: { name: 'setlists' | 'opens' | 'never' | 'cifra' | 'spotify' | 'nofav' | 'dups' }) {
+  if (name === 'spotify') {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className="dash-card-icon dash-card-icon-img" src="/icons/spotify.png" alt="" />;
+  }
   if (name === 'cifra') {
     // eslint-disable-next-line @next/next/no-img-element
     return <img className="dash-card-icon dash-card-icon-img" src="/icons/cifraclub.png" alt="" />;
@@ -161,6 +166,7 @@ export default function Dashboard({
   setlists,
   onOpenSong,
   onOpenUrl,
+  onSearchSong,
   detail,
   onDetail,
   tab,
@@ -172,6 +178,8 @@ export default function Dashboard({
   setlists: Setlist[] | null;
   onOpenSong: (song: SavedSong) => void;
   onOpenUrl: (url: string) => void;
+  /** Busca a cifra pelo nome (faixa do Spotify que você ainda não tem). */
+  onSearchSong: (query: string) => void;
   detail: DashDetail | null;
   onDetail: (d: DashDetail | null) => void;
   tab: DashTab;
@@ -204,8 +212,48 @@ export default function Dashboard({
     }
   }
 
+  // Spotify: playlist escolhida (link colado no card), lida 1 vez por dia.
+  const [spot, setSpot] = useState<{ name: string; tracks: SpotifyTrack[]; fetchedAt: number } | null>(null);
+  const [spotNeedsLink, setSpotNeedsLink] = useState(false);
+  const [spotError, setSpotError] = useState<string | null>(null);
+  const [spotLoading, setSpotLoading] = useState(false);
+  const [spotEditing, setSpotEditing] = useState(false);
+  const [spotLink, setSpotLink] = useState('');
+
+  async function loadSpotify(link?: string) {
+    setSpotLoading(true);
+    setSpotError(null);
+    try {
+      const res = link
+        ? await fetch('/api/dashboard/spotify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: link }),
+          })
+        : await fetch('/api/dashboard/spotify');
+      const data = await res.json();
+      if (data.needsPlaylist) {
+        setSpotNeedsLink(true);
+        return;
+      }
+      if (!res.ok) {
+        setSpotError(data.error || 'Não consegui carregar a playlist do Spotify.');
+        return;
+      }
+      setSpot({ name: data.name, tracks: data.tracks, fetchedAt: data.fetchedAt });
+      setSpotNeedsLink(false);
+      setSpotEditing(false);
+      setSpotLink('');
+    } catch {
+      setSpotError('Falha de rede ao carregar a playlist do Spotify.');
+    } finally {
+      setSpotLoading(false);
+    }
+  }
+
   useEffect(() => {
     loadTop();
+    loadSpotify();
   }, []);
 
   const byId = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
@@ -254,6 +302,9 @@ export default function Dashboard({
   }, [songs, setlists]);
 
   // Música do Cifra Club que já está salva (mesmo link ou mesmo título).
+  const savedForTrack = (t: SpotifyTrack): SavedSong | undefined =>
+    (songs ?? []).find((s) => normTitle(s.title) === normTitle(t.title));
+
   const savedFor = (t: TopSong): SavedSong | undefined => {
     const path = t.url.replace(/^https?:\/\/[^/]+/, '').toLowerCase();
     return (songs ?? []).find(
@@ -347,6 +398,101 @@ export default function Dashboard({
               </li>
             ))}
           </ol>
+        </section>
+      )}
+
+      {show('spotify', 'top') && (
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h3>
+              <CardIcon name="spotify" />
+              {detail ? 'Top 50 · Spotify' : spot?.name || 'Top Gospel · Spotify'}
+            </h3>
+            {spot && !spotEditing && (
+              <span className="dash-updated">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10" />
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                </svg>
+                {new Date(spot.fetchedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+          {spotNeedsLink || spotEditing ? (
+            <form
+              className="dash-link-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (spotLink.trim()) loadSpotify(spotLink.trim());
+              }}
+            >
+              <p className="dash-note">
+                Cole o link da playlist (no Spotify: ⋯ › Compartilhar › Copiar link).
+              </p>
+              <div className="dash-link-row">
+                <input
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://open.spotify.com/playlist/…"
+                  value={spotLink}
+                  onChange={(e) => setSpotLink(e.target.value)}
+                />
+                <button type="submit" disabled={spotLoading || !spotLink.trim()}>
+                  {spotLoading ? '…' : 'Usar'}
+                </button>
+              </div>
+              {spotError && <p className="error">{spotError}</p>}
+              {spotEditing && (
+                <button type="button" className="dash-link-cancel" onClick={() => setSpotEditing(false)}>
+                  Cancelar
+                </button>
+              )}
+            </form>
+          ) : spotLoading && !spot ? (
+            <p className="meta">Carregando do Spotify…</p>
+          ) : spotError && !spot ? (
+            <>
+              <p className="error">{spotError}</p>
+              <button type="button" className="dash-more dash-more-muted" onClick={() => setSpotEditing(true)}>
+                Trocar playlist
+              </button>
+            </>
+          ) : (
+            <ol className="dash-list">
+              {(spot?.tracks ?? []).slice(0, detail ? 50 : PREVIEW_ORGANIZE).map((t) => {
+                const saved = savedForTrack(t);
+                return (
+                  <li key={t.url || t.rank}>
+                    <button
+                      type="button"
+                      onClick={() => (saved ? onOpenSong(saved) : onSearchSong(`${t.title} ${t.artist.split(',')[0]}`))}
+                    >
+                      <span className="dash-rank">{t.rank}</span>
+                      <span className="dash-main">
+                        <span className="dash-song">{t.title}</span>
+                        <span className="dash-sub">{t.artist}</span>
+                      </span>
+                      {saved ? (
+                        <span className="dash-badge">você tem</span>
+                      ) : (
+                        <span className="dash-badge dash-badge-import">buscar</span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {!detail && !spotEditing && !spotNeedsLink && (spot?.tracks.length ?? 0) > PREVIEW_ORGANIZE && (
+            <button type="button" className="dash-more" onClick={() => onDetail('spotify')}>
+              Ver top 50
+            </button>
+          )}
+          {detail === 'spotify' && !spotEditing && (
+            <button type="button" className="dash-more dash-more-muted" onClick={() => setSpotEditing(true)}>
+              Trocar playlist
+            </button>
+          )}
         </section>
       )}
 

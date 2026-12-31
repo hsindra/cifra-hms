@@ -4917,3 +4917,64 @@ button.show-pill-hint {
   width: auto;
   text-align: center;
 }
+
+/* Spotify: campo pra colar o link da playlist. */
+.dash-link-form .dash-note {
+  margin: 6px 0 8px;
+}
+
+.dash-link-row {
+  display: flex;
+  gap: 6px;
+}
+
+.dash-link-row input {
+  flex: 1 1 auto;
+  width: auto;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 16px; /* iOS não dá zoom */
+}
+
+.dash-link-row button {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.dash-link-row button:disabled {
+  opacity: 0.5;
+}
+
+.dash-link-cancel {
+  margin-top: 6px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.dash-more.dash-more-muted {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+form.dash-link-form {
+  display: block;
+  margin-bottom: 0;
+}

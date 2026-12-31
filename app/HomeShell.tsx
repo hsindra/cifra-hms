@@ -655,6 +655,12 @@ export default function Home({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await runSongSearch(song);
+  }
+
+  /** Busca por nome (ou link) — o campo do topo e o Dashboard (faixa do
+   * Spotify que ainda não está salva). */
+  async function runSongSearch(song: string) {
     setMode('search');
     setLoading(true);
     setError(null);
@@ -3598,6 +3604,11 @@ export default function Home({
             setlists={setlists}
             onOpenSong={(s) => openSaved(s)}
             onOpenUrl={(url) => openCifraUrl(url)}
+            onSearchSong={(q) => {
+              setSong(q);
+              window.scrollTo({ top: 0 });
+              void runSongSearch(q);
+            }}
             detail={dashDetail}
             tab={dashTab}
             onTab={setDashTab}

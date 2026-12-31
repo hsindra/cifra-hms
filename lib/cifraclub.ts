@@ -498,7 +498,7 @@ async function scrapeCifra(url: string): Promise<CifraPage> {
  * IPs like Vercel's. Unlike the Serper scrape it returns the raw HTML, so the
  * "Tom:" and the chord-line indentation survive. `premium` uses residential
  * IPs only (more credits per page). */
-async function fetchViaScraperApi(
+export async function fetchViaScraperApi(
   url: string,
   { premium = false }: { premium?: boolean } = {}
 ): Promise<FetchResult> {
