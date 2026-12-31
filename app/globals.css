@@ -4465,3 +4465,12 @@ button.show-pill-hint {
     gap: 2px;
   }
 }
+
+/* Celular: os ícones ocupam a linha toda depois do tom — o último encosta
+   na margem direita e o espaço que sobra é dividido igual entre eles. */
+@media (max-width: 640px) {
+  .view-actions .view-actions-buttons {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+}
