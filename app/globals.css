@@ -1397,7 +1397,7 @@ footer.disclaimer {
 /* Topo da música (apresentação e setlist): título, artista e uma barra de
    ações — tom e, ao lado, botões redondos. Tamanhos: variáveis --hdr-*. */
 .view-title {
-  font-size: calc(var(--hdr-title) - 1px);
+  font-size: var(--hdr-title);
   margin-bottom: 0.15rem;
 }
 
@@ -4790,4 +4790,25 @@ button.show-pill-hint {
   font-weight: 800;
   font-size: 1rem;
   color: var(--accent);
+}
+
+/* Título de cada card do Dashboard um pouco maior que o nome das músicas
+   da lista (que fica 1px menor que antes). */
+.dashboard .dash-card-head h3 {
+  font-size: 1rem;
+}
+
+.dashboard .dash-song {
+  font-size: calc(0.92rem - 1px);
+}
+
+.dashboard .dash-period button {
+  padding: 3px 5px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 380px) {
+  .dashboard .dash-card-head h3 {
+    font-size: 0.95rem;
+  }
 }
