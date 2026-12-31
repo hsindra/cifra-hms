@@ -49,11 +49,11 @@ export default function Dashboard({
   const [topLoading, setTopLoading] = useState(false);
   const [topFetchedAt, setTopFetchedAt] = useState<number | null>(null);
 
-  async function loadTop(refresh = false) {
+  async function loadTop() {
     setTopLoading(true);
     setTopError(null);
     try {
-      const res = await fetch(`/api/dashboard/cifraclub${refresh ? '?refresh=1' : ''}`);
+      const res = await fetch('/api/dashboard/cifraclub');
       const data = await res.json();
       if (!res.ok) {
         setTopError(data.error || 'Não consegui carregar a lista do Cifra Club.');
@@ -199,7 +199,6 @@ export default function Dashboard({
         <div className="dash-card-head">
           <h3>Mais abertas por você</h3>
         </div>
-        <p className="dash-note">Conta no máximo 1 vez por dia cada música.</p>
         {loading ? (
           <p className="meta">Carregando…</p>
         ) : openRanking.length === 0 ? (
@@ -231,19 +230,6 @@ export default function Dashboard({
       <section className="dash-card">
         <div className="dash-card-head">
           <h3>Em alta no Cifra Club · gospel</h3>
-          <button
-            type="button"
-            className="dash-refresh"
-            onClick={() => loadTop(true)}
-            disabled={topLoading}
-            aria-label="Atualizar lista do Cifra Club"
-            title="Atualizar"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-          </button>
         </div>
         {topFetchedAt && <p className="dash-note">Atualizada em {new Date(topFetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.</p>}
         {topLoading && !top ? (

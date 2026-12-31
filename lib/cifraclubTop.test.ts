@@ -37,3 +37,18 @@ test('parseTopSongsMarkdown: links do markdown, sem páginas do site', () => {
   assert.equal(songs[1].title, 'Lugar Secreto');
   assert.equal(songs[1].artist, 'Gabriela Rocha');
 });
+
+test('parseTopSongsMarkdown: capa, videoaula e "ver mais" (raspagem do Serper)', () => {
+  const md = [
+    '[Aprenda a tocar &quot;Pai Nosso&quot;](https://www.cifraclub.com.br/fernandinho/pai-nosso/)',
+    '[Ver mais Explorar](https://www.cifraclub.com.br/explorar/videoaulas/)',
+    '[![Capa da m&#xFA;sica &quot;Bondade de Deus&quot;](https://img.x/a.jpg)](https://www.cifraclub.com.br/isaias-saad/bondade-de-deus/)',
+    '[Bondade de Deus](https://www.cifraclub.com.br/isaias-saad/bondade-de-deus/)',
+    '[Capa da m&#xFA;sica &quot;Lugar Secreto&quot;](https://www.cifraclub.com.br/gabriela-rocha/lugar-secreto/)',
+  ].join('\n');
+  const songs = parseTopSongsMarkdown(md);
+  assert.deepEqual(
+    songs.map((s) => `${s.rank} ${s.title} / ${s.artist}`),
+    ['1 Bondade de Deus / Isaias Saad', '2 Lugar Secreto / Gabriela Rocha']
+  );
+});
