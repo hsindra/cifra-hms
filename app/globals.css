@@ -1397,7 +1397,7 @@ footer.disclaimer {
 /* Topo da música (apresentação e setlist): título, artista e uma barra de
    ações — tom e, ao lado, botões redondos. Tamanhos: variáveis --hdr-*. */
 .view-title {
-  font-size: var(--hdr-title);
+  font-size: calc(var(--hdr-title) - 1px);
   margin-bottom: 0.15rem;
 }
 
@@ -4755,4 +4755,25 @@ button.show-pill-hint {
     padding-left: 12px;
     padding-right: 12px;
   }
+}
+
+/* Título "Dashboard": maior que o título de uma música. */
+.dashboard .dash-title {
+  font-size: 1.5rem;
+}
+
+/* "Em alta no Cifra Club": ícone de atualizado + hora, no canto direito. */
+.dash-updated {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.dash-updated svg {
+  flex: none;
+  width: 12px;
+  min-width: 12px;
 }
