@@ -508,10 +508,12 @@ export default function ChordProEditView({
 
           const renderTag = (label: string, j: number) => (
             <span className="chunk-tag-row">
+              {/* Alinhar à esquerda da tag: a tag e os acordes ficam como na
+                  apresentação. */}
+              {j === firstTag && alignButton(i)}
               <span className={tagClassName(label)} data-section-tag={label}>
                 {label}
               </span>
-              {j === firstTag && alignButton(i)}
             </span>
           );
 

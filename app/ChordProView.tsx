@@ -1065,7 +1065,11 @@ export default function ChordProView({
   );
 
   return (
-    <div className="chordpro-view" style={fontVars} ref={viewRootRef}>
+    <div
+      className={editing ? 'chordpro-view chordpro-view-editing' : 'chordpro-view'}
+      style={fontVars}
+      ref={viewRootRef}
+    >
       {headerActions ? (
         <div className="view-title-row">
           <div className="view-title-text">{titleBlock}</div>
