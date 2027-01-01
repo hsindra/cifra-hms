@@ -519,7 +519,10 @@ export default function ChordProEditView({
 
           // Tag + progressão, sem letra: rótulo e acordes lado a lado.
           const hasRealLyric = chunks.some((c) => c.kind === 'chord' && c.lyric.trim() !== '');
-          if (hasTag && !hasRealLyric) {
+          // Linha só de acordes ("[6m]   [1/3]"): lado a lado, com espaço.
+          const chordOnly =
+            !hasTag && !hasRealLyric && chunks.some((c) => c.kind === 'chord' && c.chord !== null);
+          if ((hasTag || chordOnly) && !hasRealLyric) {
             // "{Intro}[1 | 4 | 2m]": a progressão vai dentro da tag ("Intro -
             // 1 | 4 | 2m"), como na apresentação.
             const shownChunks = chunks.filter((c) => c.kind === 'tag' || c.chord !== null);
@@ -538,7 +541,7 @@ export default function ChordProEditView({
               );
             }
             return (
-              <p key={i} className="view-line">
+              <p key={i} className={chordOnly ? 'view-line view-line-chords' : 'view-line'}>
                 {chunks
                   .filter((c) => c.kind === 'tag' || c.chord !== null)
                   .map((chunk, j) => (

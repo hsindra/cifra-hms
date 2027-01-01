@@ -2753,7 +2753,19 @@ export default function Home({
   // o menu de navegação fica escondido só nela.
   /** Seção "Edição rápida" do ⋯ (música aberta e músicas do setlist, na
    * apresentação e na edição): sílabas, caixa alta e desfazer. */
-  function renderQuickEditItems(text: string, save: (next: string) => void) {
+  /** "Alinhar acordes…": abre a edição e faz os botões "alinhar" das tags
+   * piscarem — o alinhamento é escolhido parte por parte, lá. */
+  function showAlignHint(openEdit: () => void) {
+    setMenuOpen(false);
+    openEdit();
+    setSaveMessage("Toque em 'alinhar' na parte que quiser.");
+    window.setTimeout(() => {
+      document.body.classList.add('align-hint');
+      window.setTimeout(() => document.body.classList.remove('align-hint'), 2400);
+    }, 250);
+  }
+
+  function renderQuickEditItems(text: string, save: (next: string) => void, openEdit?: () => void) {
     return (
       <>
         <p className="menu-section-title">Edição rápida</p>
@@ -2888,6 +2900,28 @@ export default function Home({
           </svg>
           Remover linhas vazias
         </button>
+        {openEdit && (
+          <button type="button" className="menu-item-button" onClick={() => showAlignHint(openEdit)}>
+            <svg
+              className="menu-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="3" y1="6" x2="3" y2="18" />
+              <line x1="12" y1="6" x2="12" y2="18" />
+              <line x1="21" y1="6" x2="21" y2="18" />
+              <polyline points="6 10 9 12 6 14" />
+              <polyline points="15 10 18 12 15 14" />
+            </svg>
+            Alinhar acordes…
+          </button>
+        )}
         <button
           type="button"
           className="menu-item-button"
@@ -3092,7 +3126,12 @@ export default function Home({
             <span className="switch-track" />
           </span>
         </label>
-        {chordpro && renderQuickEditItems(chordpro, (next) => updateChordpro(next))}
+        {chordpro &&
+          renderQuickEditItems(
+            chordpro,
+            (next) => updateChordpro(next),
+            () => setViewMode('edit')
+          )}
         <div className="menu-divider" />
         <button
           type="button"
@@ -4920,8 +4959,10 @@ export default function Home({
                           tagFontSize={tagFontSize}
                         />
                       }
-                      extraMenu={renderQuickEditItems(item.song.chordpro, (next) =>
-                        saveSetlistSongText(item.song!, next)
+                      extraMenu={renderQuickEditItems(
+                        item.song.chordpro,
+                        (next) => saveSetlistSongText(item.song!, next),
+                        () => setSetlistSongEditing(i)
                       )}
                       onAddMusicLink={(url) =>
                         saveSetlistSongText(item.song!, setMusicLink(item.song!.chordpro, url))

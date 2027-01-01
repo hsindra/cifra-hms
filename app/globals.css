@@ -5187,3 +5187,13 @@ form.dash-link-form {
 .repeat-handle-bottom {
   bottom: -12px;
 }
+
+/* "Alinhar acordes…" da Edição rápida: os botões "alinhar" piscam. */
+@keyframes align-hint-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(77, 148, 255, 0); transform: scale(1); }
+  50% { box-shadow: 0 0 0 4px rgba(77, 148, 255, 0.55); transform: scale(1.08); }
+}
+
+body.align-hint .align-toggle {
+  animation: align-hint-pulse 0.8s ease-in-out 3;
+}
