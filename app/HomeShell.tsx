@@ -27,6 +27,7 @@ import {
   setMusicLink,
   uppercaseSectionStarts,
   setHmsKey,
+  timeAndArtist,
   getHmsKey,
   isHmsKey,
 } from '@/lib/chordpro';
@@ -2648,7 +2649,7 @@ export default function Home({
                   <span className="result-title">
                     {s.title} <span className="badge">Salva</span>
                   </span>
-                  <span className="result-artist">{s.artist}</span>
+                  <span className="result-artist">{timeAndArtist(s.chordpro, s.artist)}</span>
                 </button>
               </li>
             ))}
@@ -2677,7 +2678,7 @@ export default function Home({
                       <span className="pick-meta">
                         {r.id && <span className="pick-saved">Salva</span>}
                         <span className="pick-meta-text">
-                          {r.artist}
+                          {timeAndArtist(r.chordpro, r.artist)}
                           {r.key && (
                             <>
                               {' · Tom '}
@@ -3584,7 +3585,7 @@ export default function Home({
                   <span className="result-title">
                     {s.title} <span className="badge">Salva</span>
                   </span>
-                  <span className="result-artist">{s.artist}</span>
+                  <span className="result-artist">{timeAndArtist(s.chordpro, s.artist)}</span>
                 </button>
               </li>
             ))}
@@ -3699,7 +3700,7 @@ export default function Home({
                   {r.title} {r.id && <span className="badge">Salva</span>}
                 </span>
                 <span className="result-artist">
-                  {r.artist}
+                  {timeAndArtist(r.chordpro, r.artist)}
                   {r.key ? ` · Tom: ${r.key}` : ''}
                   {r.capo ? ` · Capotraste: ${r.capo}ª casa` : ''}
                 </span>
@@ -3853,7 +3854,9 @@ export default function Home({
                         }}
                       >
                         <span className="song-row-title">{s.title}</span>
-                        {s.artist && <span className="song-row-artist">{s.artist}</span>}
+                        {timeAndArtist(s.chordpro, s.artist) && (
+                          <span className="song-row-artist">{timeAndArtist(s.chordpro, s.artist)}</span>
+                        )}
                       </button>
                       {link ? (
                         <a
@@ -4552,7 +4555,7 @@ export default function Home({
                         note={item.note}
                         hmsKey={item.song ? getHmsKey(item.song.chordpro) : null}
                         title={item.song?.title || 'Música removida'}
-                        artist={item.song?.artist}
+                        artist={timeAndArtist(item.song?.chordpro, item.song?.artist) || undefined}
                         preferredKey={item.preferredKey}
                         originalKey={item.song?.key}
                         onKeyChange={(k) => updateSetlistItemKey(i, k)}
@@ -4589,8 +4592,10 @@ export default function Home({
                       onClick={() => scrollToSetlistSong(i)}
                     >
                       {item.song?.title || 'Música removida'}
-                      {item.song?.artist && (
-                        <small className="setlist-toc-artist">{item.song.artist}</small>
+                      {timeAndArtist(item.song?.chordpro, item.song?.artist) && (
+                        <small className="setlist-toc-artist">
+                          {timeAndArtist(item.song?.chordpro, item.song?.artist)}
+                        </small>
                       )}
                     </button>
                     {renderTomSelect(

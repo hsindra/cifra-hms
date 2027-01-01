@@ -1016,3 +1016,16 @@ export function insertMeasureSpaces(line: string, counts: number[]): string {
 export function artistLine(header: ChordProHeader): string {
   return [header.time, header.artist].filter(Boolean).join(' – ');
 }
+
+const TIME_DIRECTIVE = /^\s*\{\s*(?:tempo|time)\s*:\s*([^}]*?)\s*\}\s*$/im;
+
+/** Fórmula de compasso da música ({tempo: 6/8} / {time: 6/8}), ou "". */
+export function songTime(chordpro: string | null | undefined): string {
+  return chordpro?.match(TIME_DIRECTIVE)?.[1] ?? '';
+}
+
+/** "6/8 – Vineyard": o tempo (se houver) antes do artista, como embaixo do
+ * título da música — usado nas listas (músicas, setlist, buscas, Dashboard). */
+export function timeAndArtist(chordpro: string | null | undefined, artist: string | null | undefined): string {
+  return [songTime(chordpro), artist ?? ''].filter(Boolean).join(' – ');
+}

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chordsOverLyricsToChordPro,
+  timeAndArtist,
   buildChordPro,
   parseChordProHeader,
   parseChordProBody,
@@ -622,4 +623,11 @@ test('tempo ({tempo: 6/8} ou {time: …}) aparece antes do artista', async () =>
   assert.equal(artistLine(parseChordProHeader('{title: X}\n{artist: Vineyard}\n{Tempo: 6/8}')), '6/8 – Vineyard');
   assert.equal(artistLine(parseChordProHeader('{time: 4/4}')), '4/4');
   assert.equal(artistLine(parseChordProHeader('{artist: Vineyard}')), 'Vineyard');
+});
+
+test('timeAndArtist: tempo antes do artista', () => {
+  assert.equal(timeAndArtist('{title: X}\n{tempo: 6/8}\n[1]Oi', 'Vineyard'), '6/8 – Vineyard');
+  assert.equal(timeAndArtist('{time: 3/4}', ''), '3/4');
+  assert.equal(timeAndArtist('{title: X}', 'Vineyard'), 'Vineyard');
+  assert.equal(timeAndArtist(undefined, undefined), '');
 });

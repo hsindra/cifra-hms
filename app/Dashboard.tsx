@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { SavedSong, Setlist } from '@/lib/store';
-import { getHmsKey } from '@/lib/chordpro';
+import { getHmsKey, timeAndArtist } from '@/lib/chordpro';
 import type { SpotifyTrack } from '@/lib/spotifyTop';
 
 interface TopSong {
@@ -406,7 +406,7 @@ export default function Dashboard({
                 <button type="button" onClick={() => onOpenSong(s)}>
                   <span className="dash-main">
                     <span className="dash-song">{s.title}</span>
-                    {s.artist && <span className="dash-sub">{s.artist}</span>}
+                    {timeAndArtist(s.chordpro, s.artist) && <span className="dash-sub">{timeAndArtist(s.chordpro, s.artist)}</span>}
                   </span>
                 </button>
               </li>
@@ -484,7 +484,7 @@ export default function Dashboard({
                       <span className="dash-rank">{t.rank}</span>
                       <span className="dash-main">
                         <span className="dash-song">{t.title}</span>
-                        <span className="dash-sub">{t.artist}</span>
+                        <span className="dash-sub">{saved ? timeAndArtist(saved.chordpro, t.artist) : t.artist}</span>
                       </span>
                       <GoIcon saved={!!saved} />
                     </button>
@@ -537,7 +537,7 @@ export default function Dashboard({
                     <span className="dash-rank">{t.rank}</span>
                     <span className="dash-main">
                       <span className="dash-song">{t.title}</span>
-                      <span className="dash-sub">{t.artist}</span>
+                      <span className="dash-sub">{saved ? timeAndArtist(saved.chordpro, t.artist) : t.artist}</span>
                     </span>
                     <GoIcon saved={!!saved} />
                   </button>
@@ -592,7 +592,7 @@ export default function Dashboard({
                   <span className="dash-main">
                     <span className="dash-song">{r.song.title}</span>
                     <span className="dash-sub">
-                      {r.song.artist ? `${r.song.artist} · ` : ''}<span title={shortDate(r.last)}>{relativeDay(r.last)}</span>
+                      {timeAndArtist(r.song.chordpro, r.song.artist) ? `${timeAndArtist(r.song.chordpro, r.song.artist)} · ` : ''}<span title={shortDate(r.last)}>{relativeDay(r.last)}</span>
                     </span>
                   </span>
                   <span className="dash-count">
@@ -630,7 +630,7 @@ export default function Dashboard({
                   <span className="dash-main">
                     <span className="dash-song">{s.title}</span>
                     <span className="dash-sub">
-                      {s.artist ? `${s.artist} · ` : ''}
+                      {timeAndArtist(s.chordpro, s.artist) ? `${timeAndArtist(s.chordpro, s.artist)} · ` : ''}
                       {s.lastAccessedAt ? relativeDay(s.lastAccessedAt) : ''}
                     </span>
                   </span>
@@ -674,7 +674,7 @@ export default function Dashboard({
                       <span className="dash-main">
                         <span className="dash-song">{s.title}</span>
                         <span className="dash-sub">
-                          {s.artist ? `${s.artist} · ` : ''}
+                          {timeAndArtist(s.chordpro, s.artist) ? `${timeAndArtist(s.chordpro, s.artist)} · ` : ''}
                           {relativeDay(s.lastAccessedAt ?? s.savedAt)}
                         </span>
                       </span>
@@ -738,7 +738,7 @@ export default function Dashboard({
                       <span className="dash-main">
                         <span className="dash-song">{s.title}</span>
                         <span className="dash-sub">
-                          {s.artist ? `${s.artist} · ` : ''}
+                          {timeAndArtist(s.chordpro, s.artist) ? `${timeAndArtist(s.chordpro, s.artist)} · ` : ''}
                           {relativeDay(s.lastAccessedAt ?? s.savedAt)}
                         </span>
                       </span>
