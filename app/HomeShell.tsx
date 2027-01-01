@@ -24,8 +24,10 @@ import {
   flowSections,
   moveChordsToSyllableStart,
   findRepeatedBlocks,
-  removeRepeatedBlocks,
   markRepeatedBlocks,
+  removeLineRanges,
+  repeatRange,
+  type LineRange,
   type RepeatedBlock,
   parseChordProHeader,
   setMusicLink,
@@ -502,6 +504,8 @@ export default function Home({
     text: string;
     save: (next: string) => void;
     repeats: RepeatedBlock[];
+    /** Faixa de cada trecho — ajustável arrastando a borda da moldura. */
+    ranges: LineRange[];
     keep: boolean[];
     /** Aberto na tela de código: mostra o código riscado (remove tudo ou nada). */
     code: boolean;
@@ -2824,7 +2828,14 @@ export default function Home({
               return;
             }
             (document.activeElement as HTMLElement | null)?.blur();
-            setRepeatReview({ text, save, repeats, keep: repeats.map(() => false), code: codeScreenOpen });
+            setRepeatReview({
+              text,
+              save,
+              repeats,
+              ranges: repeats.map(repeatRange),
+              keep: repeats.map(() => false),
+              code: codeScreenOpen,
+            });
           }}
         >
           <svg
@@ -2876,20 +2887,87 @@ export default function Home({
     );
   }
 
+  /** Arrasta a borda (cima/baixo) da moldura de um trecho: a borda encaixa
+   * na linha mais perto do dedo (âncoras data-src-line) e não passa do outro
+   * lado do trecho nem por cima dos trechos vizinhos. Perto da borda da tela,
+   * a lista rola sozinha. */
+  function startRepeatDrag(n: number, edge: 'top' | 'bottom', e: React.PointerEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const handle = e.currentTarget as HTMLElement;
+    const scroller = handle.closest('.repeat-review-song') as HTMLElement | null;
+    if (!scroller) return;
+    handle.setPointerCapture?.(e.pointerId);
+    let lastY = e.clientY;
+    const apply = (y: number) => {
+      const anchors = [...scroller.querySelectorAll<HTMLElement>('[data-src-line]')];
+      if (!anchors.length) return;
+      let best = anchors[0];
+      let bestD = Infinity;
+      for (const a of anchors) {
+        const d = Math.abs(a.getBoundingClientRect().top - y);
+        if (d < bestD) {
+          bestD = d;
+          best = a;
+        }
+      }
+      const k = Number(best.dataset.srcLine);
+      setRepeatReview((rv) => {
+        if (!rv) return rv;
+        const others = rv.ranges.filter((_, j) => j !== n);
+        const cur = rv.ranges[n];
+        let { from, to } = cur;
+        if (edge === 'top') {
+          // Não passa do fim do trecho nem entra no trecho de cima.
+          const floor = Math.max(0, ...others.filter((o) => o.to < cur.from).map((o) => o.to + 1));
+          from = Math.min(Math.max(k, floor), to);
+        } else {
+          const lines = rv.text.split('\n').length;
+          const ceil = Math.min(lines - 1, ...others.filter((o) => o.from > cur.to).map((o) => o.from - 1));
+          to = Math.max(Math.min(k - 1, ceil), from);
+        }
+        if (from === cur.from && to === cur.to) return rv;
+        return { ...rv, ranges: rv.ranges.map((r, j) => (j === n ? { from, to } : r)) };
+      });
+    };
+    let raf = 0;
+    const autoScroll = () => {
+      const box = scroller.getBoundingClientRect();
+      const step = lastY < box.top + 60 ? -8 : lastY > box.bottom - 60 ? 8 : 0;
+      if (step) {
+        scroller.scrollTop += step;
+        apply(lastY);
+      }
+      raf = requestAnimationFrame(autoScroll);
+    };
+    raf = requestAnimationFrame(autoScroll);
+    const move = (ev: PointerEvent) => {
+      ev.preventDefault();
+      lastY = ev.clientY;
+      apply(ev.clientY);
+    };
+    const up = () => {
+      cancelAnimationFrame(raf);
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  }
+
   /** Revisão do "Remover trechos repetidos": a própria música, igual à tela
    * normal, com os trechos que saem numa moldura vermelha hachurada (tocar
    * alterna sai/fica); confirmar apaga, e o Desfazer traz de volta. */
   function renderRepeatReview() {
     if (!repeatReview) return null;
-    const { text, save, repeats, keep, code } = repeatReview;
-    const chosen = repeats.filter((_, i) => !keep[i]);
+    const { text, save, ranges, keep, code } = repeatReview;
+    const chosen = ranges.filter((_, i) => !keep[i]);
     const reviewHeader = parseChordProHeader(text);
     // Cada trecho de ponta a ponta (inclui a linha em branco entre a tag e a letra).
     const dropLines = new Set(
-      repeats.flatMap((r) => {
-        const from = Math.min(...r.lines);
-        return Array.from({ length: Math.max(...r.lines) - from + 1 }, (_, k) => from + k);
-      })
+      ranges.flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, k) => r.from + k))
     );
     return (
       <div className="repeat-review" role="dialog" aria-label="Trechos repetidos">
@@ -2910,7 +2988,7 @@ export default function Home({
         ) : (
         <div className="repeat-review-song">
           <ChordProView
-            text={markRepeatedBlocks(text, repeats)}
+            text={markRepeatedBlocks(text, ranges)}
             viewKey={showGrau ? 'graus' : reviewHeader.key || preferredKey}
             preferredKey={reviewHeader.key || preferredKey}
             lyricFontSize={lyricFontSize}
@@ -2920,6 +2998,7 @@ export default function Home({
               keep,
               onToggle: (n) =>
                 setRepeatReview((rv) => rv && { ...rv, keep: rv.keep.map((k, j) => (j === n ? !k : k)) }),
+              onHandleDown: (n, edge, e) => startRepeatDrag(n, edge, e),
             }}
           />
         </div>
@@ -2933,7 +3012,7 @@ export default function Home({
             className="repeat-confirm"
             disabled={chosen.length === 0}
             onClick={() => {
-              const next = removeRepeatedBlocks(text, chosen);
+              const next = removeLineRanges(text, chosen);
               setRepeatReview(null);
               if (next === text) return;
               setQuickUndo({ before: text, after: next });

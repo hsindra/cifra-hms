@@ -5149,3 +5149,41 @@ form.dash-link-form {
 .repeat-review-song {
   padding: 0 16px 24px;
 }
+
+/* Alças pra arrastar o início/fim do trecho na revisão. */
+.repeat-anchor {
+  display: block;
+  height: 0;
+}
+
+.repeat-handle {
+  position: absolute;
+  left: 50%;
+  width: 64px;
+  height: 22px;
+  margin-left: -32px;
+  touch-action: none;
+  cursor: ns-resize;
+  z-index: 2;
+}
+
+.repeat-handle::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.repeat-handle-top {
+  top: -12px;
+}
+
+.repeat-handle-bottom {
+  bottom: -12px;
+}

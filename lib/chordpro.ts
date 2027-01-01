@@ -1159,15 +1159,49 @@ export function removeRepeatedBlocks(text: string, repeats: RepeatedBlock[]): st
  * trecho repetido na revisão — a tela desenha a moldura entre elas. */
 export const REPEAT_MARK = '\u2063repeat:';
 
-/** O texto com as marcações em volta de cada trecho repetido (revisão). */
-export function markRepeatedBlocks(text: string, repeats: RepeatedBlock[]): string {
+/** Trecho (linhas from..to, inclusive) — a faixa ajustável da revisão. */
+export interface LineRange {
+  from: number;
+  to: number;
+}
+
+/** De onde até onde vai cada trecho repetido (da 1ª à última linha). */
+export function repeatRange(r: RepeatedBlock): LineRange {
+  return { from: Math.min(...r.lines), to: Math.max(...r.lines) };
+}
+
+/** O texto com as marcações da revisão: início/fim de cada trecho e, antes
+ * de cada linha, uma âncora com o número da linha original (a tela usa pra
+ * saber onde o dedo está ao arrastar a borda do trecho). */
+export function markRepeatedBlocks(text: string, ranges: LineRange[]): string {
   const lines = text.split('\n');
-  const ranges = repeats
-    .map((r, i) => ({ i, from: Math.min(...r.lines), to: Math.max(...r.lines) }))
-    .sort((a, b) => b.from - a.from);
-  for (const { i, from, to } of ranges) {
-    lines.splice(to + 1, 0, `${REPEAT_MARK}end`);
-    lines.splice(from, 0, `${REPEAT_MARK}start:${i}`);
-  }
-  return lines.join('\n');
+  const out: string[] = [];
+  const TAG_ONLY = /^\s*\{[^}:]+\}\s*$/;
+  lines.forEach((line, k) => {
+    ranges.forEach((r, i) => {
+      if (r.from === k) out.push(`${REPEAT_MARK}start:${i}`);
+    });
+    // Sem âncora entre "{Tag}" e a linha "[1 | 4]" logo abaixo: a tela junta
+    // as duas numa só.
+    if (!(k > 0 && TAG_ONLY.test(lines[k - 1]) && line.trim().startsWith('['))) {
+      out.push(`${REPEAT_MARK}line:${k}`);
+    }
+    out.push(line);
+    ranges.forEach((r) => {
+      if (r.to === k) out.push(`${REPEAT_MARK}end`);
+    });
+  });
+  out.push(`${REPEAT_MARK}line:${lines.length}`);
+  return out.join('\n');
+}
+
+/** Apaga as linhas das faixas (e as linhas em branco que sobram). */
+export function removeLineRanges(text: string, ranges: LineRange[]): string {
+  const drop = (k: number) => ranges.some((r) => k >= r.from && k <= r.to);
+  return text
+    .split('\n')
+    .filter((_, k) => !drop(k))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n+$/, '\n');
 }

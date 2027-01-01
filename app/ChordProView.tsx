@@ -251,12 +251,19 @@ function groupSections(
   ];
 }
 
+export interface RepeatMarks {
+  keep: boolean[];
+  onToggle: (i: number) => void;
+  /** Dedo na alça de cima/baixo do trecho: começa a arrastar a borda. */
+  onHandleDown: (i: number, edge: 'top' | 'bottom', e: React.PointerEvent) => void;
+}
+
 /** Revisão dos trechos repetidos: envolve as linhas entre as marcações
  * (REPEAT_MARK start:N … end) numa moldura vermelha, com o botão sai/fica. */
 function wrapRepeatMarks(
   lines: BodyLine[],
   rendered: React.ReactNode[],
-  marks: { keep: boolean[]; onToggle: (i: number) => void }
+  marks: RepeatMarks
 ): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let i = 0;
@@ -279,7 +286,7 @@ function wrapRepeatMarks(
     }
     const keep = marks.keep[n];
     out.push(
-      <div key={`rep-${i}`} className={keep ? 'repeat-mark repeat-mark-keep' : 'repeat-mark'}>
+      <div key={`rep-g${n}`} className={keep ? 'repeat-mark repeat-mark-keep' : 'repeat-mark'}>
         <button
           type="button"
           className="repeat-mark-toggle"
@@ -290,7 +297,21 @@ function wrapRepeatMarks(
         >
           {keep ? 'Fica · tocar pra remover' : '✓ Sai · tocar pra manter'}
         </button>
+        {!keep && (
+          <span
+            className="repeat-handle repeat-handle-top"
+            aria-label="Arrastar o início do trecho"
+            onPointerDown={(e) => marks.onHandleDown(n, 'top', e)}
+          />
+        )}
         {inner}
+        {!keep && (
+          <span
+            className="repeat-handle repeat-handle-bottom"
+            aria-label="Arrastar o fim do trecho"
+            onPointerDown={(e) => marks.onHandleDown(n, 'bottom', e)}
+          />
+        )}
       </div>
     );
     i = j + 1;
@@ -628,7 +649,7 @@ export default function ChordProView({
   preferredKey: string;
   /** Revisão de "Remover trechos repetidos": o texto vem com marcações
    * (markRepeatedBlocks) e cada trecho ganha moldura; tocar alterna sai/fica. */
-  repeatMarks?: { keep: boolean[]; onToggle: (i: number) => void };
+  repeatMarks?: RepeatMarks;
   /** Botões da tela da música (visualização, editar, código, ⚙), no canto
    * direito do título — mesma posição dos botões da capa do setlist. */
   headerActions?: React.ReactNode;
@@ -1484,7 +1505,10 @@ export default function ChordProView({
         }}
       >
         {(repeatMarks ? (r: React.ReactNode[]) => wrapRepeatMarks(lines, r, repeatMarks) : (r: React.ReactNode[]) => groupSections(lines, show ? show.liveLine : null, r))(lines.map((line, i) => {
-          if (line.type === 'text' && line.text.startsWith(REPEAT_MARK)) return null;
+          if (line.type === 'text' && line.text.startsWith(REPEAT_MARK)) {
+            const anchor = line.text.match(new RegExp(`^${REPEAT_MARK}line:(\\d+)`));
+            return anchor ? <span key={i} className="repeat-anchor" data-src-line={anchor[1]} /> : null;
+          }
           if (hidden[i]) return null;
           if (line.type === 'blank') return <div key={i} className="view-blank" />;
           if (line.type === 'text') {
