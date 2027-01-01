@@ -25,6 +25,7 @@ import {
   moveChordsToSyllableStart,
   findRepeatedBlocks,
   removeRepeatedBlocks,
+  markRepeatedBlocks,
   type RepeatedBlock,
   parseChordProHeader,
   setMusicLink,
@@ -502,6 +503,8 @@ export default function Home({
     save: (next: string) => void;
     repeats: RepeatedBlock[];
     keep: boolean[];
+    /** Aberto na tela de código: mostra o código riscado (remove tudo ou nada). */
+    code: boolean;
   } | null>(null);
   const lastTypingAtRef = useRef(0);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -2821,7 +2824,7 @@ export default function Home({
               return;
             }
             (document.activeElement as HTMLElement | null)?.blur();
-            setRepeatReview({ text, save, repeats, keep: repeats.map(() => false) });
+            setRepeatReview({ text, save, repeats, keep: repeats.map(() => false), code: codeScreenOpen });
           }}
         >
           <svg
@@ -2873,91 +2876,75 @@ export default function Home({
     );
   }
 
-  /** Linha do ChordPro pra revisão: letra com os acordes em destaque. */
-  function renderReviewLine(line: string, key: number) {
-    const tag = line.match(/^\s*\{([^}]*)\}/);
-    if (tag) {
-      return (
-        <div key={key} className="repeat-line repeat-line-tag">
-          {tag[1]}
-        </div>
-      );
-    }
-    return (
-      <div key={key} className="repeat-line">
-        {line.split(/(\[[^\]]*\])/).map((part, i) =>
-          /^\[.*\]$/.test(part) ? (
-            <b key={i} className="repeat-chord">
-              {part.slice(1, -1)}
-            </b>
-          ) : (
-            <span key={i}>{part}</span>
-          )
-        )}
-      </div>
-    );
-  }
-
-  /** Revisão do "Remover trechos repetidos": lista o que sai (marcado) e de
-   * qual trecho é cópia; confirmar apaga, e o Desfazer traz de volta. */
+  /** Revisão do "Remover trechos repetidos": a própria música, igual à tela
+   * normal, com os trechos que saem numa moldura vermelha hachurada (tocar
+   * alterna sai/fica); confirmar apaga, e o Desfazer traz de volta. */
   function renderRepeatReview() {
     if (!repeatReview) return null;
-    const { text, save, repeats, keep } = repeatReview;
-    const lines = text.split('\n');
+    const { text, save, repeats, keep, code } = repeatReview;
     const chosen = repeats.filter((_, i) => !keep[i]);
+    const reviewHeader = parseChordProHeader(text);
+    // Cada trecho de ponta a ponta (inclui a linha em branco entre a tag e a letra).
+    const dropLines = new Set(
+      repeats.flatMap((r) => {
+        const from = Math.min(...r.lines);
+        return Array.from({ length: Math.max(...r.lines) - from + 1 }, (_, k) => from + k);
+      })
+    );
     return (
       <div className="repeat-review" role="dialog" aria-label="Trechos repetidos">
-        <div className="repeat-review-panel">
-          <div className="repeat-review-head">
-            <b>Trechos repetidos</b>
-            <span>Os marcados saem. Toque pra manter.</span>
-          </div>
-          <div className="repeat-review-list">
-            {repeats.map((r, i) => (
-              <button
-                key={i}
-                type="button"
-                className={keep[i] ? 'repeat-item repeat-item-keep' : 'repeat-item'}
-                aria-pressed={!keep[i]}
-                onClick={() =>
-                  setRepeatReview((rv) => rv && { ...rv, keep: rv.keep.map((k, j) => (j === i ? !k : k)) })
-                }
-              >
-                <span className="repeat-item-check" aria-hidden="true">
-                  {keep[i] ? '' : '✓'}
-                </span>
-                <span className="repeat-item-body">
-                  <span className="repeat-item-label">{keep[i] ? 'Fica' : 'Sai'}</span>
-                  {r.lines.map((n) => renderReviewLine(lines[n], n))}
-                  <span className="repeat-item-orig">
-                    igual ao trecho de cima: “{lines[r.originalLines[0]].replace(/\[[^\]]*\]/g, '').trim()}…”
-                  </span>
-                </span>
-              </button>
+        <div className="repeat-review-top">
+          <b>Trechos repetidos</b>
+          <span>
+            {code ? 'O riscado sai.' : 'Em vermelho o que sai. Toque no trecho pra manter.'}
+          </span>
+        </div>
+        {code ? (
+          <pre className="repeat-review-code">
+            {text.split('\n').map((l, n) => (
+              <div key={n} className={dropLines.has(n) ? 'repeat-code-line repeat-code-drop' : 'repeat-code-line'}>
+                {l || ' '}
+              </div>
             ))}
-          </div>
-          <div className="repeat-review-actions">
-            <button type="button" className="repeat-cancel" onClick={() => setRepeatReview(null)}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="repeat-confirm"
-              disabled={chosen.length === 0}
-              onClick={() => {
-                const next = removeRepeatedBlocks(text, chosen);
-                setRepeatReview(null);
-                if (next === text) return;
-                setQuickUndo({ before: text, after: next });
-                save(next);
-                setSaveMessage(
-                  `${chosen.length} trecho${chosen.length === 1 ? '' : 's'} removido${chosen.length === 1 ? '' : 's'}. Dá pra desfazer no ⋯.`
-                );
-              }}
-            >
-              Remover {chosen.length}
-            </button>
-          </div>
+          </pre>
+        ) : (
+        <div className="repeat-review-song">
+          <ChordProView
+            text={markRepeatedBlocks(text, repeats)}
+            viewKey={showGrau ? 'graus' : reviewHeader.key || preferredKey}
+            preferredKey={reviewHeader.key || preferredKey}
+            lyricFontSize={lyricFontSize}
+            chordFontSize={chordFontSize}
+            tagFontSize={tagFontSize}
+            repeatMarks={{
+              keep,
+              onToggle: (n) =>
+                setRepeatReview((rv) => rv && { ...rv, keep: rv.keep.map((k, j) => (j === n ? !k : k)) }),
+            }}
+          />
+        </div>
+        )}
+        <div className="repeat-review-actions">
+          <button type="button" className="repeat-cancel" onClick={() => setRepeatReview(null)}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="repeat-confirm"
+            disabled={chosen.length === 0}
+            onClick={() => {
+              const next = removeRepeatedBlocks(text, chosen);
+              setRepeatReview(null);
+              if (next === text) return;
+              setQuickUndo({ before: text, after: next });
+              save(next);
+              setSaveMessage(
+                `${chosen.length} trecho${chosen.length === 1 ? '' : 's'} removido${chosen.length === 1 ? '' : 's'}. Dá pra desfazer no ⋯.`
+              );
+            }}
+          >
+            {code ? `Remover tudo (${chosen.length})` : `Remover ${chosen.length}`}
+          </button>
         </div>
       </div>
     );

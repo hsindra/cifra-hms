@@ -1154,3 +1154,20 @@ export function removeRepeatedBlocks(text: string, repeats: RepeatedBlock[]): st
     .replace(/\n{3,}/g, '\n\n')
     .replace(/\n+$/, '\n');
 }
+
+/** Linha-marcação invisível (texto puro, sem [ ] nem { }) que delimita um
+ * trecho repetido na revisão — a tela desenha a moldura entre elas. */
+export const REPEAT_MARK = '\u2063repeat:';
+
+/** O texto com as marcações em volta de cada trecho repetido (revisão). */
+export function markRepeatedBlocks(text: string, repeats: RepeatedBlock[]): string {
+  const lines = text.split('\n');
+  const ranges = repeats
+    .map((r, i) => ({ i, from: Math.min(...r.lines), to: Math.max(...r.lines) }))
+    .sort((a, b) => b.from - a.from);
+  for (const { i, from, to } of ranges) {
+    lines.splice(to + 1, 0, `${REPEAT_MARK}end`);
+    lines.splice(from, 0, `${REPEAT_MARK}start:${i}`);
+  }
+  return lines.join('\n');
+}

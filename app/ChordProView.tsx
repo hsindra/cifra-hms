@@ -12,6 +12,7 @@ import {
   setLeadingComment,
   withoutLeadingComment,
   parseChordProBody,
+  REPEAT_MARK,
   replacePercentChords,
   stripComments,
   parseChordProHeader,
@@ -248,6 +249,53 @@ function groupSections(
     </div>,
     ...rendered.slice(last + 1),
   ];
+}
+
+/** Revisão dos trechos repetidos: envolve as linhas entre as marcações
+ * (REPEAT_MARK start:N … end) numa moldura vermelha, com o botão sai/fica. */
+function wrapRepeatMarks(
+  lines: BodyLine[],
+  rendered: React.ReactNode[],
+  marks: { keep: boolean[]; onToggle: (i: number) => void }
+): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    const m = l.type === 'text' ? l.text.match(new RegExp(`^${REPEAT_MARK}start:(\\d+)`)) : null;
+    if (!m) {
+      out.push(rendered[i]);
+      i++;
+      continue;
+    }
+    const n = Number(m[1]);
+    let j = i + 1;
+    const inner: React.ReactNode[] = [];
+    while (j < lines.length) {
+      const lj = lines[j];
+      if (lj.type === 'text' && lj.text.startsWith(`${REPEAT_MARK}end`)) break;
+      inner.push(rendered[j]);
+      j++;
+    }
+    const keep = marks.keep[n];
+    out.push(
+      <div key={`rep-${i}`} className={keep ? 'repeat-mark repeat-mark-keep' : 'repeat-mark'}>
+        <button
+          type="button"
+          className="repeat-mark-toggle"
+          onClick={(e) => {
+            e.stopPropagation();
+            marks.onToggle(n);
+          }}
+        >
+          {keep ? 'Fica · tocar pra remover' : '✓ Sai · tocar pra manter'}
+        </button>
+        {inner}
+      </div>
+    );
+    i = j + 1;
+  }
+  return out;
 }
 
 type AnnotationSegment ={ text: string; isAnnotation: boolean };
@@ -573,10 +621,14 @@ export default function ChordProView({
   onAddNoteAfter,
   onHmsKeyChange,
   extraMenu,
+  repeatMarks,
 }: {
   text: string;
   viewKey: ViewKey;
   preferredKey: string;
+  /** Revisão de "Remover trechos repetidos": o texto vem com marcações
+   * (markRepeatedBlocks) e cada trecho ganha moldura; tocar alterna sai/fica. */
+  repeatMarks?: { keep: boolean[]; onToggle: (i: number) => void };
   /** Botões da tela da música (visualização, editar, código, ⚙), no canto
    * direito do título — mesma posição dos botões da capa do setlist. */
   headerActions?: React.ReactNode;
@@ -1431,7 +1483,8 @@ export default function ChordProView({
           }
         }}
       >
-        {groupSections(lines, show ? show.liveLine : null, lines.map((line, i) => {
+        {(repeatMarks ? (r: React.ReactNode[]) => wrapRepeatMarks(lines, r, repeatMarks) : (r: React.ReactNode[]) => groupSections(lines, show ? show.liveLine : null, r))(lines.map((line, i) => {
+          if (line.type === 'text' && line.text.startsWith(REPEAT_MARK)) return null;
           if (hidden[i]) return null;
           if (line.type === 'blank') return <div key={i} className="view-blank" />;
           if (line.type === 'text') {
