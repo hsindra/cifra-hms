@@ -142,10 +142,10 @@ const FLAT_KEY_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B
 
 /** Best-guess major key for a list of chords (in song order), for cifras
  * whose page didn't state a "Tom:". Each key scores how well its diatonic
- * chords (1, 2m, 3m, 4, 5, 6m) cover the song's chords; the tonic chord
- * counts double (it's usually the most frequent one), the borrowed b7 (G in
- * A — very common in worship songs) counts half, and starting/ending on the
- * tonic adds a bonus. Without those, a song in A with G and Em7 scores higher
+ * chords (1, 2m, 3m, 4, 5, 6m) cover the song's distinct chords (repeats
+ * add only a little); the tonic chord counts double, the borrowed b7 (G in
+ * A — very common in worship songs) counts half, chords outside the scale
+ * subtract, and starting/ending on the tonic adds a bonus. Without those, a song in A with G and Em7 scores higher
  * in D. Returns undefined with no chords. */
 export function inferKeyFromChords(chords: string[]): string | undefined {
   const parsed = chords
@@ -158,23 +158,36 @@ export function inferKeyFromChords(chords: string[]): string | undefined {
     }));
   if (parsed.length === 0) return undefined;
 
+  // Cada acorde distinto conta uma vez (com um pouco a mais se repete
+  // muito): contar toda ocorrência fazia o 5º grau — que costuma aparecer
+  // mais que o próprio tom — virar o tom (Tu És Bom em B saía em F#).
+  const counts = new Map<string, { root: number; minor: boolean; n: number }>();
+  for (const c of parsed) {
+    const k = `${c.root}${c.minor ? 'm' : ''}`;
+    const e = counts.get(k);
+    if (e) e.n++;
+    else counts.set(k, { root: c.root, minor: c.minor, n: 1 });
+  }
+
   let bestTonic = 0;
   let bestScore = -Infinity;
   for (let tonic = 0; tonic < 12; tonic++) {
     let score = 0;
-    for (const c of parsed) {
+    for (const c of counts.values()) {
       const distance = (c.root - tonic + 12) % 12;
-      if (distance === 0 && !c.minor) score += 2;
-      else if (distance === 10 && !c.minor) score += 0.5; // b7 emprestado
-      else if (distance === 11) continue; // 7º grau (diminuto) é raro — não conta
-      else if (MAJOR_SCALE.includes(distance)) {
-        score += MINOR_DEGREES.has(distance) === c.minor ? 1 : 0.5;
-      }
+      let fit: number;
+      if (distance === 0) fit = c.minor ? -0.5 : 2;
+      else if (distance === 10 && !c.minor) fit = 0.5; // b7 emprestado
+      else if (distance === 11) fit = 0; // 7º grau (diminuto) é raro — não conta
+      else if (MAJOR_SCALE.includes(distance)) fit = MINOR_DEGREES.has(distance) === c.minor ? 1 : 0;
+      else fit = -1; // fora da escala
+      // Distinto + um pouco por repetição (0.15 até 6x, e 0.05 por ocorrência).
+      score += fit * (1 + 0.15 * Math.min(c.n - 1, 6) + 0.05 * c.n);
     }
     const first = parsed[0];
     const last = parsed[parsed.length - 1];
     if (first.root === tonic && !first.minor) score += 3;
-    if (last.root === tonic && !last.minor) score += 2;
+    if (last.root === tonic && !last.minor) score += 1;
     if (score > bestScore) {
       bestScore = score;
       bestTonic = tonic;

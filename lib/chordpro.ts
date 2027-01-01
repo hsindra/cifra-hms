@@ -54,10 +54,22 @@ export function removeTablature(rawText: string): string {
   return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
+/** "(" e ")" soltos ou grudados no acorde — "( G#m B/D# E )", "(G#m E)" —
+ * marcam uma repetição instrumental; não impedem a linha de ser de acordes. */
+function stripParens(w: string): string {
+  return w.replace(/^\(+/, '').replace(/\)+$/, '');
+}
+
 function isChordLine(line: string): boolean {
   const words = line.match(/\S+/g);
   if (!words || words.length === 0) return false;
-  return words.every((w) => CHORD_TOKEN.test(w));
+  const chords = words.map(stripParens).filter(Boolean);
+  return chords.length > 0 && chords.every((w) => CHORD_TOKEN.test(w));
+}
+
+/** Os acordes da linha, sem os parênteses. */
+function chordsOfLine(line: string): string[] {
+  return (line.match(/\S+/g) ?? []).map(stripParens).filter(Boolean);
 }
 
 /** A chord with nothing after it on the line (end of line right after the
@@ -70,7 +82,13 @@ function padTrailingChord(line: string): string {
 
 function chordLineToBracketed(line: string): string {
   const words = line.match(/\S+/g) || [];
-  return words.map((w) => `[${w}]`).join(' ');
+  return words
+    .map((w) => {
+      const chord = stripParens(w);
+      if (!chord) return w;
+      return w.replace(chord, `[${chord}]`);
+    })
+    .join(' ');
 }
 
 function mergeChordAndLyric(chordLine: string, lyricLine: string): string {
@@ -78,8 +96,9 @@ function mergeChordAndLyric(chordLine: string, lyricLine: string): string {
   let result = lyricLine;
   let offset = 0;
   for (const m of matches) {
-    const chord = m[0];
-    const col = (m.index ?? 0) + offset;
+    const chord = stripParens(m[0]);
+    if (!chord) continue;
+    const col = (m.index ?? 0) + m[0].indexOf(chord) + offset;
     if (col > result.length) {
       result += ' '.repeat(col - result.length);
     }
@@ -101,7 +120,7 @@ const COLON_CHORD_LINE = /^\s*([A-Za-zÀ-ÿ][^:[\]{}]{0,30}?)\s*:\s*(\S.*)$/;
 function labeledChordLine(line: string): { label: string; chords: string[] } | null {
   const m = line.match(LABELED_CHORD_LINE) ?? line.match(COLON_CHORD_LINE);
   if (!m || CHORD_TOKEN.test(m[1]) || !isChordLine(m[2])) return null;
-  return { label: m[1].trim(), chords: m[2].match(/\S+/g) ?? [] };
+  return { label: m[1].trim(), chords: chordsOfLine(m[2]) };
 }
 
 function isSectionStart(line: string): boolean {
@@ -197,7 +216,7 @@ export function chordsOverLyricsToChordPro(rawText: string): string {
     if (sectionMatch && !CHORD_TOKEN.test(sectionMatch[1])) {
       const sectionChords: string[] = [];
       for (let j = i + 1; j < lines.length && !isSectionStart(lines[j]); j++) {
-        if (isChordLine(lines[j])) sectionChords.push(...(lines[j].match(/\S+/g) ?? []));
+        if (isChordLine(lines[j])) sectionChords.push(...chordsOfLine(lines[j]));
       }
       out.push(tagWithProgression(sectionMatch[1], sectionProgression(sectionChords)));
       i += 1;

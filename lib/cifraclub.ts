@@ -101,7 +101,15 @@ function chordsIn(text: string): string[] {
   const chords: string[] = [];
   for (const line of text.split('\n')) {
     // "[Intro] A Em7 G D" também conta — ignora o rótulo da seção.
-    if (isChordOnlyLine(line)) chords.push(...line.replace(/^\s*\[[^\]]*\]/, '').match(/\S+/g)!);
+    if (isChordOnlyLine(line)) {
+      chords.push(
+        ...line
+          .replace(/^\s*\[[^\]]*\]/, '')
+          .match(/\S+/g)!
+          .map((w) => w.replace(/^\(+/, '').replace(/\)+$/, ''))
+          .filter(Boolean)
+      );
+    }
   }
   return chords;
 }
@@ -402,8 +410,12 @@ function parseCifraHtml(html: string, url: string): CifraPage {
 }
 
 function isChordOnlyLine(line: string): boolean {
-  const words = line.replace(/^\s*\[[^\]]*\]/, '').match(/\S+/g);
-  return !!words && words.every((w) => CHORD_TOKEN.test(w));
+  const words = line
+    .replace(/^\s*\[[^\]]*\]/, '')
+    .match(/\S+/g)
+    ?.map((w) => w.replace(/^\(+/, '').replace(/\)+$/, ''))
+    .filter(Boolean);
+  return !!words && words.length > 0 && words.every((w) => CHORD_TOKEN.test(w));
 }
 
 /** The cifra part of a scraped markdown/text page: drops "# title" lines,

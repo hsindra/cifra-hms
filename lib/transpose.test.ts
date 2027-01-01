@@ -131,3 +131,9 @@ test('still infers keys whose chord set overlaps a neighbor key', () => {
   assert.equal(inferKeyFromChords(['G', 'C', 'D', 'Em', 'C', 'G', 'D', 'G']), 'G');
   assert.equal(inferKeyFromChords(['E', 'B', 'C#m', 'A', 'E', 'B', 'A', 'E']), 'E');
 });
+
+test('infers B (not F#) when the 5th degree is the most frequent chord (Tu És Bom)', () => {
+  const chords =
+    'G#m B/D# E G#m B/D# E F# G#m F# E F# G#m F# E F# G#m F# E G#m B/D# E G#m B/D# E F# G#m F# E F# G#m F# E F# G#m F# E'.split(' ');
+  assert.equal(inferKeyFromChords(chords), 'B');
+});
