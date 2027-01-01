@@ -23,6 +23,7 @@ import {
   addSectionProgressions,
   flowSections,
   moveChordsToSyllableStart,
+  removeBlankLines,
   findRepeatedBlocks,
   markRepeatedBlocks,
   removeLineRanges,
@@ -2854,6 +2855,38 @@ export default function Home({
             <line x1="12" y1="15.5" x2="19" y2="15.5" />
           </svg>
           Remover trechos repetidos
+        </button>
+        <button
+          type="button"
+          className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            const next = removeBlankLines(text);
+            if (next === text) {
+              setSaveMessage('Nenhuma linha vazia pra remover.');
+              return;
+            }
+            setQuickUndo({ before: text, after: next });
+            save(next);
+            setSaveMessage('Linhas vazias removidas. Dá pra desfazer no ⋯.');
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+            <polyline points="9 10 12 13 15 10" />
+          </svg>
+          Remover linhas vazias
         </button>
         <button
           type="button"

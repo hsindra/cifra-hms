@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chordsOverLyricsToChordPro,
+  removeBlankLines,
   findRepeatedBlocks,
   removeRepeatedBlocks,
   timeAndArtist,
@@ -704,4 +705,46 @@ test('findRepeatedBlocks / removeRepeatedBlocks: cada trecho uma vez só', () =>
 });
 test('findRepeatedBlocks: acordes diferentes não é repetição', () => {
   assert.deepEqual(findRepeatedBlocks('A [1]b\nC [4]d\n\nA [1]b\nC [5]d'), []);
+});
+
+test('removeBlankLines: junta a letra, linha vazia só antes da tag', () => {
+  const text = [
+    '{title: X}',
+    '{comment: oi}',
+    '',
+    '{Intro}[ 6m | 4 ]',
+    '',
+    '{Primeira Parte}[ 4 | 5 ]',
+    '',
+    'LINDO JE[4]SUS',
+    '',
+    'Como eu [5]amo',
+    '',
+    '',
+    '( [6m]   [1/3] )',
+    '',
+    '{Refrão}',
+    'Tu és [1]bom',
+    '',
+    'Justiça',
+    '',
+  ].join('\n');
+  assert.equal(
+    removeBlankLines(text),
+    [
+      '{title: X}',
+      '{comment: oi}',
+      '',
+      '{Intro}[ 6m | 4 ]',
+      '',
+      '{Primeira Parte}[ 4 | 5 ]',
+      'LINDO JE[4]SUS',
+      'Como eu [5]amo',
+      '( [6m]   [1/3] )',
+      '',
+      '{Refrão}',
+      'Tu és [1]bom',
+      'Justiça',
+    ].join('\n') + '\n'
+  );
 });

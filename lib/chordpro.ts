@@ -292,7 +292,8 @@ export function flowSections(body: string): string {
 
 export function buildChordPro(meta: SongMeta, rawCifraText: string): string {
   // Acordes no começo da sílaba, não na vogal (ver moveChordsToSyllableStart).
-  const body = moveChordsToSyllableStart(chordsOverLyricsToChordPro(rawCifraText));
+  // Sem as linhas vazias entre as linhas da letra (ver removeBlankLines).
+  const body = removeBlankLines(moveChordsToSyllableStart(chordsOverLyricsToChordPro(rawCifraText)));
   const header: string[] = [];
   header.push(`{title: ${meta.title}}`);
   header.push(`{artist: ${meta.artist}}`);
@@ -1204,4 +1205,30 @@ export function removeLineRanges(text: string, ranges: LineRange[]): string {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/\n+$/, '\n');
+}
+
+/** Tira as linhas vazias entre as linhas de letra/acordes ("linha, vazia,
+ * linha" → "linha, linha"), juntando a letra. Fica só uma linha vazia antes
+ * das tags ({Refrão}…) e depois do cabeçalho ({title: …}) — a separação
+ * entre as partes; depois da tag a letra começa direto. As quebras de frase (cada linha) continuam. */
+export function removeBlankLines(text: string): string {
+  const lines = text.split('\n');
+  const isTag = (l: string) => /^\s*\{[^}:]+\}/.test(l);
+  const isDirective = (l: string) => /^\s*\{[^}]*:/.test(l);
+  const out: string[] = [];
+  lines.forEach((line, k) => {
+    if (line.trim()) {
+      out.push(line);
+      return;
+    }
+    const prev = [...out].reverse().find((l) => l.trim());
+    let j = k + 1;
+    while (j < lines.length && !lines[j].trim()) j++;
+    const next = lines[j];
+    if (prev === undefined || next === undefined) return;
+    if (out[out.length - 1]?.trim() === '') return; // já tem uma
+    // Só antes da tag (e depois do cabeçalho); depois da tag a letra começa direto.
+    if (isTag(next) || isDirective(prev)) out.push('');
+  });
+  return out.join('\n') + (text.endsWith('\n') ? '\n' : '');
 }
