@@ -83,9 +83,10 @@ function padTrailingChord(line: string): string {
 /** Linha só de acordes → "[A] [B]". Parênteses de repetição ("( A B )")
  * saem: com eles a linha virava letra e os acordes ficavam embolados. */
 function chordLineToBracketed(line: string): string {
+  // 3 espaços entre os acordes: com 1 só, eles saíam colados ("6m1/3").
   return chordsOfLine(line)
     .map((w) => `[${w}]`)
-    .join(' ');
+    .join('   ');
 }
 
 function mergeChordAndLyric(chordLine: string, lyricLine: string): string {
@@ -1044,4 +1045,112 @@ export function songTime(chordpro: string | null | undefined): string {
  * título da música — usado nas listas (músicas, setlist, buscas, Dashboard). */
 export function timeAndArtist(chordpro: string | null | undefined, artist: string | null | undefined): string {
   return [songTime(chordpro), artist ?? ''].filter(Boolean).join(' – ');
+}
+
+// ---------------------------------------------------------------------------
+// Trechos repetidos ("Remover trechos repetidos" da Edição rápida)
+
+/** Um trecho que repete outro já visto antes na música (sugerido pra apagar). */
+export interface RepeatedBlock {
+  /** Linhas a apagar (índices em text.split('\n')) — inclui a tag da parte
+   * quando a parte inteira é repetida. */
+  lines: number[];
+  /** Linhas do trecho original (o que fica), pra comparar. */
+  originalLines: number[];
+}
+
+const TAG_ONLY_LINE = /^\s*\{([^}:]+)\}(\[[^\]]*\])?\s*$/;
+const DIRECTIVE_LINE_RE = /^\s*\{[^}]*:/;
+
+function repeatLineKey(line: string): string {
+  const chords = [...line.matchAll(/\[([^\]]*)\]/g)].map((m) => m[1].trim()).filter(Boolean);
+  const lyric = line
+    .replace(/\[[^\]]*\]/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+  return `${lyric}|${chords.join(',')}`;
+}
+
+/** Acha os trechos que repetem um trecho anterior: 2+ linhas seguidas de
+ * letra/acordes iguais (sem ligar pra maiúsculas, pontuação e espaços) a
+ * linhas que já apareceram — em outra parte ou na mesma. Uma parte que fica
+ * vazia (o 2º {Refrão} inteiro) sai junto com a tag. Linha solta repetida (um
+ * "Aleluia") não conta. A ideia: cada trecho com cifra aparece uma vez só. */
+export function findRepeatedBlocks(text: string): RepeatedBlock[] {
+  const lines = text.split('\n');
+  // Linhas de conteúdo (nem vazias, nem tags, nem diretivas), em ordem.
+  const content: number[] = [];
+  lines.forEach((l, idx) => {
+    if (l.trim() && !TAG_ONLY_LINE.test(l) && !DIRECTIVE_LINE_RE.test(l)) content.push(idx);
+  });
+  const keys = content.map((idx) => repeatLineKey(lines[idx]));
+
+  const removed = new Set<number>(); // posições em `content`
+  const groups: { at: number[]; orig: number[] }[] = [];
+  let i = 0;
+  while (i < content.length) {
+    // Maior sequência (2+) a partir de i igual a uma anterior que fica.
+    let bestLen = 0;
+    let bestJ = -1;
+    for (let j = 0; j < i; j++) {
+      if (removed.has(j)) continue;
+      let len = 0;
+      while (
+        i + len < content.length &&
+        j + len < i &&
+        !removed.has(j + len) &&
+        keys[j + len] === keys[i + len]
+      ) {
+        len++;
+      }
+      if (len > bestLen) {
+        bestLen = len;
+        bestJ = j;
+      }
+    }
+    if (bestLen >= 2) {
+      const at: number[] = [];
+      const orig: number[] = [];
+      for (let k = 0; k < bestLen; k++) {
+        removed.add(i + k);
+        at.push(content[i + k]);
+        orig.push(content[bestJ + k]);
+      }
+      groups.push({ at, orig });
+      i += bestLen;
+    } else i++;
+  }
+
+  // Partes (tag) que ficam sem nenhuma linha de conteúdo: a tag sai junto,
+  // no grupo do trecho que vinha logo depois dela.
+  const kept = new Set(content.filter((_, k) => !removed.has(k)));
+  lines.forEach((l, idx) => {
+    if (!TAG_ONLY_LINE.test(l)) return;
+    let j = idx + 1;
+    let hasContent = false;
+    let hasRemoved = false;
+    while (j < lines.length && !TAG_ONLY_LINE.test(lines[j])) {
+      if (kept.has(j)) hasContent = true;
+      else if (lines[j].trim() && !DIRECTIVE_LINE_RE.test(lines[j])) hasRemoved = true;
+      j++;
+    }
+    if (hasContent || !hasRemoved) return;
+    const g = groups.find((gr) => gr.at[0] > idx);
+    if (g) g.at.unshift(idx);
+  });
+
+  return groups.map((g) => ({ lines: g.at, originalLines: g.orig }));
+}
+
+/** Apaga as linhas dos trechos repetidos (e as linhas em branco que sobram). */
+export function removeRepeatedBlocks(text: string, repeats: RepeatedBlock[]): string {
+  const drop = new Set(repeats.flatMap((r) => r.lines));
+  return text
+    .split('\n')
+    .filter((_, idx) => !drop.has(idx))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n+$/, '\n');
 }

@@ -23,6 +23,9 @@ import {
   addSectionProgressions,
   flowSections,
   moveChordsToSyllableStart,
+  findRepeatedBlocks,
+  removeRepeatedBlocks,
+  type RepeatedBlock,
   parseChordProHeader,
   setMusicLink,
   uppercaseSectionStarts,
@@ -492,6 +495,14 @@ export default function Home({
   const [dashTab, setDashTab] = useState<DashTab>('top');
   const [dashboardOpening, setDashboardOpening] = useState<string | null>(null);
   const [quickUndo, setQuickUndo] = useState<{ before: string; after: string } | null>(null);
+  // "Remover trechos repetidos": revisão antes de apagar (cada trecho pode
+  // ser desmarcado).
+  const [repeatReview, setRepeatReview] = useState<{
+    text: string;
+    save: (next: string) => void;
+    repeats: RepeatedBlock[];
+    keep: boolean[];
+  } | null>(null);
   const lastTypingAtRef = useRef(0);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
   /** Tooltip dos atalhos do código: aparece segurando o botão (toque longo),
@@ -2802,6 +2813,37 @@ export default function Home({
         <button
           type="button"
           className="menu-item-button"
+          onClick={() => {
+            setMenuOpen(false);
+            const repeats = findRepeatedBlocks(text);
+            if (!repeats.length) {
+              setSaveMessage('Nenhum trecho repetido.');
+              return;
+            }
+            (document.activeElement as HTMLElement | null)?.blur();
+            setRepeatReview({ text, save, repeats, keep: repeats.map(() => false) });
+          }}
+        >
+          <svg
+            className="menu-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            <line x1="12" y1="15.5" x2="19" y2="15.5" />
+          </svg>
+          Remover trechos repetidos
+        </button>
+        <button
+          type="button"
+          className="menu-item-button"
           disabled={!quickUndo || quickUndo.after !== text}
           onClick={() => {
             setMenuOpen(false);
@@ -2828,6 +2870,96 @@ export default function Home({
           Desfazer
         </button>
       </>
+    );
+  }
+
+  /** Linha do ChordPro pra revisão: letra com os acordes em destaque. */
+  function renderReviewLine(line: string, key: number) {
+    const tag = line.match(/^\s*\{([^}]*)\}/);
+    if (tag) {
+      return (
+        <div key={key} className="repeat-line repeat-line-tag">
+          {tag[1]}
+        </div>
+      );
+    }
+    return (
+      <div key={key} className="repeat-line">
+        {line.split(/(\[[^\]]*\])/).map((part, i) =>
+          /^\[.*\]$/.test(part) ? (
+            <b key={i} className="repeat-chord">
+              {part.slice(1, -1)}
+            </b>
+          ) : (
+            <span key={i}>{part}</span>
+          )
+        )}
+      </div>
+    );
+  }
+
+  /** Revisão do "Remover trechos repetidos": lista o que sai (marcado) e de
+   * qual trecho é cópia; confirmar apaga, e o Desfazer traz de volta. */
+  function renderRepeatReview() {
+    if (!repeatReview) return null;
+    const { text, save, repeats, keep } = repeatReview;
+    const lines = text.split('\n');
+    const chosen = repeats.filter((_, i) => !keep[i]);
+    return (
+      <div className="repeat-review" role="dialog" aria-label="Trechos repetidos">
+        <div className="repeat-review-panel">
+          <div className="repeat-review-head">
+            <b>Trechos repetidos</b>
+            <span>Os marcados saem. Toque pra manter.</span>
+          </div>
+          <div className="repeat-review-list">
+            {repeats.map((r, i) => (
+              <button
+                key={i}
+                type="button"
+                className={keep[i] ? 'repeat-item repeat-item-keep' : 'repeat-item'}
+                aria-pressed={!keep[i]}
+                onClick={() =>
+                  setRepeatReview((rv) => rv && { ...rv, keep: rv.keep.map((k, j) => (j === i ? !k : k)) })
+                }
+              >
+                <span className="repeat-item-check" aria-hidden="true">
+                  {keep[i] ? '' : '✓'}
+                </span>
+                <span className="repeat-item-body">
+                  <span className="repeat-item-label">{keep[i] ? 'Fica' : 'Sai'}</span>
+                  {r.lines.map((n) => renderReviewLine(lines[n], n))}
+                  <span className="repeat-item-orig">
+                    igual ao trecho de cima: “{lines[r.originalLines[0]].replace(/\[[^\]]*\]/g, '').trim()}…”
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="repeat-review-actions">
+            <button type="button" className="repeat-cancel" onClick={() => setRepeatReview(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="repeat-confirm"
+              disabled={chosen.length === 0}
+              onClick={() => {
+                const next = removeRepeatedBlocks(text, chosen);
+                setRepeatReview(null);
+                if (next === text) return;
+                setQuickUndo({ before: text, after: next });
+                save(next);
+                setSaveMessage(
+                  `${chosen.length} trecho${chosen.length === 1 ? '' : 's'} removido${chosen.length === 1 ? '' : 's'}. Dá pra desfazer no ⋯.`
+                );
+              }}
+            >
+              Remover {chosen.length}
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -5046,6 +5178,8 @@ export default function Home({
           }}
         />
       )}
+
+      {renderRepeatReview()}
 
       <footer className="disclaimer">
         Uso pessoal/educacional. Letras e cifras pertencem aos respectivos autores e ao Cifra

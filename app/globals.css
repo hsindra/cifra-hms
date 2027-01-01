@@ -5009,3 +5009,173 @@ form.dash-link-form {
   color: var(--muted);
   opacity: 0.55;
 }
+
+/* "Remover trechos repetidos": revisão antes de apagar. */
+.repeat-review {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.repeat-review-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  padding: 14px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+.repeat-review-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.repeat-review-head span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.repeat-review-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.repeat-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid rgba(255, 107, 107, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 107, 107, 0.08);
+  color: var(--fg);
+  font-family: inherit;
+  text-align: left;
+}
+
+.repeat-item-keep {
+  border-color: var(--border);
+  background: transparent;
+  opacity: 0.6;
+}
+
+.repeat-item-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1px solid #ff6b6b;
+  background: #ff6b6b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.repeat-item-keep .repeat-item-check {
+  background: transparent;
+  border-color: var(--muted);
+}
+
+.repeat-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.repeat-item-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #ff6b6b;
+}
+
+.repeat-item-keep .repeat-item-label {
+  color: var(--muted);
+}
+
+.repeat-item:not(.repeat-item-keep) .repeat-line {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 107, 107, 0.7);
+}
+
+.repeat-line {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.repeat-line-tag {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.repeat-chord {
+  color: #f0883e;
+  font-weight: 800;
+  margin: 0 1px;
+}
+
+.repeat-item-orig {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.repeat-review-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.repeat-review-actions button {
+  flex: 1 1 0;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.repeat-cancel {
+  background: transparent;
+  border: 1px solid var(--border) !important;
+  color: var(--fg);
+}
+
+.repeat-confirm {
+  background: #e5484d;
+  color: #fff;
+}
+
+.repeat-confirm:disabled {
+  opacity: 0.45;
+}
+
+/* Linha só de acordes: acordes lado a lado, com espaço entre eles. */
+.view-line-chords > span + span {
+  margin-left: 0.9em;
+}

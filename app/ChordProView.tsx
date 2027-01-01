@@ -1449,9 +1449,14 @@ export default function ChordProView({
           const hasTag = line.chunks.some((c) => c.kind === 'tag');
           const firstTag = line.chunks.findIndex((c) => c.kind === 'tag');
           const hasRealLyric = line.chunks.some((c) => c.kind === 'chord' && c.lyric.trim() !== '');
-          if (hasTag && !hasRealLyric) {
+          // Linha só de acordes ("[6m]   [1/3]", uma passagem instrumental):
+          // também lado a lado, com espaço fixo entre eles — como acorde em
+          // cima de espaços, eles saíam colados ("6m1/3") e com "_" embaixo.
+          const chordOnly =
+            !hasTag && !hasRealLyric && line.chunks.some((c) => c.kind === 'chord' && c.chord !== null);
+          if ((hasTag || chordOnly) && !hasRealLyric) {
             return (
-              <p key={i} className="view-line">
+              <p key={i} className={chordOnly ? 'view-line view-line-chords' : 'view-line'}>
                 {line.chunks
                   .filter((c) => c.kind === 'tag' || c.chord !== null)
                   .map((chunk, j, shown) => (

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chordsOverLyricsToChordPro,
+  findRepeatedBlocks,
+  removeRepeatedBlocks,
   timeAndArtist,
   buildChordPro,
   parseChordProHeader,
@@ -28,7 +30,7 @@ test('merges chord line into the lyric line at the right column', () => {
 
 test('renders an instrumental-only chord line as bracketed chords', () => {
   const out = chordsOverLyricsToChordPro(sample);
-  assert.match(out, /\[E\] \[B\] \[C#m\] \[A\]/);
+  assert.match(out, /\[E\] {3}\[B\] {3}\[C#m\] {3}\[A\]/);
 });
 
 test('strips Tom/Capotraste metadata lines from the body', () => {
@@ -634,5 +636,72 @@ test('timeAndArtist: tempo antes do artista', () => {
 
 test('chordsOverLyricsToChordPro: linha de acordes entre parênteses', () => {
   const out = chordsOverLyricsToChordPro('( G#m  B/D#  E )\n\nE        F#\nLindo Jesus');
-  assert.match(out, /^\[G#m\] \[B\/D#\] \[E\]\s*$/m);
+  assert.match(out, /^\[G#m\] {3}\[B\/D#\] {3}\[E\]\s*$/m);
+});
+
+test('findRepeatedBlocks / removeRepeatedBlocks: cada trecho uma vez só', () => {
+  const text = [
+    '{title: X}', //0
+    '',
+    '{Primeira Parte}[ 4 | 5 ]', //2
+    '',
+    'LINDO [4]Jesus, Rei do [5]meu', //4
+    'Como [5]eu amo [4]', //5
+    '',
+    '[6m] [1/3]', //7
+    '',
+    'Lindo [4]Jesus, rei do [5]meu!', //9
+    'Como [5]eu amo [4]', //10
+    '',
+    '{Pré-Refrão}[ 1 | 5 ]', //12
+    '',
+    'O que [1]posso [5]dar', //14
+    'Por [2m]tudo', //15
+    'O que [1]posso [5]dar', //16
+    'Por [2m]tudo', //17
+    '',
+    '{Pré-Refrão}[ 1 | 5 ]', //19
+    '',
+    'O que [1]posso [5]dar', //21
+    'Por [2m]tudo', //22
+    '',
+    '{Final}', //24
+    'Aleluia', //25
+    'Aleluia', //26
+  ].join('\n');
+  const reps = findRepeatedBlocks(text);
+  assert.deepEqual(
+    reps.map((r) => [r.lines, r.originalLines]),
+    [
+      [[9, 10], [4, 5]],
+      [[16, 17], [14, 15]],
+      [[19, 21, 22], [14, 15]],
+    ]
+  );
+  const out = removeRepeatedBlocks(text, reps);
+  assert.equal(
+    out,
+    [
+      '{title: X}',
+      '',
+      '{Primeira Parte}[ 4 | 5 ]',
+      '',
+      'LINDO [4]Jesus, Rei do [5]meu',
+      'Como [5]eu amo [4]',
+      '',
+      '[6m] [1/3]',
+      '',
+      '{Pré-Refrão}[ 1 | 5 ]',
+      '',
+      'O que [1]posso [5]dar',
+      'Por [2m]tudo',
+      '',
+      '{Final}',
+      'Aleluia',
+      'Aleluia',
+    ].join('\n')
+  );
+});
+test('findRepeatedBlocks: acordes diferentes não é repetição', () => {
+  assert.deepEqual(findRepeatedBlocks('A [1]b\nC [4]d\n\nA [1]b\nC [5]d'), []);
 });
