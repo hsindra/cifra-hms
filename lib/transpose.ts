@@ -196,3 +196,23 @@ export function inferKeyFromChords(chords: string[]): string | undefined {
   const names = parsed.some((c) => c.sharp) ? SHARP_KEY_NAMES : FLAT_KEY_NAMES;
   return names[bestTonic];
 }
+
+/** Tom (maior) em número 0–11, ou null ("F#" = "Gb" = 6). */
+export function keyPitch(key: string | null | undefined): number | null {
+  const m = key?.trim().match(/^([A-G])(#|b)?$/);
+  return m ? noteToSemitone(m[1], m[2] ?? '') : null;
+}
+
+/** O nome do combo de tons (KEY_OPTIONS) pro mesmo tom: "F#" → "Gb". */
+export function keyOption(key: string | null | undefined, options: string[]): string | undefined {
+  const p = keyPitch(key);
+  return p === null ? undefined : options.find((o) => keyPitch(o) === p);
+}
+
+/** Tom usado pra escrever os acordes: se é o mesmo tom da cifra (ex: o
+ * combo "Gb" e a cifra em "F#"), usa a grafia da cifra — os acordes ficam
+ * iguais aos do Cifra Club (F#, G#m), não Gb, Abm. */
+export function spellKeyLike(key: string, original: string | null | undefined): string {
+  const o = original?.trim();
+  return o && keyPitch(o) !== null && keyPitch(o) === keyPitch(key) ? o : key;
+}

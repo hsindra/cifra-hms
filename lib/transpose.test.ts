@@ -7,6 +7,8 @@ import {
   relativeMajorKey,
   InvalidKeyError,
   inferKeyFromChords,
+  keyOption,
+  spellKeyLike,
 } from './transpose.ts';
 
 test('converts diatonic chords in a major key', () => {
@@ -136,4 +138,15 @@ test('infers B (not F#) when the 5th degree is the most frequent chord (Tu És B
   const chords =
     'G#m B/D# E G#m B/D# E F# G#m F# E F# G#m F# E F# G#m F# E G#m B/D# E G#m B/D# E F# G#m F# E F# G#m F# E F# G#m F# E'.split(' ');
   assert.equal(inferKeyFromChords(chords), 'B');
+});
+
+test('keyOption / spellKeyLike: tom com sustenido acha a opção do combo e mantém a grafia da cifra', () => {
+  const opts = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  assert.equal(keyOption('F#', opts), 'Gb');
+  assert.equal(keyOption('C#', opts), 'Db');
+  assert.equal(keyOption('B', opts), 'B');
+  assert.equal(keyOption('xyz', opts), undefined);
+  assert.equal(spellKeyLike('Gb', 'F#'), 'F#');
+  assert.equal(spellKeyLike('G', 'F#'), 'G');
+  assert.equal(spellKeyLike('Gb', undefined), 'Gb');
 });

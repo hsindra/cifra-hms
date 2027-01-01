@@ -232,6 +232,7 @@ import {
 } from '@/lib/pads';
 import ChordProEditView from './ChordProEditView';
 import { useDampedTouchScroll } from './useDampedTouchScroll';
+import { keyOption, spellKeyLike } from '@/lib/transpose';
 
 type Mode = 'search' | 'saved' | 'setlists' | 'pads' | 'dashboard';
 type ViewMode = 'view' | 'edit' | 'code';
@@ -247,8 +248,12 @@ const DEFAULT_LYRIC_WHITE = 0.91;
 
 /** Falls back to the first concrete key when the song's original/saved key
  * isn't one of the ones the preferred-key combo offers (e.g. a minor key). */
+/** Tom no nome do combo (KEY_OPTIONS): "F#" → "Gb", "C#" → "Db". Antes, um
+ * tom com sustenido não achava opção e virava C — e a cifra inteira era
+ * transposta pra C (Tu És Bom). */
 function normalizeKey(key: string | undefined): string {
-  return key && KEY_OPTIONS.includes(key) ? key : KEY_OPTIONS[0];
+  if (key && KEY_OPTIONS.includes(key)) return key;
+  return keyOption(key, KEY_OPTIONS) ?? KEY_OPTIONS[0];
 }
 
 /** Combo de tom editável, no mesmo visual do badge "Tom: X" — usado nas
@@ -4654,7 +4659,7 @@ export default function Home({
                   {item.song ? (
                     <ChordProView
                       text={item.song.chordpro}
-                      viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
+                      viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : spellKeyLike(item.preferredKey, item.song?.key)}
                       preferredKey={item.preferredKey}
                       sourceUrl={item.song.sourceUrl}
                       showBeatMark={showBeatMark}
@@ -4675,7 +4680,7 @@ export default function Home({
                         <ChordProEditView
                           inline
                           text={item.song.chordpro}
-                          viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : item.preferredKey}
+                          viewKey={(setlistSongGrau[i] ?? setlistGrau) ? 'graus' : spellKeyLike(item.preferredKey, item.song?.key)}
                           onChange={(next) => saveSetlistSongText(item.song!, next)}
                           initialCaret={setlistEditCaret}
                           showBeatMark={showBeatMark}
@@ -4831,7 +4836,7 @@ export default function Home({
           >
             <ChordProView
               text={chordpro}
-              viewKey={showGrau ? 'graus' : preferredKey}
+              viewKey={showGrau ? 'graus' : spellKeyLike(preferredKey, header?.key)}
               preferredKey={preferredKey}
               sourceUrl={viewerMeta.sourceUrl}
               showBeatMark={showBeatMark}
@@ -4840,7 +4845,7 @@ export default function Home({
               tagFontSize={tagFontSize}
               keySelect={{
                 options: KEY_OPTIONS,
-                originalKey: header.key,
+                originalKey: header.key ? normalizeKey(header.key) : header.key,
                 onChange: handlePreferredKeyChange,
               }}
               onAddMusicLink={(url) => updateChordpro(setMusicLink(chordpro, url))}
@@ -4851,7 +4856,7 @@ export default function Home({
                 <ChordProEditView
                   inline
                   text={chordpro}
-                  viewKey={showGrau ? 'graus' : preferredKey}
+                  viewKey={showGrau ? 'graus' : spellKeyLike(preferredKey, header?.key)}
                   onChange={(next) => updateChordpro(next)}
                   initialCaret={editCaret}
                   showBeatMark={showBeatMark}
@@ -4888,7 +4893,7 @@ export default function Home({
         <div className="print-area print-only">
           <ChordProView
             text={chordpro}
-            viewKey={showGrau ? 'graus' : preferredKey}
+            viewKey={showGrau ? 'graus' : spellKeyLike(preferredKey, header?.key)}
             preferredKey={preferredKey}
             sourceUrl={viewerMeta.sourceUrl}
             showBeatMark={showBeatMark}
