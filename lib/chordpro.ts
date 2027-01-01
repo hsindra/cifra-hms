@@ -80,14 +80,11 @@ function padTrailingChord(line: string): string {
   return line.endsWith(']') ? `${line}  ` : line;
 }
 
+/** Linha só de acordes → "[A] [B]". Parênteses de repetição ("( A B )")
+ * saem: com eles a linha virava letra e os acordes ficavam embolados. */
 function chordLineToBracketed(line: string): string {
-  const words = line.match(/\S+/g) || [];
-  return words
-    .map((w) => {
-      const chord = stripParens(w);
-      if (!chord) return w;
-      return w.replace(chord, `[${chord}]`);
-    })
+  return chordsOfLine(line)
+    .map((w) => `[${w}]`)
     .join(' ');
 }
 

@@ -634,5 +634,5 @@ test('timeAndArtist: tempo antes do artista', () => {
 
 test('chordsOverLyricsToChordPro: linha de acordes entre parênteses', () => {
   const out = chordsOverLyricsToChordPro('( G#m  B/D#  E )\n\nE        F#\nLindo Jesus');
-  assert.match(out, /\( \[G#m\] \[B\/D#\] \[E\] \)/);
+  assert.match(out, /^\[G#m\] \[B\/D#\] \[E\]$/m);
 });
